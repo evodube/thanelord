@@ -822,9 +822,6 @@ body.dd .page.enter .load i, body.dd .page.enter .meansbar .m { animation: fill 
 body.dd .page.enter .meansbar .t { animation: turnIn 0.3s linear 0.6s both; }
 @keyframes fill { from { transform: scaleX(0); } }
 @keyframes turnIn { from { opacity: 0; } }
-/* section heads: the knotted rule draws out after the words */
-body.dd .page.enter .sheet h2::after { animation: rule 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both; transform-origin: 0 50%; }
-@keyframes rule { from { transform: scaleX(0); opacity: 0; } }
 /* the title cross-fades, its capitals settling in from wider spacing */
 body.dd .head.swap .tt h1 { animation: track 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
 body.dd .head.swap .tt .crumb, body.dd .head.swap .tt .sub { animation: turnIn 0.3s linear 0.08s both; }
