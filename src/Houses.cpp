@@ -472,6 +472,14 @@ namespace Houses
 			return (std::max)(10, 2 * (std::max)(owed, TaxOf(a_cell)));
 		}
 
+		// what the pay-back line asks: the price above if the household owed anything when it was read, 0 if it owed nothing
+		// (then only earning it back is offered)
+		int BackPrice(RE::FormID a_cell)
+		{
+			const auto it = g_state.find(a_cell);
+			return it != g_state.end() && it->second.arrears > 0 ? ReturnPrice(a_cell) : 0;
+		}
+
 		// the house someone was kicked out of (0: none)
 		RE::FormID KickedOutOf(RE::FormID a_actor)
 		{
@@ -797,6 +805,166 @@ namespace Houses
 		RE::TESGlobal*  g_returnPrice = nullptr;  // TLReturnPrice: shown in "Pay me <price> gold and you can go home."
 		RE::TESGlobal*  g_inKindOn = nullptr;     // TLInKindOn: the kicked-out's in-kind line shows while it's 1
 
+		// Following you to a spot: whoever said yes to a scene follows you (TLEscortFaction gates TLEscortQuest's follow,
+		// its one alias filled with them) until you tell them the spot is good enough (held still there, then the scene)
+		// or send them off. One at a time
+		RE::TESFaction* g_escortFaction = nullptr;
+		RE::TESQuest*   g_escortQuest = nullptr;
+		RE::FormID      g_spotInfo = 0;
+		RE::FormID      g_neverMindInfo = 0;
+		RE::FormID      g_escort = 0;
+
+		// the game's own "don't move" (Actor.SetDontMove), as OStim sets it on its scene's actors
+		void SetDontMove(RE::Actor* a, bool a_on)
+		{
+			using func_t = bool(RE::Actor*, bool);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(36490, 37489) };
+			func(a, a_on);
+		}
+		void StopMovement(RE::Actor* a)
+		{
+			using func_t = void(RE::Actor*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(36802, 37818) };
+			func(a);
+		}
+
+		RE::BGSRefAlias* EscortAlias()
+		{
+			if (!g_escortQuest) {
+				return nullptr;
+			}
+			for (auto* al : g_escortQuest->aliases) {
+				if (al && al->GetVMTypeID() == RE::BGSRefAlias::VMTYPEID) {
+					return static_cast<RE::BGSRefAlias*>(al);
+				}
+			}
+			return nullptr;
+		}
+
+		bool EscortQuestRunning()
+		{
+			if (!g_escortQuest) {
+				return false;
+			}
+			if (!g_escortQuest->IsRunning()) {
+				if (!g_escortQuest->IsStarting() && !g_escortQuest->IsStopping()) {
+					const bool ok = g_escortQuest->Start();
+					spdlog::info("The escort quest wasn't running: started ({})", ok ? "ok" : "it said no");
+				}
+				return false;
+			}
+			return true;
+		}
+
+		// no longer following (sent off, or the scene fell through): free to move and go about their life again
+		void Release(RE::Actor* a)
+		{
+			if (!a) {
+				return;
+			}
+			if (g_escortFaction && a->IsInFaction(g_escortFaction)) {
+				a->RemoveFromFaction(g_escortFaction);
+			}
+			SetDontMove(a, false);
+			a->EvaluatePackage(true, false);
+			if (g_escort == a->GetFormID()) {
+				g_escort = 0;
+			}
+			spdlog::info("Escort: {} ({:08X}) no longer follows you", a->GetDisplayFullName(), a->GetFormID());
+		}
+
+		// follows you to a spot of your choosing
+		bool Escort(RE::Actor* a, std::string& a_msg)
+		{
+			if (!a || !g_escortFaction || !EscortAlias()) {
+				a_msg = Lang::T("msg.noEsp");
+				return false;
+			}
+			if (auto why = InKind::Why(a); !why.empty()) {
+				a_msg = Lang::F("kind.cant", a->GetDisplayFullName(), why);
+				return false;
+			}
+			if (!EscortQuestRunning()) {
+				a_msg = Lang::F("kind.notReady", a->GetDisplayFullName());
+				return false;
+			}
+			if (g_escort && g_escort != a->GetFormID()) {
+				Release(RE::TESForm::LookupByID<RE::Actor>(g_escort));
+			}
+			auto* al = EscortAlias();
+			al->ForceRefTo(a);
+			if (al->GetReference() != a) {
+				a_msg = Lang::F("kind.notReady", a->GetDisplayFullName());
+				return false;
+			}
+			a->AddToFaction(g_escortFaction, 0);
+			if (auto* avo = a->AsActorValueOwner(); avo && avo->GetActorValue(RE::ActorValue::kWaitingForPlayer) > 0.0f) {
+				avo->SetActorValue(RE::ActorValue::kWaitingForPlayer, 0.0f);  // (the follow waits while it's 1)
+			}
+			SetDontMove(a, false);
+			a->EvaluatePackage(true, false);
+			g_escort = a->GetFormID();
+			a_msg = Lang::F("kind.follow", a->GetDisplayFullName());
+			spdlog::info("Escort: {} ({:08X}) follows you to a spot", a->GetDisplayFullName(), a->GetFormID());
+			return true;
+		}
+
+		// "I think this spot is good enough.": held where they stand until OStim takes them (it sets the same, and lets go
+		// at the scene's end)
+		void Hold(RE::Actor* a)
+		{
+			if (!a) {
+				return;
+			}
+			SetDontMove(a, true);
+			StopMovement(a);
+			spdlog::info("Escort: {} ({:08X}) waits right there", a->GetDisplayFullName(), a->GetFormID());
+		}
+
+		// the scene began: the follow's done (OStim holds them now)
+		void EscortStarted()
+		{
+			if (auto* a = g_escort ? RE::TESForm::LookupByID<RE::Actor>(g_escort) : nullptr; a && g_escortFaction) {
+				a->RemoveFromFaction(g_escortFaction);
+			}
+			g_escort = 0;
+		}
+
+		// the scene never began: let them go
+		void EscortFailed()
+		{
+			if (auto* a = g_escort ? RE::TESForm::LookupByID<RE::Actor>(g_escort) : nullptr) {
+				const std::string name = a->GetDisplayFullName();
+				Release(a);
+				Notify(Lang::F("kind.fellThrough", name));
+			}
+			g_escort = 0;
+		}
+
+		// once a tick: whoever's following (found again after a load), let go if they died
+		void EscortTick()
+		{
+			if (!g_escortFaction) {
+				return;
+			}
+			if (!g_escort) {
+				auto* al = EscortAlias();
+				auto* r = al ? al->GetReference() : nullptr;
+				auto* a = r ? r->As<RE::Actor>() : nullptr;
+				if (a && a->IsInFaction(g_escortFaction) && !InKind::Busy()) {
+					g_escort = a->GetFormID();
+					SetDontMove(a, false);  // (a load between "this spot" and the scene: following again)
+				}
+				return;
+			}
+			auto* a = RE::TESForm::LookupByID<RE::Actor>(g_escort);
+			if (!a || !a->IsInFaction(g_escortFaction)) {
+				g_escort = 0;
+			} else if (a->IsDead(false)) {
+				Release(a);
+			}
+		}
+
 		// someone kicked out under the crosshair: their price in TLReturnPrice, before the dialogue's topics are read
 		class CrosshairSink final : public RE::BSTEventSink<SKSE::CrosshairRefEvent>
 		{
@@ -805,9 +973,8 @@ namespace Houses
 			{
 				auto* a = a_e && a_e->crosshairRef ? a_e->crosshairRef->As<RE::Actor>() : nullptr;
 				if (a && g_returnPrice && g_evictedFaction && a->IsInFaction(g_evictedFaction)) {
-					if (const auto cell = KickedOutOf(a->GetFormID())) {
-						g_returnPrice->value = static_cast<float>(ReturnPrice(cell));
-					}
+					const auto cell = KickedOutOf(a->GetFormID());
+					g_returnPrice->value = static_cast<float>(cell ? BackPrice(cell) : 0);
 				}
 				return RE::BSEventNotifyControl::kContinue;
 			}
@@ -895,7 +1062,7 @@ namespace Houses
 		};
 
 		// An answer to one of the lines said (each a goodbye): what follows, once the dialogue's closed
-		enum class Said { kPayInKind, kBuyBack, kEarnBack };
+		enum class Said { kPayInKind, kBuyBack, kEarnBack, kSpot, kNeverMind };
 
 		void AfterTalk(Said a_line, RE::FormID a_actor);
 
@@ -914,6 +1081,10 @@ namespace Houses
 					line = Said::kBuyBack;
 				} else if (a_e->topicInfoFormID == g_earnBackInfo) {
 					line = Said::kEarnBack;
+				} else if (a_e->topicInfoFormID == g_spotInfo) {
+					line = Said::kSpot;
+				} else if (a_e->topicInfoFormID == g_neverMindInfo) {
+					line = Said::kNeverMind;
 				} else {
 					return RE::BSEventNotifyControl::kContinue;
 				}
@@ -923,6 +1094,9 @@ namespace Houses
 				}
 				const RE::FormID id = a->GetFormID();
 				spdlog::info("Talk: {} answered ({})", a->GetDisplayFullName(), static_cast<int>(line));
+				if (line == Said::kSpot) {
+					Queue([id] { Hold(RE::TESForm::LookupByID<RE::Actor>(id)); });  // (still, from the moment they answer)
+				}
 				std::thread([id, line] {
 					for (int n = 0; n < 300; ++n) {
 						std::this_thread::sleep_for(100ms);
@@ -1018,6 +1192,7 @@ namespace Houses
 			g_nextTax = -1.0f;
 			g_collected = 0;
 			g_testMask = 0;
+			g_escort = 0;
 			g_now = {};
 			g_livesDirty = true;
 			g_cached = {};
@@ -1144,6 +1319,14 @@ namespace Houses
 		g_earnBackInfo = earn ? earn->GetFormID() : Ours(EspIds::kEarnBackInfo);
 		g_returnPrice = price ? price->As<RE::TESGlobal>() : nullptr;
 		g_inKindOn = on ? on->As<RE::TESGlobal>() : nullptr;
+		auto* escort = Local(EspIds::kEscortFaction);
+		auto* equest = Local(EspIds::kEscortQuest);
+		auto* spot = Local(EspIds::kSpotInfo);
+		auto* never = Local(EspIds::kNeverMindInfo);
+		g_escortFaction = escort ? escort->As<RE::TESFaction>() : nullptr;
+		g_escortQuest = equest ? equest->As<RE::TESQuest>() : nullptr;
+		g_spotInfo = spot ? spot->GetFormID() : Ours(EspIds::kSpotInfo);
+		g_neverMindInfo = never ? never->GetFormID() : Ours(EspIds::kNeverMindInfo);
 		if (auto* src = SKSE::GetCrosshairRefEventSource()) {
 			static CrosshairSink s_crosshair;
 			src->AddEventSink(&s_crosshair);
@@ -1172,7 +1355,7 @@ namespace Houses
 		const std::pair<const char*, bool> forms[]{ { "TLHomelessLink", g_link != nullptr }, { "TLEvictedFaction", g_evictedFaction != nullptr },
 			{ "TLHomelessQuest", g_quest != nullptr }, { "TLOverdueFaction", g_overdueFaction != nullptr }, { "the pay-in-kind line", g_payInKindInfo != 0 },
 			{ "the buy-back line", g_buyBackInfo != 0 }, { "the earn-back line", g_earnBackInfo != 0 }, { "TLReturnPrice", g_returnPrice != nullptr },
-			{ "TLInKindOn", g_inKindOn != nullptr } };
+			{ "TLInKindOn", g_inKindOn != nullptr }, { "TLEscortFaction", g_escortFaction != nullptr }, { "TLEscortQuest", g_escortQuest != nullptr } };
 		std::string missing;
 		for (const auto& [name, ok] : forms) {
 			if (!ok) {
@@ -1234,6 +1417,7 @@ namespace Houses
 		g_now = Holds::Check();
 		PendingTick();
 		SyncOverdue();
+		EscortTick();
 		Portraits::Tick();
 		if (g_inKindOn) {
 			g_inKindOn->value = Config::Get().inKind && InKind::Available() ? 1.0f : 0.0f;
@@ -1330,7 +1514,7 @@ namespace Houses
 				}
 				r.canEvict = !r.evicted && r.why.empty();
 				r.overdue = !r.child && !r.evicted && h.arrears > 0;
-				r.back = r.evicted && !r.child ? ReturnPrice(cell) : 0;  // (a child has no lines: let back in from the rolls)
+				r.back = r.evicted && !r.child ? BackPrice(cell) : 0;  // (a child has no lines: let back in from the rolls; owing nothing, no price)
 				h.residents.push_back(std::move(r));
 			}
 			v.houses.push_back(std::move(h));
@@ -1529,32 +1713,49 @@ namespace Houses
 		return n;
 	}
 
+	namespace
+	{
+		// the household an overdue grown-up pays for (0, with a_msg, if they can't)
+		RE::FormID OwesFor(RE::Actor* a, std::string& a_msg)
+		{
+			if (!a || !Config::Get().inKind) {
+				return 0;
+			}
+			CountResidents(false, 60s);
+			RE::FormID cell = 0;
+			for (auto& [c, list] : g_lives) {
+				if (std::ranges::any_of(list, [&](const Who& w) { return w.actor == a; })) {
+					cell = c;
+					break;
+				}
+			}
+			const auto* i = cell ? InfoOf(cell) : nullptr;
+			if (!i || Evicted(cell, a->GetFormID()) || a->IsChild() || !g_now[i->hold].thane) {
+				return 0;
+			}
+			if (g_state[cell].arrears <= 0) {
+				a_msg = Lang::F("kind.nothingDue", HouseName(*i));
+				return 0;
+			}
+			return cell;
+		}
+
+		bool Scene(RE::Actor* a, std::function<void()> a_done, std::string& a_msg)
+		{
+			return InKind::Start(a, std::move(a_done), a_msg, [] { EscortStarted(); }, [] { EscortFailed(); });
+		}
+	}
+
 	bool PayInKind(RE::FormID a_actor, std::string& a_msg)
 	{
-		auto* a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
-		if (!a || !Config::Get().inKind) {
-			return false;
-		}
-		CountResidents(false, 60s);
-		RE::FormID cell = 0;
-		for (auto& [c, list] : g_lives) {
-			if (std::ranges::any_of(list, [&](const Who& w) { return w.actor == a; })) {
-				cell = c;
-				break;
-			}
-		}
-		const auto* i = cell ? InfoOf(cell) : nullptr;
-		if (!i || Evicted(cell, a_actor) || a->IsChild() || !g_now[i->hold].thane) {
-			return false;
-		}
-		auto& s = g_state[cell];
-		if (s.arrears <= 0) {
-			a_msg = Lang::F("kind.nothingDue", HouseName(*i));
+		auto*      a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
+		const auto cell = OwesFor(a, a_msg);
+		if (!cell) {
 			return false;
 		}
 		const std::string name = a->GetDisplayFullName();
-		const std::string house = HouseName(*i);
-		return InKind::Start(a, [cell, name, house] {
+		const std::string house = HouseName(*InfoOf(cell));
+		return Scene(a, [cell, name, house] {
 			auto*     info = InfoOf(cell);
 			auto&     st = g_state[cell];
 			const int owed = st.arrears;
@@ -1570,19 +1771,64 @@ namespace Houses
 
 	namespace
 	{
+		// earning the way home: the scene, then home
+		bool EarnBack(RE::Actor* a, RE::FormID a_cell, std::string& a_msg)
+		{
+			const auto        a_actor = a->GetFormID();
+			const std::string name = a->GetDisplayFullName();
+			const std::string house = HouseName(*InfoOf(a_cell));
+			return Scene(a, [a_cell, a_actor, name, house] {
+				std::string m;
+				auto&       st = g_state[a_cell];
+				st.arrears = 0;
+				if (auto* info = InfoOf(a_cell)) {
+					AddLine(GameDays(), *info, 0, 0, true);
+				}
+				LetBack(a_cell, a_actor, m);
+				spdlog::info("Earned back: {} goes home to {} (in kind)", name, house);
+				Notify(Lang::F("msg.earnedBack", name, house));
+			}, a_msg);
+		}
+
 		void AfterTalk(Said a_line, RE::FormID a_actor)
 		{
 			std::string msg;
+			auto*       a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
+			if (!a) {
+				return;
+			}
+			if (a_line == Said::kNeverMind) {
+				Release(a);
+				return;
+			}
+			const auto  cell = KickedOutOf(a_actor);
+			const auto* i = cell ? InfoOf(cell) : nullptr;
+			if (a_line == Said::kSpot) {
+				// the scene for whichever they agreed to: kicked out, their way home; overdue, the taxes
+				if (g_escort != a_actor) {
+					g_escort = a_actor;  // (after a load: found again here at the latest)
+				}
+				bool ok = false;
+				if (i) {
+					ok = g_now[i->hold].thane && Config::Get().inKind && InKind::Available() && EarnBack(a, cell, msg);
+				} else {
+					ok = PayInKind(a_actor, msg);
+				}
+				if (!ok) {
+					Release(a);
+					Notify(!msg.empty() ? msg : Lang::F("kind.fellThrough", a->GetDisplayFullName()));
+				}
+				return;
+			}
 			if (a_line == Said::kPayInKind) {
-				if (!PayInKind(a_actor, msg) && !msg.empty()) {
+				if (OwesFor(a, msg) && Escort(a, msg)) {
+					Notify(msg);
+				} else if (!msg.empty()) {
 					Notify(msg);
 				}
 				return;
 			}
-			auto*      a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
-			const auto cell = KickedOutOf(a_actor);
-			const auto* i = cell ? InfoOf(cell) : nullptr;
-			if (!a || !i) {
+			if (!i) {
 				return;
 			}
 			if (!g_now[i->hold].thane) {
@@ -1592,7 +1838,10 @@ namespace Houses
 			const std::string name = a->GetDisplayFullName();
 			const std::string house = HouseName(*i);
 			if (a_line == Said::kBuyBack) {
-				const int price = ReturnPrice(cell);
+				const int price = BackPrice(cell);
+				if (price <= 0) {
+					return;  // (owed nothing: the line isn't offered)
+				}
 				if (auto* player = RE::PlayerCharacter::GetSingleton(); player && g_gold) {
 					player->AddObjectToContainer(g_gold, nullptr, price, nullptr);
 				}
@@ -1605,21 +1854,12 @@ namespace Houses
 				Notify(Lang::F("msg.boughtBack", name, price, house));
 				return;
 			}
-			// earning it back: the scene, then home
+			// earning it back: they follow you to a spot first
 			if (!Config::Get().inKind || !InKind::Available()) {
 				return;
 			}
-			if (!InKind::Start(a, [cell, a_actor, name, house] {
-					std::string m;
-					auto&       st = g_state[cell];
-					st.arrears = 0;
-					if (auto* info = InfoOf(cell)) {
-						AddLine(GameDays(), *info, 0, 0, true);
-					}
-					LetBack(cell, a_actor, m);
-					spdlog::info("Earned back: {} goes home to {} (in kind)", name, house);
-					Notify(Lang::F("msg.earnedBack", name, house));
-				}, msg) && !msg.empty()) {
+			Escort(a, msg);
+			if (!msg.empty()) {
 				Notify(msg);
 			}
 		}

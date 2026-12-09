@@ -46,7 +46,7 @@
 		"ui.residents": "Who lives here", "ui.inc": "{gold} a week", "ui.atHome": "At home", "ui.away": "Out and about", "ui.onStreet": "On the streets",
 		"ui.evict": "Kick out", "ui.evict.hold": "Hold to kick them out", "ui.letBack": "Let back in",
 		"ui.evictAll": "Kick out the household", "ui.evictAll.hold": "Hold to kick them all out",
-		"ui.evict.s": "Kicked out, they live on the streets of their town, homeless, until you let them back in. Talk to a grown-up on the street: they'll pay double to go home.",
+		"ui.evict.s": "Kicked out, they live on the streets of their town, homeless, until you let them back in. Talk to a grown-up on the street: they'll pay double what was owed to go home.",
 		"ui.slots": "{count} more can be kicked out",
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
@@ -69,10 +69,10 @@
 		"ui.loading": "The rolls are being read...", "ui.noThane": "You aren't Thane of any hold yet. Once a Jarl names you Thane, the houses of that hold are yours to tax.",
 		"ui.keyBound": "Key: {key}",
 		"ui.noEsp": "ThaneLord.esp isn't enabled in your load order: taxes work, but kicking out and the dialogue lines are off. Tick it in your mod manager's plugin list.",
-		"ui.home": "Home again for {gold} gold, or in kind: talk to them", "ui.home.gold": "Home again for {gold} gold: talk to them",
+		"ui.home": "Home again for {gold} gold, or sexual favors: talk to them", "ui.home.gold": "Home again for {gold} gold: talk to them", "ui.home.favors": "Home again for sexual favors: talk to them", "ui.home.rolls": "Let them back in from here",
 		"ui.overdue": "Overdue", "ui.overdue.s": "Talk to them in person: \"You can pay your taxes in other ways.\"",
-		"ui.chip.inKind": "Paid in kind", "ui.prepaid": "The next tax day is already paid in kind.", "ui.acct.inKind": "in kind",
-		"ui.set.inKind": "Payment in kind", "ui.set.inKind.s": "Overdue tenants can be told in person \"You can pay your taxes in other ways.\": an OStim scene settles what they owe.",
+		"ui.chip.inKind": "Paid in favors", "ui.prepaid": "The next tax day is already paid in sexual favors.", "ui.acct.inKind": "sexual favors",
+		"ui.set.inKind": "Sexual favors", "ui.set.inKind.s": "Overdue tenants can be told in person \"You can pay your taxes in other ways.\": they follow you to a spot, and an OStim scene there settles what they owe.",
 		"ui.set.manual": "Pick the scenes yourself", "ui.set.manual.s": "OStim's auto mode off for these scenes: you choose each one.",
 	};
 	let LANG = {};
@@ -126,6 +126,12 @@
 	};
 	const ico = (n) => '<svg viewBox="0 0 24 24">' + (ICON[n] || "") + "</svg>";
 	const KIND = ["house", "shop", "farm"];
+	// how someone kicked out gets home: double what was owed (nothing owed: no price), or sexual favors with OStim
+	function homeText(r) {
+		const favors = S.cfg.ostim && S.cfg.inKind;
+		if (r.back > 0) return tf(favors ? "ui.home" : "ui.home.gold", { gold: num(r.back) });
+		return t(favors ? "ui.home.favors" : "ui.home.rolls");
+	}
 	const CREST = '<svg viewBox="0 0 40 40"><path d="M20 3l14 5v10c0 9-6 15-14 19C12 33 6 27 6 18V8z" fill="#3a2715" stroke="#d3ab55" stroke-width="1.4"/><path d="M12 20h16M14 20l-1-6 4 3 3-5 3 5 4-3-1 6" fill="none" stroke="#f4d991" stroke-width="1.4" stroke-linejoin="round"/><path d="M13 25h14" stroke="#8c6a2b" stroke-width="1.2"/></svg>';
 	const SEAL = '<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="#7a1f16" stroke="#3e0e09"/><circle cx="17" cy="17" r="9.5" fill="none" stroke="#c4554a" stroke-width="1"/><path d="M11 20h12M12 20l-1-5 3.5 2.5L17 12l2.5 5.5L23 15l-1 5" fill="none" stroke="#f2b0a6" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 	const PURSE = '<svg viewBox="0 0 46 40"><path d="M10 14q-6 8-6 14 0 10 19 10t19-10q0-6-6-14z" fill="#5a3b22" stroke="#d3ab55" stroke-width="1.3"/><path d="M14 14q9-6 18 0" fill="none" stroke="#d3ab55" stroke-width="1.6"/><path d="M15 10q8 4 16 0l-2-6q-6 3-12 0z" fill="#6b4728" stroke="#d3ab55" stroke-width="1.2"/><circle cx="34" cy="30" r="7" fill="#e9c46e" stroke="#7a5a22"/></svg>';
@@ -252,8 +258,8 @@
 		x += h.res.map((r, k) => {
 			const st = r.ev ? ["warn", t("ui.onStreet")] : r.home ? ["good", t("ui.atHome")] : ["dim", t("ui.away")];
 			let btn;
-			if (r.ev) btn = '<button class="btn sm" data-act="letBack" data-v="' + r.id + '" data-ml-sound="itmkeyupsd">' + ico("door") + esc(t("ui.letBack")) + "</button>" + (r.back <= 0 ? "" :
-				'<div class="why" style="min-height:0;margin-top:6px;justify-content:center;text-align:center">' + esc(tf(S.cfg.ostim && S.cfg.inKind ? "ui.home" : "ui.home.gold", { gold: num(r.back) })) + "</div>");
+			if (r.ev) btn = '<button class="btn sm" data-act="letBack" data-v="' + r.id + '" data-ml-sound="itmkeyupsd">' + ico("door") + esc(t("ui.letBack")) + "</button>" + (r.c || (r.back <= 0 && !(S.cfg.ostim && S.cfg.inKind)) ? "" :
+				'<div class="why" style="min-height:0;margin-top:6px;justify-content:center;text-align:center">' + esc(homeText(r)) + "</div>");
 			else if (r.can) btn = '<button class="btn sm danger hold" data-hold="evict" data-v="' + r.id + '" title="' + esc(t("ui.evict.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.evict")) + "</span></button>";
 			else btn = '<div class="why">' + esc(r.why.charAt(0).toUpperCase() + r.why.slice(1)) + "</div>";
 			if (r.overdue) btn += '<div class="overdue" title="' + esc(S.cfg.ostim && S.cfg.inKind ? t("ui.overdue.s") : "") + '">' + esc(t("ui.overdue")) + "</div>";

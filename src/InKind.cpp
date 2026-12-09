@@ -14,6 +14,8 @@ namespace InKind
 		bool                  g_ostim = false;
 		std::atomic<int>      g_state{ 0 };  // 0 nothing, 1 starting, 2 under way
 		std::function<void()> g_done;        // (game thread)
+		std::function<void()> g_started;     // (game thread) the scene began
+		std::function<void()> g_failed;      // (game thread) it never did
 		RE::FormID            g_with = 0;
 		std::chrono::steady_clock::time_point g_askedAt{};
 
@@ -68,9 +70,15 @@ namespace InKind
 		{
 			spdlog::info("In kind: no scene ({})", a_why);
 			Houses::Queue([] {
+				auto failed = std::move(g_failed);
 				g_state = 0;
 				g_done = nullptr;
+				g_started = nullptr;
+				g_failed = nullptr;
 				g_with = 0;
+				if (failed) {
+					failed();
+				}
 			});
 		}
 
@@ -87,6 +95,14 @@ namespace InKind
 				if (name == "ostim_thread_start" && g_state == 1) {
 					g_state = 2;
 					spdlog::info("In kind: the scene started");
+					Houses::Queue([] {
+						auto started = std::move(g_started);
+						g_started = nullptr;
+						g_failed = nullptr;
+						if (started) {
+							started();
+						}
+					});
 				} else if (name == "ostim_thread_end" && g_state == 2) {
 					spdlog::info("In kind: the scene ended");
 					Houses::Queue([] {
@@ -127,6 +143,11 @@ namespace InKind
 		if (g_state == 1 && std::chrono::steady_clock::now() - g_askedAt > 60s) {
 			g_state = 0;
 			g_done = nullptr;
+			g_started = nullptr;
+			if (auto failed = std::move(g_failed)) {
+				g_failed = nullptr;
+				Houses::Queue(std::move(failed));
+			}
 		}
 		return g_state != 0;
 	}
@@ -158,7 +179,7 @@ namespace InKind
 		return {};
 	}
 
-	bool Start(RE::Actor* a, std::function<void()> a_done, std::string& a_msg)
+	bool Start(RE::Actor* a, std::function<void()> a_done, std::string& a_msg, std::function<void()> a_started, std::function<void()> a_failed)
 	{
 		// never with a child: refused here, before anything reaches OStim, whatever called it
 		if (IsMinor(a)) {
@@ -172,6 +193,8 @@ namespace InKind
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		g_state = 1;
 		g_done = std::move(a_done);
+		g_started = std::move(a_started);
+		g_failed = std::move(a_failed);
 		g_with = a->GetFormID();
 		g_askedAt = std::chrono::steady_clock::now();
 		std::vector<RE::Actor*> actors{ player, a };
@@ -212,6 +235,8 @@ namespace InKind
 		if (!ok) {
 			g_state = 0;
 			g_done = nullptr;
+			g_started = nullptr;
+			g_failed = nullptr;
 			a_msg = Lang::T("kind.noOstim");
 		}
 		return ok;

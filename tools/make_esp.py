@@ -32,6 +32,20 @@ form version 44: loads on SE 1.5.97, AE 1.6.x and 1.7.x.
                            - "You can earn your way back home in other ways." to someone kicked out, with TLInKindOn 1:
                              the OStim scene, then they go home.
 
+  FACT TLEscortFaction     hidden. Someone who's said yes to paying in kind (or earning their way home) and follows you
+                           to a spot of your choosing, rank 0: the DLL adds them, and takes them out once the scene starts
+                           (or you send them off).
+  PACK TLEscortFollow      Skyrim.esm's PlayerFollowerPackage (its Follow template, 000D530D), close (140 / 220 units),
+                           while GetInFaction TLEscortFaction == 1. As Hearthsworn's party follows you.
+  QUST TLEscortQuest       start game enabled, priority 80 (over the homeless sandbox and their own packages), one alias
+                           the DLL fills with whoever follows you, carrying the follow (left filled: the faction gates it).
+  DLBR/DIAL/INFO x2        to someone following you: "I think this spot is good enough." (the DLL holds them still, and
+                           the OStim scene starts), and "Never mind. Go on your way." (they stop following).
+
+  The pay-back line is only offered while TLReturnPrice > 0: the DLL sets it to 0 for someone whose household owed
+  nothing (kicked out owing nothing: only the in-kind line). The in-kind lines aren't offered to someone already
+  following you.
+
 The words of the lines and the answers are LINES below: translate the plugin with xTranslator.
 
 Form IDs are pinned: saves refer to them. Don't renumber.
@@ -52,12 +66,19 @@ QUEST = 0x803
 OVERDUE = 0x804
 RETURN_PRICE = 0x808  # GLOB: what someone kicked out pays to go home (the DLL sets it for whoever's under the crosshair)
 INKIND_ON = 0x809     # GLOB: 1 while paying in kind is offered (OStim installed, switched on)
+ESCORT = 0x810        # FACT TLEscortFaction: following you to a spot
+FOLLOW = 0x811        # PACK TLEscortFollow
+ESCORT_QUEST = 0x812  # QUST TLEscortQuest
+ESCORT_PRIORITY = 80
+FOLLOWER_TEMPLATE = 0x000D530D  # Skyrim.esm: the Follow package template (PlayerFollowerPackage's)
 # the lines: (edid, branch, topic, info, the player's line, the answer). <Global=TLReturnPrice> is the price, filled in
 # by the game (the quest lists the global under its text display globals)
 LINES = [
-    ("TLPayInKind", 0x805, 0x806, 0x807, "You can pay your taxes in other ways.", "If it settles what we owe... all right."),
+    ("TLPayInKind", 0x805, 0x806, 0x807, "You can pay your taxes in other ways.", "If it settles what we owe... all right. Lead the way."),
     ("TLBuyBack", 0x80A, 0x80B, 0x80C, "Pay me <Global=TLReturnPrice> gold and you can go home.", "Here. Every coin of it. Now let me back in."),
-    ("TLEarnBack", 0x80D, 0x80E, 0x80F, "You can earn your way back home in other ways.", "If that's what it takes to sleep in my own bed again..."),
+    ("TLEarnBack", 0x80D, 0x80E, 0x80F, "You can earn your way back home in other ways.", "If that's what it takes to sleep in my own bed again... lead the way."),
+    ("TLSpot", 0x813, 0x814, 0x815, "I think this spot is good enough.", "Here, then."),
+    ("TLNeverMind", 0x816, 0x817, 0x818, "Never mind. Go on your way.", "As you wish."),
 ]
 SLOTS = 64
 RADIUS = 1200
@@ -135,6 +156,31 @@ def build():
                   ("VTCK", struct.pack("<I", 0)), ("ALED", b"")]
     quest = record("QUST", OWN | QUEST, qsubs)
 
+    # PlayerFollowerPackage as Hearthsworn's HS_PartyFollowClose has it (form version 44), gated on TLEscortFaction
+    h = bytes.fromhex
+    fsubs = [("EDID", zstr("TLEscortFollow")), ("PKDT", h("00000408120002ffe0fc0000")), ("PSDT", h("ffff00ffff00000000000000")),
+             ("CTDA", struct.pack("<B3sfHHIIIIi", 0, b"\0\0\0", 1.0, 71, 0, OWN | ESCORT, 0, 0, 0, -1)),
+             ("PKCU", struct.pack("<III", 8, FOLLOWER_TEMPLATE, 10)),
+             ("ANAM", zstr("SingleRef")), ("PTDA", h("000000001400000000000000")),
+             ("ANAM", zstr("Float")), ("CNAM", struct.pack("<f", 140.0)),
+             ("ANAM", zstr("Float")), ("CNAM", struct.pack("<f", 220.0)),
+             ("ANAM", zstr("Bool")), ("CNAM", b"\0"),
+             ("ANAM", zstr("Location")), ("PLDT", h("0c0000000000000000000000")),
+             ("ANAM", zstr("Bool")), ("CNAM", b"\0"),
+             ("ANAM", zstr("SingleRef")), ("PTDA", h("000000001400000000000000")),
+             ("ANAM", zstr("Float")), ("CNAM", struct.pack("<f", 0.0))]
+    fsubs += [("UNAM", bytes([u])) for u in (0x00, 0x01, 0x02, 0x06, 0x09, 0x0B, 0x1A, 0x1C)] + [("XNAM", b"\x1b")]
+    for t in ("POBA", "POEA", "POCA"):
+        fsubs += [(t, b""), ("INAM", struct.pack("<I", 0)), ("PDTO", bytes(8))]
+    follow = record("PACK", OWN | FOLLOW, fsubs)
+    escort = record("FACT", OWN | ESCORT, [("EDID", zstr("TLEscortFaction")), ("DATA", struct.pack("<I", 0x1)), ("CRVA", bytes(20))])
+    equest = record("QUST", OWN | ESCORT_QUEST, [
+        ("EDID", zstr("TLEscortQuest")),
+        ("DNAM", struct.pack("<HBB4sI", 0x0011, ESCORT_PRIORITY, 0, b"\0\0\0\0", 0)),
+        ("NEXT", b""), ("ANAM", struct.pack("<I", 1)),
+        ("ALST", struct.pack("<I", 0)), ("ALID", zstr("Escort")), ("FNAM", struct.pack("<I", 0x2 | 0x80 | 0x200 | 0x10000)),
+        ("ALPC", struct.pack("<I", OWN | FOLLOW)), ("VTCK", struct.pack("<I", 0)), ("ALED", b"")])
+
     overdue = record("FACT", OWN | OVERDUE, [
         ("EDID", zstr("TLOverdueFaction")),
         ("DATA", struct.pack("<I", 0x1)),  # (hidden from the player)
@@ -149,13 +195,19 @@ def build():
     # IsChild (365) == 0 on every line: never offered to a child, whatever the factions say (the DLL also never puts a
     # child in TLOverdueFaction or at rank 0 of TLEvictedFaction, and refuses any OStim scene with one)
     adult = ctda(365, 0, 0)
+    free = ctda(71, OWN | ESCORT, 0)  # (not already following you)
+    following = ctda(71, OWN | ESCORT, 1)
     conds = {
         # overdue: in TLOverdueFaction (the DLL keeps them there)
-        "TLPayInKind": [ctda(71, OWN | OVERDUE, 1), adult],
-        # kicked out, a grown-up: rank 0 in TLEvictedFaction (a child is rank 1)
-        "TLBuyBack": [ctda(73, OWN | FACTION, 0), adult],
+        "TLPayInKind": [ctda(71, OWN | OVERDUE, 1), free, adult],
+        # kicked out, a grown-up: rank 0 in TLEvictedFaction (a child is rank 1), and their household owed something
+        # (TLReturnPrice > 0: the DLL sets 0 for someone kicked out owing nothing)
+        "TLBuyBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | RETURN_PRICE, 0, op=2), adult],
         # kicked out, and paying in kind offered
-        "TLEarnBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | INKIND_ON, 1), adult],
+        "TLEarnBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | INKIND_ON, 1), free, adult],
+        # following you to a spot
+        "TLSpot": [following, adult],
+        "TLNeverMind": [following, adult],
     }
     branches, dials = [], b""
     for edid, br, tp, inf, prompt, answer in LINES:
@@ -177,12 +229,13 @@ def build():
         # the topic, then its info in a group of its own (type 7, labelled with the topic)
         dials += dial + b"GRUP" + struct.pack("<IIiHHI", 24 + len(info), OWN | tp, 7, 0, 0, 0) + info
 
-    groups = [("KYWD", [kw]), ("GLOB", globs), ("FACT", [fac, overdue]), ("PACK", [pack]), ("QUST", [quest]), ("DLBR", branches)]
+    groups = [("KYWD", [kw]), ("GLOB", globs), ("FACT", [fac, overdue, escort]), ("PACK", [pack, follow]), ("QUST", [quest, equest]),
+              ("DLBR", branches)]
     nrec = sum(len(r) for _, r in groups) + len(groups) + 1 + 3 * len(LINES)  # (and the DIAL group: topics, infos, their groups)
     tes4 = record("TES4", 0, [
         ("HEDR", struct.pack("<fII", 1.70, nrec, max(l[3] for l in LINES) + 1)),
         ("CNAM", zstr("evodube")),
-        ("SNAM", zstr("Thane Lord: the homeless quest, its sandbox and factions, the pay-in-kind line (the rest is ThaneLord.dll).")),
+        ("SNAM", zstr("Thane Lord: the homeless quest, its sandbox and factions, the escort, the lines (the rest is ThaneLord.dll).")),
         ("MAST", zstr("Skyrim.esm")), ("DATA", struct.pack("<Q", 0))], flags=0x200)  # (light: ESL-flagged)
     dials = group("DIAL", dials)
     data = tes4 + b"".join(group(tag, b"".join(recs)) for tag, recs in groups) + dials
@@ -212,6 +265,10 @@ namespace EspIds
 	inline constexpr RE::FormID    kEarnBackInfo = 0x{LINES[2][3]:03X};       // INFO: kicked out, "You can earn your way back home in other ways." (goodbye)
 	inline constexpr RE::FormID    kReturnPrice = 0x{RETURN_PRICE:03X};      // GLOB TLReturnPrice: the price above, for whoever's under the crosshair
 	inline constexpr RE::FormID    kInKindOn = 0x{INKIND_ON:03X};            // GLOB TLInKindOn: 1 while paying in kind is offered
+	inline constexpr RE::FormID    kEscortFaction = 0x{ESCORT:03X};          // FACT TLEscortFaction: following you to a spot
+	inline constexpr RE::FormID    kEscortQuest = 0x{ESCORT_QUEST:03X};      // QUST TLEscortQuest: its one alias carries the follow
+	inline constexpr RE::FormID    kSpotInfo = 0x{LINES[3][3]:03X};           // INFO: following, "I think this spot is good enough." (goodbye)
+	inline constexpr RE::FormID    kNeverMindInfo = 0x{LINES[4][3]:03X};      // INFO: following, "Never mind. Go on your way." (goodbye)
 }}
 """
     with open(HEADER, "w", newline="\n") as f:

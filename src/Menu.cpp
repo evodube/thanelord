@@ -134,8 +134,13 @@ namespace Menu
 						if (UI::SmallButton(L("menu.letBack"))) {
 							Do([cell, id](std::string& m) { Houses::LetBack(cell, id, m); });
 						}
-						UI::SameLine();
-						UI::TextDisabled("%s", Lang::F("menu.back", r.back).c_str());
+						if (r.back > 0) {
+							UI::SameLine();
+							UI::TextDisabled("%s", Lang::F("menu.back", r.back).c_str());
+						} else if (!r.child && Config::Get().inKind && InKind::Available()) {
+							UI::SameLine();
+							UI::TextDisabled("%s", Lang::T("menu.backFavors").c_str());
+						}
 					} else if (r.canEvict) {
 						if (UI::SmallButton(L("menu.evict"))) {
 							Do([cell, id](std::string& m) { Houses::Evict(cell, id, m); });

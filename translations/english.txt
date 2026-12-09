@@ -181,25 +181,29 @@ set.language = Language
 set.language.game = The game's ({0})
 set.saved = Saved to ThaneLord.ini as you change it.
 
-# ---------------------------------------------------------------- paying in kind (OStim Standalone)
+# ---------------------------------------------------------------- sexual favors (OStim Standalone)
 # (the line itself, "You can pay your taxes in other ways.", and the answer are in ThaneLord.esp: xTranslator)
-set.inKind = Overdue tenants can pay in kind
-set.inKind.hint = Talk to a grown-up of a household that's overdue: "You can pay your taxes in other ways." starts an OStim scene, and once it's over what they owe is forgiven and the next tax day is paid.
+set.inKind = Sexual favors
+set.inKind.hint = Talk to a grown-up of a household that's overdue: after "You can pay your taxes in other ways." they follow you; "I think this spot is good enough." starts an OStim scene there, and once it's over what they owe is forgiven and the next tax day is paid. Someone kicked out can earn their way home the same way.
 set.manualScenes = Pick the scenes yourself
 set.manualScenes.hint = The scene runs with OStim's auto mode off: you choose each scene with OStim's own navigation. Off: OStim's own settings decide.
 menu.overdue = Overdue
-menu.prepaid = The next tax day is paid in kind.
+menu.prepaid = The next tax day is paid in sexual favors.
 kind.noOstim = OStim Standalone isn't installed
 kind.unwilling = not willing
 kind.notHere = not here with you
 kind.combat = not in the middle of a fight
 kind.busy = another scene is under way
 # {0} someone, {1} why not
-kind.cant = {0} can't pay in kind now: {1}.
+kind.cant = {0} can't pay in sexual favors now: {1}.
 # {0} the house
 kind.nothingDue = {0} isn't overdue.
 # {0} someone, {1} the house, {2} gold owed
-msg.inKind.owed = {0} paid {1}'s taxes in kind: the {2} gold owed is forgiven and the next tax day is settled.
+msg.inKind.owed = {0} paid {1}'s taxes in sexual favors: the {2} gold owed is forgiven and the next tax day is settled.
+# {0} someone
+kind.follow = {0} follows you: talk to them again once you've found a spot ("I think this spot is good enough.").
+kind.notReady = {0} can't follow you yet: try again in a moment.
+kind.fellThrough = The scene with {0} didn't start: they've stopped following you.
 
 # ---------------------------------------------------------------- kicked out: going home
 # (the lines themselves, "Pay me <price> gold and you can go home." and "You can earn your way back home in other
@@ -209,3 +213,4 @@ msg.boughtBack = {0} paid you {1} gold and goes home to {2}.
 # {0} someone, {1} the house
 msg.earnedBack = {0} earned their way back: they go home to {1}.
 menu.back = Home again for {0} gold (talk to them)
+menu.backFavors = Home again for sexual favors (talk to them)

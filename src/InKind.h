@@ -17,7 +17,9 @@ namespace InKind
 	// Why a_actor can't pay in kind with you right now ("" : they can). Game thread
 	std::string Why(RE::Actor* a_actor);
 
-	// Starts the scene (game thread). a_done runs on the game thread once the scene has ended; nothing runs if it never
-	// starts (OStim said no). false, with a_msg, when it can't be tried at all
-	bool Start(RE::Actor* a_actor, std::function<void()> a_done, std::string& a_msg);
+	// Starts the scene (game thread). a_done runs on the game thread once the scene has ended, a_started when it begins,
+	// a_failed if it never does (OStim said no, or never answered). false, with a_msg, when it can't be tried at all
+	// (then none of them runs)
+	bool Start(RE::Actor* a_actor, std::function<void()> a_done, std::string& a_msg, std::function<void()> a_started = {},
+		std::function<void()> a_failed = {});
 }
