@@ -1,2 +1,3 @@
 *.esp binary
 translations/*.txt text eol=lf
+*.seq binary

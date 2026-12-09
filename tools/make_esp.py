@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds ThaneLord.esp, and src/EspIds.h to match. Needs nothing but Python: run it from anywhere.
 
-    python tools/make_esp.py           (writes ThaneLord.esp and src/EspIds.h)
+    python tools/make_esp.py           (writes ThaneLord.esp, SEQ/ThaneLord.seq and src/EspIds.h)
 
 What goes in (all new forms; nothing of the game's is changed). ESL-flagged, one master (Skyrim.esm), header 1.70 and
 form version 44: loads on SE 1.5.97, AE 1.6.x and 1.7.x.
@@ -42,6 +42,7 @@ import struct
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ESP = os.path.join(ROOT, "ThaneLord.esp")
 HEADER = os.path.join(ROOT, "src", "EspIds.h")
+SEQ = os.path.join(ROOT, "SEQ", "ThaneLord.seq")
 
 OWN = 0x01000000  # (one master: Skyrim.esm)
 LINK_KW = 0x800
@@ -187,6 +188,10 @@ def build():
     data = tes4 + b"".join(group(tag, b"".join(recs)) for tag, recs in groups) + dials
     with open(ESP, "wb") as f:
         f.write(data)
+    # the SEQ file: a start-game-enabled quest with dialogue needs one, or its lines never show (Frustrated Wives' too)
+    os.makedirs(os.path.dirname(SEQ), exist_ok=True)
+    with open(SEQ, "wb") as f:
+        f.write(struct.pack("<I", OWN | QUEST))
 
     h = f"""// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
@@ -211,7 +216,7 @@ namespace EspIds
 """
     with open(HEADER, "w", newline="\n") as f:
         f.write(h)
-    print(f"ThaneLord.esp: {len(data)} bytes, {nrec} records; src/EspIds.h")
+    print(f"ThaneLord.esp: {len(data)} bytes, {nrec} records; SEQ/ThaneLord.seq; src/EspIds.h")
 
 
 if __name__ == "__main__":
