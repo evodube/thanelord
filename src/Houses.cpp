@@ -425,6 +425,26 @@ namespace Houses
 			return it != g_state.end() && it->second.tax >= 0 ? it->second.tax : Config::Get().defaultTax;
 		}
 
+		// what someone kicked out pays to go home: double what the household owes, or double its weekly tax if that's more
+		// (10 gold at least)
+		int ReturnPrice(RE::FormID a_cell)
+		{
+			const auto it = g_state.find(a_cell);
+			const int  owed = it != g_state.end() ? it->second.arrears : 0;
+			return (std::max)(10, 2 * (std::max)(owed, TaxOf(a_cell)));
+		}
+
+		// the house someone was kicked out of (0: none)
+		RE::FormID KickedOutOf(RE::FormID a_actor)
+		{
+			for (auto& [cell, s] : g_state) {
+				if (s.evicted.contains(a_actor)) {
+					return cell;
+				}
+			}
+			return 0;
+		}
+
 		// Busy with a quest the player's on (one with an objective showing in the journal), or following the player:
 		// not to be kicked out
 		std::string Busy(RE::Actor* a)
@@ -729,6 +749,26 @@ namespace Houses
 		// kicked out, the hold no longer yours, paying in kind switched off)
 		RE::TESFaction* g_overdueFaction = nullptr;
 		RE::FormID      g_payInKindInfo = 0;
+		RE::FormID      g_buyBackInfo = 0;
+		RE::FormID      g_earnBackInfo = 0;
+		RE::TESGlobal*  g_returnPrice = nullptr;  // TLReturnPrice: shown in "Pay me <price> gold and you can go home."
+		RE::TESGlobal*  g_inKindOn = nullptr;     // TLInKindOn: the kicked-out's in-kind line shows while it's 1
+
+		// someone kicked out under the crosshair: their price in TLReturnPrice, before the dialogue's topics are read
+		class CrosshairSink final : public RE::BSTEventSink<SKSE::CrosshairRefEvent>
+		{
+		public:
+			RE::BSEventNotifyControl ProcessEvent(const SKSE::CrosshairRefEvent* a_e, RE::BSTEventSource<SKSE::CrosshairRefEvent>*) override
+			{
+				auto* a = a_e && a_e->crosshairRef ? a_e->crosshairRef->As<RE::Actor>() : nullptr;
+				if (a && g_returnPrice && g_evictedFaction && a->IsInFaction(g_evictedFaction)) {
+					if (const auto cell = KickedOutOf(a->GetFormID())) {
+						g_returnPrice->value = static_cast<float>(ReturnPrice(cell));
+					}
+				}
+				return RE::BSEventNotifyControl::kContinue;
+			}
+		};
 
 		void SyncOverdue()
 		{
@@ -772,14 +812,27 @@ namespace Houses
 			}
 		}
 
-		// the answer to the line said: the scene, once the dialogue's closed
+		// An answer to one of the lines said (each a goodbye): what follows, once the dialogue's closed
+		enum class Line { kPayInKind, kBuyBack, kEarnBack };
+
+		void AfterTalk(Line a_line, RE::FormID a_actor);
+
 		class TopicSink final : public RE::BSTEventSink<RE::TESTopicInfoEvent>
 		{
 		public:
 			RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_e, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
 			{
-				if (!a_e || !g_payInKindInfo || a_e->topicInfoFormID != g_payInKindInfo ||
-					a_e->type.get() != RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd) {
+				if (!a_e || a_e->type.get() != RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd || !a_e->topicInfoFormID) {
+					return RE::BSEventNotifyControl::kContinue;
+				}
+				Line line;
+				if (a_e->topicInfoFormID == g_payInKindInfo) {
+					line = Line::kPayInKind;
+				} else if (a_e->topicInfoFormID == g_buyBackInfo) {
+					line = Line::kBuyBack;
+				} else if (a_e->topicInfoFormID == g_earnBackInfo) {
+					line = Line::kEarnBack;
+				} else {
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				auto* a = a_e->speakerRef ? a_e->speakerRef->As<RE::Actor>() : nullptr;
@@ -787,19 +840,14 @@ namespace Houses
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				const RE::FormID id = a->GetFormID();
-				spdlog::info("In kind: {} agreed", a->GetDisplayFullName());
-				std::thread([id] {
+				spdlog::info("Talk: {} answered ({})", a->GetDisplayFullName(), static_cast<int>(line));
+				std::thread([id, line] {
 					for (int n = 0; n < 300; ++n) {
 						std::this_thread::sleep_for(100ms);
 						auto* ui = RE::UI::GetSingleton();
 						if (ui && !ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME) && !ui->GameIsPaused()) {
 							std::this_thread::sleep_for(400ms);
-							Queue([id] {
-								std::string why;
-								if (!PayInKind(id, why) && !why.empty()) {
-									Notify(why);
-								}
-							});
+							Queue([id, line] { AfterTalk(line, id); });
 							return;
 						}
 					}
@@ -1006,6 +1054,18 @@ namespace Houses
 		auto* info = Local(EspIds::kPayInKindInfo);
 		g_overdueFaction = overdue ? overdue->As<RE::TESFaction>() : nullptr;
 		g_payInKindInfo = info ? info->GetFormID() : 0;
+		auto* buy = Local(EspIds::kBuyBackInfo);
+		auto* earn = Local(EspIds::kEarnBackInfo);
+		auto* price = Local(EspIds::kReturnPrice);
+		auto* on = Local(EspIds::kInKindOn);
+		g_buyBackInfo = buy ? buy->GetFormID() : 0;
+		g_earnBackInfo = earn ? earn->GetFormID() : 0;
+		g_returnPrice = price ? price->As<RE::TESGlobal>() : nullptr;
+		g_inKindOn = on ? on->As<RE::TESGlobal>() : nullptr;
+		if (auto* src = SKSE::GetCrosshairRefEventSource()) {
+			static CrosshairSink s_crosshair;
+			src->AddEventSink(&s_crosshair);
+		}
 		if (auto* src = RE::ScriptEventSourceHolder::GetSingleton()) {
 			static TopicSink s_topics;
 			src->AddEventSink<RE::TESTopicInfoEvent>(&s_topics);
@@ -1022,7 +1082,8 @@ namespace Houses
 			"LocTypeGuild", "LocTypeDungeon", "LocTypeMine", "LocTypeShip", "LocTypeOrcStronghold", "LocTypeMilitaryFort",
 			"LocTypeMilitaryCamp", "LocTypeStewardsDwelling", "LocTypeJarlsDwelling" });
 		const bool holds = Holds::Init();
-		if (!g_link || !g_evictedFaction || !g_quest || !g_overdueFaction || !g_payInKindInfo) {
+		if (!g_link || !g_evictedFaction || !g_quest || !g_overdueFaction || !g_payInKindInfo || !g_buyBackInfo || !g_earnBackInfo ||
+			!g_returnPrice || !g_inKindOn) {
 			spdlog::critical("{} is missing or out of date: Thane Lord does nothing (enable it in your load order)", EspIds::kPlugin);
 			return false;
 		}
@@ -1074,6 +1135,9 @@ namespace Houses
 		g_now = Holds::Check();
 		PendingTick();
 		SyncOverdue();
+		if (g_inKindOn) {
+			g_inKindOn->value = Config::Get().inKind && InKind::Available() ? 1.0f : 0.0f;
+		}
 		const float now = GameDays();
 		const bool  otherDay = static_cast<std::int64_t>(std::floor(g_nextTax)) % 7 != Config::Get().taxDay;
 		if (g_nextTax < 0.0f || g_nextTax > now + 7.5f || otherDay) {
@@ -1165,6 +1229,7 @@ namespace Houses
 				}
 				r.canEvict = !r.evicted && r.why.empty();
 				r.overdue = !r.child && !r.evicted && h.arrears > 0;
+				r.back = r.evicted ? ReturnPrice(cell) : 0;
 				h.residents.push_back(std::move(r));
 			}
 			v.houses.push_back(std::move(h));
@@ -1398,6 +1463,63 @@ namespace Houses
 			spdlog::info("In kind: {} settled {}'s taxes ({} gold owed forgiven, the next tax day paid)", name, house, owed);
 			Notify(Lang::F("msg.inKind.owed", name, house, owed));
 		}, a_msg);
+	}
+
+	namespace
+	{
+		void AfterTalk(Line a_line, RE::FormID a_actor)
+		{
+			std::string msg;
+			if (a_line == Line::kPayInKind) {
+				if (!PayInKind(a_actor, msg) && !msg.empty()) {
+					Notify(msg);
+				}
+				return;
+			}
+			auto*      a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
+			const auto cell = KickedOutOf(a_actor);
+			const auto* i = cell ? InfoOf(cell) : nullptr;
+			if (!a || !i) {
+				return;
+			}
+			if (!g_now[i->hold].thane) {
+				Notify(Lang::F("why.notThane", Holds::Title(static_cast<std::size_t>(i->hold))));
+				return;
+			}
+			const std::string name = a->GetDisplayFullName();
+			const std::string house = HouseName(*i);
+			if (a_line == Line::kBuyBack) {
+				const int price = ReturnPrice(cell);
+				if (auto* player = RE::PlayerCharacter::GetSingleton(); player && g_gold) {
+					player->AddObjectToContainer(g_gold, nullptr, price, nullptr);
+				}
+				g_collected += price;
+				g_state[cell].paid += price;
+				g_state[cell].arrears = 0;
+				AddLine(GameDays(), *i, price, 0);
+				LetBack(cell, a_actor, msg);
+				spdlog::info("Bought back: {} paid {} gold to go home to {}", name, price, house);
+				Notify(Lang::F("msg.boughtBack", name, price, house));
+				return;
+			}
+			// earning it back: the scene, then home
+			if (!Config::Get().inKind || !InKind::Available()) {
+				return;
+			}
+			if (!InKind::Start(a, [cell, a_actor, name, house] {
+					std::string m;
+					auto&       st = g_state[cell];
+					st.arrears = 0;
+					if (auto* info = InfoOf(cell)) {
+						AddLine(GameDays(), *info, 0, 0, true);
+					}
+					LetBack(cell, a_actor, m);
+					spdlog::info("Earned back: {} goes home to {} (in kind)", name, house);
+					Notify(Lang::F("msg.earnedBack", name, house));
+				}, msg) && !msg.empty()) {
+				Notify(msg);
+			}
+		}
 	}
 
 	void CollectNow()

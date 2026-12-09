@@ -101,7 +101,7 @@ namespace WebUi
 				json res = json::array();
 				for (const auto& r : h.residents) {
 					res.push_back({ { "id", r.id }, { "name", r.name }, { "role", r.role }, { "f", r.female }, { "c", r.child }, { "ev", r.evicted },
-						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income }, { "overdue", r.overdue } });
+						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income }, { "overdue", r.overdue }, { "back", r.back } });
 				}
 				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "tax", h.tax }, { "set", h.taxSet },
 					{ "means", h.means }, { "arrears", h.arrears }, { "paid", h.paid }, { "lastPaid", h.lastPaid }, { "lastDue", h.lastDue },

@@ -20,11 +20,18 @@ form version 44: loads on SE 1.5.97, AE 1.6.x and 1.7.x.
 
   FACT TLOverdueFaction    hidden. The DLL keeps the grown-ups of overdue households (in a hold where you're Thane, with
                            paying in kind on and OStim installed) in it, rank 0, while they're loaded.
-  DLBR/DIAL/INFO           the player's line "You can pay your taxes in other ways." (a top-level topic of the homeless
-                           quest), offered to someone in TLOverdueFaction (GetInFaction == 1). Their answer is a goodbye:
-                           when it's said, the DLL starts the OStim scene once the dialogue has closed.
+  GLOB TLReturnPrice       what someone kicked out pays to go home: set by the DLL for whoever's under the crosshair,
+                           shown in the line below (the quest's text display global).
+  GLOB TLInKindOn          1 while paying in kind is offered (OStim Standalone installed, switched on): set by the DLL.
+  DLBR/DIAL/INFO x3        the player's lines, top-level topics of the homeless quest, each answered with a goodbye (the
+                           DLL acts once the dialogue's closed):
+                           - "You can pay your taxes in other ways." to someone in TLOverdueFaction: the OStim scene.
+                           - "Pay me <price> gold and you can go home." to someone kicked out (TLEvictedFaction rank 0):
+                             they pay you, and go home.
+                           - "You can earn your way back home in other ways." to someone kicked out, with TLInKindOn 1:
+                             the OStim scene, then they go home.
 
-The words of the line and the answer are PROMPT and RESPONSE below: translate the plugin with xTranslator.
+The words of the lines and the answers are LINES below: translate the plugin with xTranslator.
 
 Form IDs are pinned: saves refer to them. Don't renumber.
 """
@@ -41,11 +48,15 @@ FACTION = 0x801
 PACKAGE = 0x802
 QUEST = 0x803
 OVERDUE = 0x804
-BRANCH = 0x805
-TOPIC = 0x806
-INFO = 0x807
-PROMPT = "You can pay your taxes in other ways."
-RESPONSE = "If it settles what we owe... all right."
+RETURN_PRICE = 0x808  # GLOB: what someone kicked out pays to go home (the DLL sets it for whoever's under the crosshair)
+INKIND_ON = 0x809     # GLOB: 1 while paying in kind is offered (OStim installed, switched on)
+# the lines: (edid, branch, topic, info, the player's line, the answer). <Global=TLReturnPrice> is the price, filled in
+# by the game (the quest lists the global under its text display globals)
+LINES = [
+    ("TLPayInKind", 0x805, 0x806, 0x807, "You can pay your taxes in other ways.", "If it settles what we owe... all right."),
+    ("TLBuyBack", 0x80A, 0x80B, 0x80C, "Pay me <Global=TLReturnPrice> gold and you can go home.", "Here. Every coin of it. Now let me back in."),
+    ("TLEarnBack", 0x80D, 0x80E, 0x80F, "You can earn your way back home in other ways.", "If that's what it takes to sleep in my own bed again..."),
+]
 SLOTS = 64
 RADIUS = 1200
 PRIORITY = 40
@@ -111,6 +122,7 @@ def build():
     qsubs = [("EDID", zstr("TLHomelessQuest")),
              # start game enabled (and enabled), its priority; no type
              ("DNAM", struct.pack("<HBB4sI", 0x0011, PRIORITY, 0, b"\0\0\0\0", 0)),
+             ("QTGL", struct.pack("<I", OWN | RETURN_PRICE)),  # (text display global: <Global=TLReturnPrice>)
              ("NEXT", b""),
              ("ANAM", struct.pack("<I", SLOTS))]
     for i in range(SLOTS):
@@ -125,33 +137,49 @@ def build():
         ("EDID", zstr("TLOverdueFaction")),
         ("DATA", struct.pack("<I", 0x1)),  # (hidden from the player)
         ("CRVA", bytes(20))])
-    branch = record("DLBR", OWN | BRANCH, [
-        ("EDID", zstr("TLPayInKindBranch")), ("QNAM", struct.pack("<I", OWN | QUEST)),
-        ("TNAM", struct.pack("<I", 0)),   # (the player's)
-        ("DNAM", struct.pack("<I", 0x1)), # (top-level)
-        ("SNAM", struct.pack("<I", OWN | TOPIC))])
-    dial = record("DIAL", OWN | TOPIC, [
-        ("EDID", zstr("TLPayInKindTopic")), ("FULL", zstr(PROMPT)),
-        ("PNAM", struct.pack("<f", 50.0)), ("BNAM", struct.pack("<I", OWN | BRANCH)), ("QNAM", struct.pack("<I", OWN | QUEST)),
-        ("DATA", struct.pack("<BBH", 0, 0, 0)),  # (a topic; custom)
-        ("SNAM", b"CUST"), ("TIFC", struct.pack("<I", 1))])
-    # GetInFaction (71) TLOverdueFaction == 1, on the one spoken to
-    info = record("INFO", OWN | INFO, [
-        ("ENAM", struct.pack("<HH", 0x0001, 0)),  # (goodbye)
-        ("PNAM", struct.pack("<I", 0)), ("CNAM", struct.pack("<B", 0)),
-        ("TRDT", struct.pack("<II4sB3sIB3s", 0, 50, b"\0" * 4, 1, b"\0" * 3, 0, 0, b"\0" * 3)),
-        ("NAM1", zstr(RESPONSE)), ("NAM2", zstr("")), ("NAM3", zstr("")),
-        ("CTDA", struct.pack("<B3sfHHIIIIi", 0x00, b"\0\0\0", 1.0, 71, 0, OWN | OVERDUE, 0, 0, 0, -1))])
+    globs = [record("GLOB", OWN | RETURN_PRICE, [("EDID", zstr("TLReturnPrice")), ("FNAM", b"s"), ("FLTV", struct.pack("<f", 0.0))]),
+             record("GLOB", OWN | INKIND_ON, [("EDID", zstr("TLInKindOn")), ("FNAM", b"s"), ("FLTV", struct.pack("<f", 0.0))])]
 
-    groups = [("KYWD", [kw]), ("FACT", [fac, overdue]), ("PACK", [pack]), ("QUST", [quest]), ("DLBR", [branch])]
-    nrec = sum(len(r) for _, r in groups) + len(groups) + 2 + 1  # (and the topic, its info, their two groups)
+    def ctda(func, param, value, op=0):
+        # on the one spoken to: GetInFaction (71) / GetFactionRank (73) / GetGlobalValue (74)
+        return ("CTDA", struct.pack("<B3sfHHIIIIi", op << 5, b"\0\0\0", float(value), func, 0, param, 0, 0, 0, -1))
+
+    conds = {
+        # overdue: in TLOverdueFaction (the DLL keeps them there)
+        "TLPayInKind": [ctda(71, OWN | OVERDUE, 1)],
+        # kicked out: rank 0 in TLEvictedFaction
+        "TLBuyBack": [ctda(73, OWN | FACTION, 0)],
+        # kicked out, and paying in kind offered
+        "TLEarnBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | INKIND_ON, 1)],
+    }
+    branches, dials = [], b""
+    for edid, br, tp, inf, prompt, answer in LINES:
+        branches.append(record("DLBR", OWN | br, [
+            ("EDID", zstr(edid + "Branch")), ("QNAM", struct.pack("<I", OWN | QUEST)),
+            ("TNAM", struct.pack("<I", 0)),   # (the player's)
+            ("DNAM", struct.pack("<I", 0x1)), # (top-level)
+            ("SNAM", struct.pack("<I", OWN | tp))]))
+        dial = record("DIAL", OWN | tp, [
+            ("EDID", zstr(edid + "Topic")), ("FULL", zstr(prompt)),
+            ("PNAM", struct.pack("<f", 50.0)), ("BNAM", struct.pack("<I", OWN | br)), ("QNAM", struct.pack("<I", OWN | QUEST)),
+            ("DATA", struct.pack("<BBH", 0, 0, 0)),  # (a topic; custom)
+            ("SNAM", b"CUST"), ("TIFC", struct.pack("<I", 1))])
+        info = record("INFO", OWN | inf, [
+            ("ENAM", struct.pack("<HH", 0x0001, 0)),  # (goodbye: the DLL acts once the dialogue's closed)
+            ("PNAM", struct.pack("<I", 0)), ("CNAM", struct.pack("<B", 0)),
+            ("TRDT", struct.pack("<II4sB3sIB3s", 0, 50, b"\0" * 4, 1, b"\0" * 3, 0, 0, b"\0" * 3)),
+            ("NAM1", zstr(answer)), ("NAM2", zstr("")), ("NAM3", zstr(""))] + conds[edid])
+        # the topic, then its info in a group of its own (type 7, labelled with the topic)
+        dials += dial + b"GRUP" + struct.pack("<IIiHHI", 24 + len(info), OWN | tp, 7, 0, 0, 0) + info
+
+    groups = [("KYWD", [kw]), ("GLOB", globs), ("FACT", [fac, overdue]), ("PACK", [pack]), ("QUST", [quest]), ("DLBR", branches)]
+    nrec = sum(len(r) for _, r in groups) + len(groups) + 1 + 3 * len(LINES)  # (and the DIAL group: topics, infos, their groups)
     tes4 = record("TES4", 0, [
-        ("HEDR", struct.pack("<fII", 1.70, nrec, INFO + 1)),
+        ("HEDR", struct.pack("<fII", 1.70, nrec, max(l[3] for l in LINES) + 1)),
         ("CNAM", zstr("evodube")),
         ("SNAM", zstr("Thane Lord: the homeless quest, its sandbox and factions, the pay-in-kind line (the rest is ThaneLord.dll).")),
         ("MAST", zstr("Skyrim.esm")), ("DATA", struct.pack("<Q", 0))], flags=0x200)  # (light: ESL-flagged)
-    # the topic, then its info in a group of its own (type 7, labelled with the topic)
-    dials = group("DIAL", dial + b"GRUP" + struct.pack("<IIiHHI", 24 + len(info), OWN | TOPIC, 7, 0, 0, 0) + info)
+    dials = group("DIAL", dials)
     data = tes4 + b"".join(group(tag, b"".join(recs)) for tag, recs in groups) + dials
     with open(ESP, "wb") as f:
         f.write(data)
@@ -170,7 +198,11 @@ namespace EspIds
 	inline constexpr RE::FormID    kHomelessQuest = 0x{QUEST:03X};     // QUST TLHomelessQuest: its aliases carry the sandbox
 	inline constexpr std::uint32_t kHomelessSlots = {SLOTS};             // (its aliases: 0 .. {SLOTS - 1})
 	inline constexpr RE::FormID    kOverdueFaction = 0x{OVERDUE:03X};  // FACT TLOverdueFaction: the line below is offered to them
-	inline constexpr RE::FormID    kPayInKindInfo = 0x{INFO:03X};      // INFO: "If it settles what we owe... all right." (goodbye)
+	inline constexpr RE::FormID    kPayInKindInfo = 0x{LINES[0][3]:03X};      // INFO: overdue, "You can pay your taxes in other ways." (goodbye)
+	inline constexpr RE::FormID    kBuyBackInfo = 0x{LINES[1][3]:03X};        // INFO: kicked out, "Pay me <price> gold and you can go home." (goodbye)
+	inline constexpr RE::FormID    kEarnBackInfo = 0x{LINES[2][3]:03X};       // INFO: kicked out, "You can earn your way back home in other ways." (goodbye)
+	inline constexpr RE::FormID    kReturnPrice = 0x{RETURN_PRICE:03X};      // GLOB TLReturnPrice: the price above, for whoever's under the crosshair
+	inline constexpr RE::FormID    kInKindOn = 0x{INKIND_ON:03X};            // GLOB TLInKindOn: 1 while paying in kind is offered
 }}
 """
     with open(HEADER, "w", newline="\n") as f:

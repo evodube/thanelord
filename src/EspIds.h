@@ -12,5 +12,9 @@ namespace EspIds
 	inline constexpr RE::FormID    kHomelessQuest = 0x803;     // QUST TLHomelessQuest: its aliases carry the sandbox
 	inline constexpr std::uint32_t kHomelessSlots = 64;             // (its aliases: 0 .. 63)
 	inline constexpr RE::FormID    kOverdueFaction = 0x804;  // FACT TLOverdueFaction: the line below is offered to them
-	inline constexpr RE::FormID    kPayInKindInfo = 0x807;      // INFO: "If it settles what we owe... all right." (goodbye)
+	inline constexpr RE::FormID    kPayInKindInfo = 0x807;      // INFO: overdue, "You can pay your taxes in other ways." (goodbye)
+	inline constexpr RE::FormID    kBuyBackInfo = 0x80C;        // INFO: kicked out, "Pay me <price> gold and you can go home." (goodbye)
+	inline constexpr RE::FormID    kEarnBackInfo = 0x80F;       // INFO: kicked out, "You can earn your way back home in other ways." (goodbye)
+	inline constexpr RE::FormID    kReturnPrice = 0x808;      // GLOB TLReturnPrice: the price above, for whoever's under the crosshair
+	inline constexpr RE::FormID    kInKindOn = 0x809;            // GLOB TLInKindOn: 1 while paying in kind is offered
 }

@@ -193,3 +193,12 @@ kind.cant = {0} can't pay in kind now: {1}.
 kind.nothingDue = {0} isn't overdue.
 # {0} someone, {1} the house, {2} gold owed
 msg.inKind.owed = {0} paid {1}'s taxes in kind: the {2} gold owed is forgiven and the next tax day is settled.
+
+# ---------------------------------------------------------------- kicked out: going home
+# (the lines themselves, "Pay me <price> gold and you can go home." and "You can earn your way back home in other
+# ways.", and the answers are in ThaneLord.esp: xTranslator)
+# {0} someone, {1} gold, {2} the house
+msg.boughtBack = {0} paid you {1} gold and goes home to {2}.
+# {0} someone, {1} the house
+msg.earnedBack = {0} earned their way back: they go home to {1}.
+menu.back = Home again for {0} gold (talk to them)

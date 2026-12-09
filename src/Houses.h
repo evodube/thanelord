@@ -37,6 +37,7 @@ namespace Houses
 		std::string why;        // why they can't be kicked out ("Busy with <quest>", "A child", "Following you")
 		int         income = 0; // gold a week toward the household's taxes
 		bool        overdue = false;  // a grown-up of a household that owes back taxes (offered the pay-in-kind line)
+		int         back = 0;   // kicked out: the gold they'd pay you to go home (double what's owed, or the weekly tax)
 	};
 
 	struct House
