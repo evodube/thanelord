@@ -6,9 +6,9 @@ Works with SE 1.5.97, AE 1.6.x and 1.7.x (Steam and GOG) from one DLL. Changes n
 
 ## In game
 
-- **The key** (F6 by default; Bind / Unbind in Settings): at a house's door (in reach, under the crosshair), that house's page of the rolls. Anywhere else, the rolls at your holds. Inside a house, its own way out works too.
+- **The key** (F6 by default; Bind / Unbind in Settings): the rolls open wherever you are. At a house's door (in reach, under the crosshair), at that house's page; inside a house, its own way out works too. At any other door (an inn, a castle, a house in a hold that isn't yours), the rolls open as you left them with a word on why not that door. Anywhere else, the rolls as you left them.
 - **Hearthhub**: with Hearthhub installed, Thane Lord joins its launcher as "The rolls" (Hearthhub's key, F3 by default). While it's in the launcher Thane Lord's own key is off; picked from the launcher it does what the key does (at a house's door, that house; anywhere else, the rolls). Take it out of the launcher in Hearthhub's settings and F6 works again.
-- **Which houses**: every home, shop and farm in a hold where you're Thane that someone lives in. Not inns, castles and palaces, temples, barracks, jails, guild halls, or your own homes. Not your hold yet? The door tells you whose Thane you'd need to be.
+- **Which houses**: every home, shop and farm in a hold where you're Thane that someone lives in. Not inns, castles and palaces, temples, barracks, jails, guild halls, or your own homes. Not your hold yet? The rolls tell you whose Thane you'd need to be.
 - **Who lives there**: whoever owns the house (an NPC, or a family's faction), and whoever the game places there. Each grown-up earns toward the household's taxes by what they wear (their outfit's worth), and more if they keep a shop; children earn nothing.
 - **Taxes**: set each house's weekly tax with a slider (0 to 300 gold by default), or tax every house in the hold at once. The rolls show what the household can pay against it.
 - **Tax day** is every Loredas from 8 in the morning (any day can be chosen). Every taxed house in a hold where you're Thane pays: as much as it can, the gold straight into your purse ("Taxes from Whiterun: 140 gold (2 households behind)."). Slept or travelled through tax days are collected at once, up to four weeks.

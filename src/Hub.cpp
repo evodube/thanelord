@@ -17,40 +17,33 @@ namespace Hub
 		std::atomic<bool> g_ownKey{ true };
 		bool              g_registered = false;
 
-		// The house behind the door under the crosshair (0: none), or 0 with a word in the corner if it's a door that isn't
-		// one of yours; a_door: whether a door was looked at at all
-		RE::FormID HouseAhead(bool& a_door)
+		// The house behind the door under the crosshair (0: none, or a door that isn't one of your houses: a_why says why)
+		RE::FormID HouseAhead(std::string& a_why)
 		{
-			a_door = false;
+			a_why.clear();
 			auto* pick = RE::CrosshairPickData::GetSingleton();
 			auto  target = pick ? pick->GetActiveTarget().get() : RE::NiPointer<RE::TESObjectREFR>{};
 			auto* base = target ? target->GetBaseObject() : nullptr;
 			if (!base || !base->Is(RE::FormType::Door)) {
 				return 0;
 			}
-			a_door = true;
-			std::string why;
-			const auto  house = Houses::HouseAtDoor(target.get(), why);
-			if (!house) {
-				Houses::Say(why);
-			}
-			return house;
+			return Houses::HouseAtDoor(target.get(), a_why);
 		}
 	}
 
+	// The rolls open wherever you are: at a house's door, at that house; at any other door, the rolls as they were with
+	// a word on why not that door; anywhere else, the rolls as they were
 	void Pressed()
 	{
-		bool       door = false;
-		const auto house = HouseAhead(door);
-		if (door && !house) {
-			return;  // (a door, but not to one of your houses: said why)
-		}
+		std::string why;
+		const auto  house = HouseAhead(why);
 		if (WebUi::Available()) {
-			WebUi::Open(house);
+			WebUi::Open(house, -1, why);
 			return;
 		}
+		// (no Magelight UI: a word in the corner; the rest is in SKSE Menu Framework)
 		if (!house) {
-			Houses::Say(Lang::T("msg.lookAtDoor"));
+			Houses::Say(why.empty() ? Lang::T("msg.lookAtDoor") : why);
 			return;
 		}
 		for (const auto& h : Houses::Snapshot().houses) {

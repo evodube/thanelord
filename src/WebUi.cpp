@@ -31,6 +31,7 @@ namespace WebUi
 		RE::FormID               g_focusHouse = 0;
 		int                      g_focusHold = -1;
 		bool                     g_binding = false;  // waiting for a key to bind (from the Settings page)
+		std::string              g_note;             // a word for the page once it's open (why not the door looked at)
 
 		bool Host(std::uint32_t a_version) { return g_api && g_api->hostVersionNumber >= a_version; }
 
@@ -409,13 +410,14 @@ namespace WebUi
 	bool Available() { return g_api && g_view && !g_dead; }
 	bool IsOpen() { return g_open || g_wantOpen; }
 
-	void Open(RE::FormID a_house, int a_hold)
+	void Open(RE::FormID a_house, int a_hold, const std::string& a_note)
 	{
 		if (!Available() || IsOpen()) {
 			return;
 		}
 		g_focusHouse = a_house;
 		g_focusHold = a_hold;
+		g_note = a_note;
 		g_needState = true;
 		std::uint32_t flags = ML::kUIModeFlagPause;
 		if (Host(10100)) {
@@ -473,5 +475,9 @@ namespace WebUi
 		g_lastBuild = now;
 		PushState(force);
 		PushFocus();
+		if (!g_note.empty()) {
+			Toast(g_note, "warn");
+			g_note.clear();
+		}
 	}
 }
