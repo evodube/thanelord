@@ -36,6 +36,8 @@ namespace Houses
 		bool        canEvict = false;
 		std::string why;        // why they can't be turned out ("Busy with <quest>", "A child", "Following you")
 		int         income = 0; // gold a week toward the household's taxes
+		bool        canKind = false;  // can pay the household's taxes in kind with you now (OStim)
+		std::string kindWhy;    // why not, when it would otherwise be offered ("Not here with you")
 	};
 
 	struct House
@@ -52,6 +54,7 @@ namespace Houses
 		int                   lastPaid = -1;    // last tax day: paid (-1: no tax day yet)
 		int                   lastDue = 0;      // last tax day: what was due
 		int                   athome = 0;       // grown-ups still living there
+		int                   prepaid = 0;      // tax days already paid in kind (the next one is free)
 		std::vector<Resident> residents;
 	};
 
@@ -70,6 +73,7 @@ namespace Houses
 		int         hold = -1;
 		int         paid = 0;
 		int         shortBy = 0;  // what they couldn't pay
+		bool        kind = false; // paid in kind (no gold)
 	};
 
 	struct View
@@ -100,10 +104,14 @@ namespace Houses
 	bool Evict(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
 	bool LetBack(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
 	int  EvictAll(RE::FormID a_cell, std::string& a_msg);
+	// A tenant settles the household's taxes in kind: an OStim scene with you, and once it's over what they owe is
+	// forgiven and the next tax day is paid. false (a_msg why) if it can't start
+	bool PayInKind(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
 	void CollectNow();          // testing: tax day now (tax days unchanged)
 
 	// From any thread: done on the game's thread
 	void Queue(std::function<void()> a_fn);
+	void Say(const std::string& a_text);  // game thread: a word in the corner of the screen
 }
 
 // Testing (only in builds made for testing): Thane of every hold at once, by the game's own thane flag for each

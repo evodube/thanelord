@@ -10,6 +10,7 @@
 #include "Config.h"
 #include "Holds.h"
 #include "Houses.h"
+#include "InKind.h"
 #include "Lang.h"
 #include "WebUi.h"
 
@@ -50,6 +51,31 @@ namespace Menu
 					g_note = std::move(msg);
 				}
 			});
+		}
+
+		// paying in kind starts once this menu's closed and the game runs again (a scene can't start under a menu)
+		void PayInKindLater(RE::FormID a_cell, RE::FormID a_actor)
+		{
+			{
+				std::lock_guard lk(g_noteMx);
+				g_note = Lang::T("menu.inKind.later");
+			}
+			std::thread([a_cell, a_actor] {
+				for (int i = 0; i < 600; ++i) {
+					std::this_thread::sleep_for(100ms);
+					auto* ui = RE::UI::GetSingleton();
+					if (ui && !ui->GameIsPaused()) {
+						std::this_thread::sleep_for(600ms);
+						Houses::Queue([a_cell, a_actor] {
+							std::string why;
+							if (!Houses::PayInKind(a_cell, a_actor, why) && !why.empty()) {
+								Houses::Say(why);
+							}
+						});
+						return;
+					}
+				}
+			}).detach();
 		}
 
 		std::string When(float a_days)
@@ -98,6 +124,9 @@ namespace Menu
 				}
 			}
 			UI::TextDisabled("%s", Lang::F("menu.paidSoFar", h.paid).c_str());
+			if (h.prepaid > 0) {
+				UI::TextColored(kGold, "%s", L("menu.prepaid"));
+			}
 
 			if (UI::BeginTable("res", 4, UI::ImGuiTableFlags_RowBg | UI::ImGuiTableFlags_SizingStretchProp)) {
 				UI::TableSetupColumn(L("col.name"));
@@ -135,6 +164,12 @@ namespace Menu
 						}
 					} else {
 						UI::TextDisabled("%s", r.why.c_str());
+					}
+					if (r.canKind) {
+						UI::SameLine();
+						if (UI::SmallButton(L("menu.inKind"))) {
+							PayInKindLater(cell, id);
+						}
 					}
 					UI::PopID();
 				}
@@ -275,6 +310,10 @@ namespace Menu
 			Hint(Lang::T("set.maxTax.hint"));
 			c |= UI::SliderInt(W("set.defaultTax").c_str(), &v.defaultTax, 0, v.maxTax);
 			Hint(Lang::T("set.defaultTax.hint"));
+			if (InKind::Available()) {
+				c |= UI::Checkbox(W("set.inKind").c_str(), &v.inKind);
+				Hint(Lang::T("set.inKind.hint"));
+			}
 
 			UI::SeparatorText(L("set.messages"));
 			c |= UI::Checkbox(fmt::format("\"{}\"##msg", Lang::F("msg.collected.behind", Lang::T("hold.Whiterun.name"), 140, 2)).c_str(), &v.msgCollected);

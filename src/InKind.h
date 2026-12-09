@@ -1,0 +1,22 @@
+// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
+//
+// Paying in kind: a grown-up tenant who's with you can settle their household's taxes with an OStim scene instead of
+// gold (OStim Standalone, optional: without it the option isn't offered). The scene goes through OStim's own Papyrus
+// API, as Frustrated Wives' does (OActor.VerifyActors, OThreadBuilder.Create / NoPostDialogue / Start), and its end is
+// heard as OStim's ostim_thread_end mod event for the player's thread (always thread 0).
+#pragma once
+
+namespace InKind
+{
+	void Install();      // kDataLoaded: is OStim there; the mod event sink
+	bool Available();    // OStim Standalone is installed (OStim.esp loaded)
+	bool Busy();         // a scene for a tenant is starting or under way
+
+	// Why a_actor can't pay in kind with you right now ("" : they can). Game thread
+	std::string Why(RE::Actor* a_actor);
+
+	// Starts the scene (game thread). a_done runs on the game thread once the scene has ended; nothing runs if it never
+	// starts (OStim said no). false, with a_msg, when it can't be tried at all
+	bool Start(RE::Actor* a_actor, std::function<void()> a_done, std::string& a_msg);
+}

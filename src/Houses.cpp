@@ -4,6 +4,7 @@
 #include "Config.h"
 #include "EspIds.h"
 #include "Holds.h"
+#include "InKind.h"
 #include "Lang.h"
 
 namespace Houses
@@ -15,6 +16,7 @@ namespace Houses
 		constexpr std::uint32_t kRecHouse = 'HOUS';
 		constexpr std::uint32_t kRecAccount = 'ACCT';
 		constexpr std::uint32_t kRecTest = 'TEST';
+		constexpr std::uint32_t kRecKind = 'KIND';  // tax days paid in kind ahead, by house
 		constexpr std::uint32_t kCosaveVersion = 1;
 		constexpr std::size_t   kAccountLines = 120;
 		constexpr int           kFactionHouseCap = 10;  // a faction owning a house with more members than this isn't a family
@@ -28,6 +30,7 @@ namespace Houses
 			int                  lastPaid = -1;
 			int                  lastDue = 0;
 			RE::FormID           door = 0;      // the door to the street you last looked at it through
+			int                  prepaid = 0;   // tax days paid in kind ahead (0 or 1)
 			std::set<RE::FormID> evicted;       // turned out (and not let back in)
 		};
 
@@ -39,6 +42,7 @@ namespace Houses
 		std::uint32_t                         g_testMask = 0;  // thane flags set by the test button: bit hold * 2 + side
 		std::array<Holds::Now, Holds::kCount> g_now{};
 		View                                  g_cached;
+		std::atomic<std::int64_t>             g_cacheAsked{ 0 };  // when the menu last read g_cached (steady clock)
 		std::atomic<bool>                     g_inGame{ false };
 		bool                                  g_ready = false;
 
@@ -619,9 +623,9 @@ namespace Houses
 		}
 
 		// ---------------------------------------------------------------- tax day
-		void AddLine(float a_day, const Info& a_i, int a_paid, int a_short)
+		void AddLine(float a_day, const Info& a_i, int a_paid, int a_short, bool a_kind = false)
 		{
-			g_account.push_back({ a_day, HouseName(a_i), a_i.hold, a_paid, a_short });
+			g_account.push_back({ a_day, HouseName(a_i), a_i.hold, a_paid, a_short, a_kind });
 			if (g_account.size() > kAccountLines) {
 				g_account.erase(g_account.begin(), g_account.begin() + static_cast<std::ptrdiff_t>(g_account.size() - kAccountLines));
 			}
@@ -643,8 +647,13 @@ namespace Houses
 				}
 				auto&     s = g_state[cell];
 				const int means = Means(cell);
-				int       paid = 0, due = 0;
+				int       paid = 0, due = 0, kind = 0;
 				for (int w = 0; w < a_weeks; ++w) {
+					if (s.prepaid > 0) {
+						--s.prepaid;  // (paid in kind ahead)
+						++kind;
+						continue;
+					}
 					due += tax;
 					const int pay = (std::min)(means, tax + s.arrears);
 					s.arrears = (std::max)(0, s.arrears + tax - pay);
@@ -656,7 +665,12 @@ namespace Houses
 				gold[i.hold] += paid;
 				houses[i.hold] += 1;
 				behind[i.hold] += s.arrears > 0 ? 1 : 0;
-				AddLine(a_now, i, paid, (std::max)(0, due - paid));
+				if (kind > 0) {
+					AddLine(a_now, i, 0, 0, true);
+				}
+				if (kind < a_weeks) {
+					AddLine(a_now, i, paid, (std::max)(0, due - paid));
+				}
 			}
 			auto* player = RE::PlayerCharacter::GetSingleton();
 			int   total = 0;
@@ -754,7 +768,7 @@ namespace Houses
 					}
 				}
 			}
-			if (a_intfc->OpenRecord(kRecAccount, kCosaveVersion)) {
+			if (a_intfc->OpenRecord(kRecAccount, 2)) {
 				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_account.size()));
 				for (auto& l : g_account) {
 					a_intfc->WriteRecordData(l.day);
@@ -762,6 +776,20 @@ namespace Houses
 					a_intfc->WriteRecordData(l.hold);
 					a_intfc->WriteRecordData(l.paid);
 					a_intfc->WriteRecordData(l.shortBy);
+					a_intfc->WriteRecordData(static_cast<std::uint8_t>(l.kind ? 1 : 0));
+				}
+			}
+			if (a_intfc->OpenRecord(kRecKind, kCosaveVersion)) {
+				std::uint32_t n = 0;
+				for (auto& [cell, st] : g_state) {
+					n += st.prepaid > 0 ? 1 : 0;
+				}
+				a_intfc->WriteRecordData(n);
+				for (auto& [cell, st] : g_state) {
+					if (st.prepaid > 0) {
+						a_intfc->WriteRecordData(cell);
+						a_intfc->WriteRecordData(st.prepaid);
+					}
 				}
 			}
 		}
@@ -793,7 +821,7 @@ namespace Houses
                 return false;
 			};
 			while (a_intfc->GetNextRecordInfo(type, version, length)) {
-				if (version != kCosaveVersion) {
+				if (version != kCosaveVersion && !(type == kRecAccount && version == 2)) {
 					continue;
 				}
 				if (type == kRecTaxDay) {
@@ -838,7 +866,24 @@ namespace Houses
 						a_intfc->ReadRecordData(l.hold);
 						a_intfc->ReadRecordData(l.paid);
 						a_intfc->ReadRecordData(l.shortBy);
+						if (version >= 2) {
+							std::uint8_t k = 0;
+							a_intfc->ReadRecordData(k);
+							l.kind = k != 0;
+						}
 						g_account.push_back(std::move(l));
+					}
+				} else if (type == kRecKind) {
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID cell = 0;
+						int        pre = 0;
+						a_intfc->ReadRecordData(cell);
+						a_intfc->ReadRecordData(pre);
+						if (resolve(cell)) {
+							g_state[cell].prepaid = std::clamp(pre, 0, 1);
+						}
 					}
 				}
 			}
@@ -908,6 +953,8 @@ namespace Houses
 		});
 	}
 
+	void Say(const std::string& a_text) { Notify(a_text); }
+
 	void Queue(std::function<void()> a_fn)
 	{
 		{
@@ -943,9 +990,11 @@ namespace Houses
 			Collect((std::min)(days, Config::Get().backPayWeeks), now);
 			g_nextTax += 7.0f * static_cast<float>(days);
 		}
-		// (the menu's copy, now and then)
+		// (the menu's copy, now and then: only while the menu's reading it, since counting the residents goes through
+		// every actor in the game)
 		static auto last = std::chrono::steady_clock::time_point{};
-		if (std::chrono::steady_clock::now() - last > 3s) {
+		const auto  asked = std::chrono::steady_clock::time_point(std::chrono::steady_clock::duration(g_cacheAsked.load()));
+		if (std::chrono::steady_clock::now() - asked < 10s && std::chrono::steady_clock::now() - last > 3s) {
 			last = std::chrono::steady_clock::now();
 			Refresh();
 		}
@@ -991,6 +1040,7 @@ namespace Houses
 				h.paid = it->second.paid;
 				h.lastPaid = it->second.lastPaid;
 				h.lastDue = it->second.lastDue;
+				h.prepaid = it->second.prepaid;
 			}
 			h.means = Means(cell);
 			h.athome = AtHome(cell);
@@ -1020,6 +1070,14 @@ namespace Houses
 					r.why = Busy(a);
 				}
 				r.canEvict = !r.evicted && r.why.empty();
+				// paying in kind: offered to a grown-up still living there, while something's due and not already paid
+				if (Config::Get().inKind && InKind::Available() && !r.child && !r.evicted && h.prepaid == 0 && (h.tax > 0 || h.arrears > 0)) {
+					r.kindWhy = Busy(a);
+					if (r.kindWhy.empty()) {
+						r.kindWhy = InKind::Why(a);
+					}
+					r.canKind = r.kindWhy.empty();
+				}
 				h.residents.push_back(std::move(r));
 			}
 			v.houses.push_back(std::move(h));
@@ -1040,6 +1098,7 @@ namespace Houses
 
 	View Cached()
 	{
+		g_cacheAsked = std::chrono::steady_clock::now().time_since_epoch().count();
 		std::lock_guard lk(g_mtx);
 		return g_cached;
 	}
@@ -1213,6 +1272,42 @@ namespace Houses
 		}
 		a_msg = kept > 0 ? Lang::F("msg.evictedAll.some", n, HouseName(*i), kept) : Lang::F("msg.evictedAll", n, HouseName(*i));
 		return n;
+	}
+
+	bool PayInKind(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg)
+	{
+		const auto* i = InfoOf(a_cell);
+		auto*       a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
+		if (!i || !a || !Config::Get().inKind) {
+			return false;
+		}
+		CountResidents(false);
+		if (std::ranges::none_of(LivesIn(a_cell), [&](const Who& w) { return w.actor == a; }) || Evicted(a_cell, a_actor) || a->IsChild()) {
+			return false;
+		}
+		auto& s = g_state[a_cell];
+		if (s.prepaid > 0 || (TaxOf(a_cell) <= 0 && s.arrears <= 0)) {
+			a_msg = Lang::F("kind.nothingDue", HouseName(*i));
+			return false;
+		}
+		if (auto busy = Busy(a); !busy.empty()) {
+			a_msg = Lang::F("kind.cant", a->GetDisplayFullName(), busy);
+			return false;
+		}
+		const std::string name = a->GetDisplayFullName();
+		const std::string house = HouseName(*i);
+		return InKind::Start(a, [a_cell, name, house] {
+			auto*      info = InfoOf(a_cell);
+			auto&      st = g_state[a_cell];
+			const int  owed = st.arrears;
+			st.arrears = 0;
+			st.prepaid = 1;
+			if (info) {
+				AddLine(GameDays(), *info, 0, 0, true);
+			}
+			spdlog::info("In kind: {} settled {}'s taxes ({} gold owed forgiven, the next tax day paid)", name, house, owed);
+			Notify(owed > 0 ? Lang::F("msg.inKind.owed", name, house, owed) : Lang::F("msg.inKind", name, house));
+		}, a_msg);
 	}
 
 	void CollectNow()

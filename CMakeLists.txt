@@ -17,7 +17,7 @@ find_package(nlohmann_json CONFIG REQUIRED)
 add_commonlibsse_plugin(${PROJECT_NAME}
     AUTHOR "evodube"
     USE_ADDRESS_LIBRARY
-    SOURCES src/main.cpp src/Config.cpp src/Lang.cpp src/Holds.cpp src/Houses.cpp src/WebUi.cpp src/Menu.cpp)
+    SOURCES src/main.cpp src/Config.cpp src/Lang.cpp src/Holds.cpp src/Houses.cpp src/WebUi.cpp src/InKind.cpp src/Menu.cpp)
 
 target_include_directories(${PROJECT_NAME} PRIVATE src extern/SKSEMenuFramework)
 target_precompile_headers(${PROJECT_NAME} PRIVATE src/PCH.h)

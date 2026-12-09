@@ -17,6 +17,7 @@ namespace Config
 		int  backPayWeeks = 4;    // most tax days collected at once for those missed while away (sleeping, waiting, a long trip)
 		int  maxTax = 300;        // the most a house can be taxed a week (the ledger's slider)
 		int  defaultTax = 0;      // a house's weekly tax until you set one (0: untaxed until you set it)
+		bool inKind = true;       // tenants can pay in kind (an OStim scene with you), when OStim Standalone is installed
 		// [Messages]
 		bool msgCollected = true; // "Taxes from Whiterun: 140 gold (2 households behind)."
 	};

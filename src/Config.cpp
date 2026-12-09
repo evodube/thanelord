@@ -56,6 +56,7 @@ namespace Config
 		g_s.backPayWeeks = std::clamp(ReadInt("Taxes", "BackPayWeeks", d.backPayWeeks), 1, 52);
 		g_s.maxTax = std::clamp(ReadInt("Taxes", "MaxTax", d.maxTax), 10, 5000);
 		g_s.defaultTax = std::clamp(ReadInt("Taxes", "DefaultTax", d.defaultTax), 0, g_s.maxTax);
+		g_s.inKind = ReadInt("Taxes", "InKind", d.inKind ? 1 : 0) != 0;
 		g_s.msgCollected = ReadInt("Messages", "Collected", d.msgCollected ? 1 : 0) != 0;
 		spdlog::info("Settings: key {}, taxes collected each {} (up to {} weeks of back pay), at most {} gold a week a house, {} until set",
 			KeyName(g_s.key), kDays[g_s.taxDay], g_s.backPayWeeks, g_s.maxTax, g_s.defaultTax);
@@ -70,6 +71,7 @@ namespace Config
 		Write("Taxes", "BackPayWeeks", std::to_string(g_s.backPayWeeks));
 		Write("Taxes", "MaxTax", std::to_string(g_s.maxTax));
 		Write("Taxes", "DefaultTax", std::to_string(g_s.defaultTax));
+		Write("Taxes", "InKind", g_s.inKind ? "1" : "0");
 		Write("Messages", "Collected", g_s.msgCollected ? "1" : "0");
 	}
 

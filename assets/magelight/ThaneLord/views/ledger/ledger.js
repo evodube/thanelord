@@ -65,6 +65,9 @@
 		"ui.test.thane": "Make me Thane of every hold", "ui.test.untake": "Take back the test titles", "ui.test.collect": "Tax day now",
 		"ui.loading": "The rolls are being read...", "ui.noThane": "You aren't Thane of any hold yet. Once a Jarl names you Thane, the houses of that hold are yours to tax.",
 		"ui.keyBound": "Key: {key}",
+		"ui.inKind": "Pay in kind", "ui.inKind.s": "Settle the household's taxes with an OStim scene: what they owe is forgiven and the next tax day is paid.",
+		"ui.chip.inKind": "Paid in kind", "ui.prepaid": "The next tax day is already paid in kind.", "ui.acct.inKind": "in kind",
+		"ui.set.inKind": "Payment in kind", "ui.set.inKind.s": "Grown-up tenants who are with you can settle their household's taxes with an OStim scene.",
 	};
 	let LANG = {};
 	const t = (k) => LANG[k] || EN[k] || k;
@@ -186,6 +189,7 @@
 		if (h.arrears > 0) c.push(["bad", tf("ui.chip.behind", { gold: num(h.arrears) })]);
 		if (out) c.push(["warn", tf("ui.chip.out", { count: out })]);
 		if (!h.set && h.tax > 0) c.push(["dim", t("ui.chip.default")]);
+		if (h.prepaid > 0) c.push(["good", t("ui.chip.inKind")]);
 		return '<div class="chips">' + c.map((x) => '<span class="chip ' + x[0] + '">' + esc(x[1]) + "</span>").join("") + "</div>";
 	}
 
@@ -226,7 +230,8 @@
 			'<div class="meansbar"><div class="m" style="width:' + Math.min(100, (h.means / scale) * 100) + '%"></div><div class="t' + (tax > h.means ? " over" : "") + '" id="taxt" style="left:' + Math.min(100, (tax / scale) * 100) + '%"></div></div>' +
 			'<div class="legend"><span>' + esc(t("ui.means")) + ": " + esc(tf("ui.means.s", { gold: num(h.means), word: meansWord(h.means) })) + "</span></div>" +
 			'<div class="verdict ' + verdict[0] + '" id="verdict" style="text-align:left;margin-top:12px">' + esc(verdict[1]) + "</div>" +
-			(h.set ? "" : '<div class="note mt">' + esc(t("ui.tax.default")) + "</div>") + "</div>";
+			(h.set ? "" : '<div class="note mt">' + esc(t("ui.tax.default")) + "</div>") +
+			(h.prepaid > 0 ? '<div class="verdict good" style="text-align:left;margin-top:8px">' + esc(t("ui.prepaid")) + "</div>" : "") + "</div>";
 		x += '<div class="sheet"><h2>' + esc(t("ui.owed")) + "</h2>" + (h.arrears > 0
 			? '<div class="row"><div class="owed num grow">' + num(h.arrears) + '</div><button class="btn hold" data-hold="forgive" title="' + esc(t("ui.forgive.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.forgive")) + "</span></button></div>"
 			: '<div class="owed none">' + esc(t("ui.owed.none")) + "</div>") + '<div class="note mt">' + esc(t("ui.owed.s")) + "</div></div>";
@@ -238,6 +243,8 @@
 			if (r.ev) btn = '<button class="btn sm" data-act="letBack" data-v="' + r.id + '" data-ml-sound="itmkeyupsd">' + ico("door") + esc(t("ui.letBack")) + "</button>";
 			else if (r.can) btn = '<button class="btn sm danger hold" data-hold="evict" data-v="' + r.id + '" title="' + esc(t("ui.evict.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.evict")) + "</span></button>";
 			else btn = '<div class="why">' + esc(r.why.charAt(0).toUpperCase() + r.why.slice(1)) + "</div>";
+			if (r.kind) btn += '<button class="btn sm gold kindbtn" data-act="inKind" data-v="' + r.id + '" title="' + esc(t("ui.inKind.s")) + '">' + esc(t("ui.inKind")) + "</button>";
+			else if (r.kindWhy && S.cfg.ostim && S.cfg.inKind) btn += '<button class="btn sm kindbtn" disabled title="' + esc(r.kindWhy) + '">' + esc(t("ui.inKind")) + "</button>";
 			return '<div class="person item' + (r.ev ? " out" : "") + '" style="--i:' + k + '"><span class="chip st ' + st[0] + '">' + esc(st[1]) + '</span><div class="ph">' + SIL[r.c ? "c" : r.f ? "f" : "m"] +
 				'</div><div class="bd"><div class="nm">' + esc(r.name) + '</div><div class="wg">' + esc(r.role) + (r.c || r.ev ? "" : " · " + esc(tf("ui.inc", { gold: num(r.inc) }))) + "</div>" + btn + "</div></div>";
 		}).join("");
@@ -254,7 +261,7 @@
 		let x = '<div><div class="slipwrap"><div class="slip"><h2>' + esc(t("ui.account.title")) + '<span class="aside">' + esc(t("ui.account.aside")) + '</span></h2><ul class="acct">';
 		if (!lines.length) x += '<li class="empty">' + esc(t("ui.account.empty")) + "</li>";
 		x += lines.map((l, k) => '<li style="--i:' + k + '"><span class="w">' + esc(ago(l.ago)) + '</span><span class="t">' + esc(l.house) + (l.short > 0 ? ' <span style="color:#8e2a1a;font-size:16px">(' + esc(tf("ui.short", { gold: num(l.short) })) + ")</span>" : "") +
-			'</span><span class="g in">' + num(l.paid) + "</span></li>").join("");
+			'</span><span class="g in">' + (l.kind ? '<i style="font-weight:500">' + esc(t("ui.acct.inKind")) + "</i>" : num(l.paid)) + "</span></li>").join("");
 		x += "</ul>";
 		const sum = lines.reduce((a, l) => a + l.paid, 0);
 		if (lines.length) x += '<div class="sum"><span></span><span>' + esc(t("ui.collected")) + '</span><span class="g">' + num(holdIx == null ? S.collected : sum) + "</span></div>";
@@ -271,6 +278,7 @@
 		x += row(t("ui.set.taxDay"), t("ui.set.taxDay.s"), '<div class="seg">' + c.days.map((d, i) => '<button class="' + (i === c.taxDay ? "on" : "") + '" data-act="taxDay" data-v="' + i + '">' + esc(d.slice(0, 3)) + "</button>").join("") + "</div>");
 		x += row(t("ui.set.backPay"), t("ui.set.backPay.s"), step("backPay", c.backPay, tf("ui.set.weeks", { count: c.backPay })));
 		x += row(t("ui.set.msg"), t("ui.set.msg.s"), '<button class="switch' + (c.msg ? " on" : "") + '" data-act="msg"></button>');
+		if (c.ostim) x += row(t("ui.set.inKind"), t("ui.set.inKind.s"), '<button class="switch' + (c.inKind ? " on" : "") + '" data-act="inKindCfg"></button>');
 		x += '</div><div class="sheet">';
 		x += row(t("ui.set.maxTax"), t("ui.set.maxTax.s"), step("maxTax", c.maxTax, tf("ui.set.gold", { gold: num(c.maxTax) })));
 		x += row(t("ui.set.defaultTax"), t("ui.set.defaultTax.s"), step("defaultTax", c.defaultTax, tf("ui.set.gold", { gold: num(c.defaultTax) })));
@@ -363,6 +371,8 @@
 			cfg(n, c[m[0]]); sound("uimenufocus"); render("keep");
 		},
 		msg: () => { S.cfg.msg = !S.cfg.msg; cfg("msg", S.cfg.msg ? 1 : 0); render("keep"); },
+		inKindCfg: () => { S.cfg.inKind = !S.cfg.inKind; cfg("inKind", S.cfg.inKind ? 1 : 0); render("keep"); },
+		inKind: (el) => { act("inKind", { house: U.house, id: +el.dataset.v }); sound("itmgoldupsd"); },
 		testThane: (el) => { act("testThane", { v: +el.dataset.v }); },
 		testCollect: () => act("testCollect"),
 	};

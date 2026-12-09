@@ -173,3 +173,22 @@ set.language = Language
 # {0} the game's language
 set.language.game = The game's ({0})
 set.saved = Saved to ThaneLord.ini as you change it.
+
+# ---------------------------------------------------------------- paying in kind (OStim Standalone)
+set.inKind = Tenants can pay in kind
+set.inKind.hint = A grown-up tenant who's with you can settle their household's taxes with an OStim scene instead of gold: what they owe is forgiven and the next tax day is paid.
+menu.inKind = Pay in kind
+menu.inKind.later = The scene starts once you close this menu.
+menu.prepaid = The next tax day is paid in kind.
+kind.noOstim = OStim Standalone isn't installed
+kind.unwilling = not willing
+kind.notHere = not here with you
+kind.combat = not in the middle of a fight
+kind.busy = another scene is under way
+# {0} someone, {1} why not
+kind.cant = {0} can't pay in kind now: {1}.
+# {0} the house
+kind.nothingDue = {0} owes nothing this week.
+# {0} someone, {1} the house, {2} gold owed
+msg.inKind = {0} paid {1}'s taxes in kind: the next tax day is settled.
+msg.inKind.owed = {0} paid {1}'s taxes in kind: the {2} gold owed is forgiven and the next tax day is settled.
