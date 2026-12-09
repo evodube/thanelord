@@ -582,7 +582,9 @@ namespace Houses
 				return false;
 			}
 			if (!a->IsInFaction(g_evictedFaction)) {
-				a->AddToFaction(g_evictedFaction, 0);
+				// rank 0 a grown-up, rank 1 a child: both live on the street (the sandbox runs from rank 0 up), but the
+				// lines to go home again (rank 0 only) are never offered to a child
+				a->AddToFaction(g_evictedFaction, a->IsChild() ? 1 : 0);
 			}
 			if (!PutInAlias(a)) {
 				return false;  // (tried again in a moment)
@@ -1222,14 +1224,12 @@ namespace Houses
 				} else {
 					r.role = Lang::T("role.resident");
 				}
-				if (r.child) {
-					r.why = Lang::T("why.child");
-				} else if (!r.evicted) {
+				if (!r.evicted) {
 					r.why = Busy(a);
 				}
 				r.canEvict = !r.evicted && r.why.empty();
 				r.overdue = !r.child && !r.evicted && h.arrears > 0;
-				r.back = r.evicted ? ReturnPrice(cell) : 0;
+				r.back = r.evicted && !r.child ? ReturnPrice(cell) : 0;  // (a child has no lines: let back in from the rolls)
 				h.residents.push_back(std::move(r));
 			}
 			v.houses.push_back(std::move(h));
@@ -1354,10 +1354,6 @@ namespace Houses
 		if (Evicted(a_cell, a_actor)) {
 			return false;
 		}
-		if (a->IsChild()) {
-			a_msg = Lang::F("msg.cantEvict", name, Lang::T("why.child"));
-			return false;
-		}
 		if (auto busy = Busy(a); !busy.empty()) {
 			a_msg = Lang::F("msg.cantEvict", name, busy);
 			return false;
@@ -1413,7 +1409,7 @@ namespace Houses
 		std::string m;
 		for (auto id : ids) {
 			auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
-			if (!a || a->IsChild() || Evicted(a_cell, id)) {
+			if (!a || Evicted(a_cell, id)) {
 				continue;
 			}
 			if (Evict(a_cell, id, m)) {

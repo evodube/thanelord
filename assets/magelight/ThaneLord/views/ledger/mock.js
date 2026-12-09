@@ -2,7 +2,7 @@
    replaces it: this file does nothing when Magelight is there. */
 (function () {
 	if (window.__MAGELIGHT__) return;
-	const R = (id, name, role, f, c, inc, o) => Object.assign({ id, name, role, f, c, ev: false, home: true, can: !c, why: c ? "A child" : "", inc: c ? 0 : inc, overdue: false }, o || {});
+	const R = (id, name, role, f, c, inc, o) => Object.assign({ id, name, role, f, c, ev: false, home: true, can: true, why: "", inc: c ? 0 : inc, overdue: false }, o || {});
 	const H = (id, hold, kind, name, tax, set, res, o) => {
 		const means = res.filter((r) => !r.ev).reduce((a, r) => a + r.inc, 0);
 		return Object.assign({ id, hold, kind, name, tax, set, means, arrears: 0, paid: 0, lastPaid: -1, lastDue: 0, athome: res.filter((r) => !r.c && !r.ev).length, res }, o || {});

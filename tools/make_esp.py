@@ -8,9 +8,10 @@ form version 44: loads on SE 1.5.97, AE 1.6.x and 1.7.x.
 
   KYWD TLHomelessLink      the linked ref (keyworded, so an NPC's own linked ref is never touched) that the homeless
                            sandbox centres on: the DLL links someone kicked out to their town's centre marker.
-  FACT TLEvictedFaction    hidden. Rank 0: kicked out. The DLL adds them, and takes them out when they're let back in.
+  FACT TLEvictedFaction    hidden. Rank 0: a grown-up kicked out; rank 1: a child kicked out (offered no lines). The
+                           DLL adds them, and takes them out when they're let back in.
   PACK TLHomelessSandbox   a sandbox (eat, sit, wander, chat) round the TLHomelessLink ref, 1200 units out, any day and
-                           hour, while GetFactionRank TLEvictedFaction == 0. A copy of Skyrim.esm's
+                           hour, while GetFactionRank TLEvictedFaction >= 0. A copy of Skyrim.esm's
                            DefaultSandboxEditorLocation512 as Hearthshop's hired hands use it (HSHiredHandOffPackage).
   QUST TLHomelessQuest     start game enabled, priority 40 (story quests' own packages come first), with 64 optional
                            aliases the DLL fills (ForceRefTo), each carrying the sandbox. An alias's packages come before
@@ -109,8 +110,8 @@ def build():
         if tag == "EDID":
             psubs.append(("EDID", zstr("TLHomelessSandbox")))
         elif tag == "CTDA":
-            # GetFactionRank (73) TLEvictedFaction == 0, on the subject
-            psubs.append(("CTDA", struct.pack("<B3sfHHIIIIi", 0x00, b"\0\0\0", 0.0, 73, 0, OWN | FACTION, 0, 0, 0, -1)))
+            # GetFactionRank (73) TLEvictedFaction >= 0, on the subject (rank 0 a grown-up, rank 1 a child)
+            psubs.append(("CTDA", struct.pack("<B3sfHHIIIIi", 3 << 5, b"\0\0\0", 0.0, 73, 0, OWN | FACTION, 0, 0, 0, -1)))
         elif tag == "PLDT":
             # near the linked reference (6) of keyword TLHomelessLink, RADIUS out
             psubs.append(("PLDT", struct.pack("<IIi", 6, OWN | LINK_KW, RADIUS)))
@@ -147,7 +148,7 @@ def build():
     conds = {
         # overdue: in TLOverdueFaction (the DLL keeps them there)
         "TLPayInKind": [ctda(71, OWN | OVERDUE, 1)],
-        # kicked out: rank 0 in TLEvictedFaction
+        # kicked out, a grown-up: rank 0 in TLEvictedFaction (a child is rank 1: never offered these)
         "TLBuyBack": [ctda(73, OWN | FACTION, 0)],
         # kicked out, and paying in kind offered
         "TLEarnBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | INKIND_ON, 1)],

@@ -46,7 +46,7 @@
 		"ui.residents": "Who lives here", "ui.inc": "{gold} a week", "ui.atHome": "At home", "ui.away": "Out and about", "ui.onStreet": "On the streets",
 		"ui.evict": "Kick out", "ui.evict.hold": "Hold to kick them out", "ui.letBack": "Let back in",
 		"ui.evictAll": "Kick out the household", "ui.evictAll.hold": "Hold to kick them all out",
-		"ui.evict.s": "Kicked out, they live on the streets of their town, homeless, until you let them back in. Children stay. Talk to them on the street: they'll pay double to go home.",
+		"ui.evict.s": "Kicked out, they live on the streets of their town, homeless, until you let them back in. Talk to a grown-up on the street: they'll pay double to go home.",
 		"ui.slots": "{count} more can be kicked out",
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
@@ -242,8 +242,8 @@
 		x += h.res.map((r, k) => {
 			const st = r.ev ? ["warn", t("ui.onStreet")] : r.home ? ["good", t("ui.atHome")] : ["dim", t("ui.away")];
 			let btn;
-			if (r.ev) btn = '<button class="btn sm" data-act="letBack" data-v="' + r.id + '" data-ml-sound="itmkeyupsd">' + ico("door") + esc(t("ui.letBack")) + "</button>" +
-				'<div class="why" style="min-height:0;margin-top:6px;justify-content:center;text-align:center">' + esc(tf(S.cfg.ostim && S.cfg.inKind ? "ui.back" : "ui.back.gold", { gold: num(r.back) })) + "</div>";
+			if (r.ev) btn = '<button class="btn sm" data-act="letBack" data-v="' + r.id + '" data-ml-sound="itmkeyupsd">' + ico("door") + esc(t("ui.letBack")) + "</button>" + (r.back <= 0 ? "" :
+				'<div class="why" style="min-height:0;margin-top:6px;justify-content:center;text-align:center">' + esc(tf(S.cfg.ostim && S.cfg.inKind ? "ui.back" : "ui.back.gold", { gold: num(r.back) })) + "</div>");
 			else if (r.can) btn = '<button class="btn sm danger hold" data-hold="evict" data-v="' + r.id + '" title="' + esc(t("ui.evict.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.evict")) + "</span></button>";
 			else btn = '<div class="why">' + esc(r.why.charAt(0).toUpperCase() + r.why.slice(1)) + "</div>";
 			if (r.overdue) btn += '<div class="overdue" title="' + esc(S.cfg.ostim && S.cfg.inKind ? t("ui.overdue.s") : "") + '">' + esc(t("ui.overdue")) + "</div>";
