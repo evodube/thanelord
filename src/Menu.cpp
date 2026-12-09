@@ -10,6 +10,7 @@
 #include "Config.h"
 #include "Holds.h"
 #include "Houses.h"
+#include "Hub.h"
 #include "InKind.h"
 #include "Lang.h"
 #include "WebUi.h"
@@ -251,6 +252,7 @@ namespace Menu
 					v.key = k;
 					g_binding = false;
 					c = true;
+					Hub::KeyChanged();
 				}
 			} else {
 				UI::Text("%s", Config::KeyName(v.key));
@@ -263,9 +265,13 @@ namespace Menu
 				if (UI::Button(L("set.unbind")) && v.key > 0) {
 					v.key = 0;
 					c = true;
+					Hub::KeyChanged();
 				}
 			}
 			Hint(Lang::T("set.key.hint"));
+			if (!Hub::OwnKeyOn()) {
+				Hint(Lang::T("set.key.hub"));
+			}
 
 			UI::SeparatorText(L("set.taxes"));
 			std::array<std::string, 7> days;

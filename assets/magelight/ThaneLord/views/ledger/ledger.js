@@ -53,6 +53,7 @@
 		"ui.today": "Today", "ui.yesterday": "Yesterday", "ui.daysAgo": "{days} days ago",
 		"ui.collected": "Collected in all", "ui.short": "short {gold}",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: these rolls.",
+		"ui.set.hub": "In Hearthhub's launcher: this key is off, open the rolls from Hearthhub (at a door, that house).",
 		"ui.set.bind": "Bind", "ui.set.unbind": "Unbind", "ui.set.press": "Press a key (Esc: never mind)", "ui.set.unbound": "Unbound",
 		"ui.set.taxDay": "Tax day", "ui.set.taxDay.s": "Taxes are collected from 8 in the morning.",
 		"ui.set.backPay": "Back pay", "ui.set.backPay.s": "Tax days slept or travelled through are collected at once, up to this many.",
@@ -275,7 +276,7 @@
 		const step = (n, v, label) => '<div class="stepper"><button data-act="cfgStep" data-n="' + n + '" data-v="-1">−</button><b class="num" style="min-width:110px;font-size:20px">' + esc(label) + '</b><button data-act="cfgStep" data-n="' + n + '" data-v="1">+</button></div>';
 		const row = (title, s, ctl) => '<div class="setting"><div class="main"><div class="t">' + esc(title) + '</div><div class="s">' + esc(s) + '</div></div><div class="ctl" style="width:auto">' + ctl + "</div></div>";
 		let x = '<div><div class="setcols"><div class="sheet">';
-		x += row(t("ui.set.key"), t("ui.set.key.s"), c.binding ? '<span class="keycap wait">' + esc(t("ui.set.press")) + "</span>"
+		x += row(t("ui.set.key"), c.hub ? t("ui.set.hub") : t("ui.set.key.s"), c.binding ? '<span class="keycap wait">' + esc(t("ui.set.press")) + "</span>"
 			: '<span class="keycap' + (c.key > 0 ? "" : " none") + '">' + esc(c.key > 0 ? c.keyName : t("ui.set.unbound")) + '</span><button class="btn sm" data-act="bind">' + esc(t("ui.set.bind")) + '</button><button class="btn sm ghost" data-act="unbind">' + esc(t("ui.set.unbind")) + "</button>");
 		x += row(t("ui.set.taxDay"), t("ui.set.taxDay.s"), '<div class="seg">' + c.days.map((d, i) => '<button class="' + (i === c.taxDay ? "on" : "") + '" data-act="taxDay" data-v="' + i + '">' + esc(d.slice(0, 3)) + "</button>").join("") + "</div>");
 		x += row(t("ui.set.backPay"), t("ui.set.backPay.s"), step("backPay", c.backPay, tf("ui.set.weeks", { count: c.backPay })));

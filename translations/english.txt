@@ -156,6 +156,7 @@ set.key = The key
 set.key.label = At a door: that house; anywhere else: the rolls
 set.key.press = Press a key... (Esc: never mind)
 set.key.hint = Look at the door of a house (in reach) and press it: who lives there and its taxes. Without Magelight UI, a word in the corner; the rest is on the Holdings page.
+set.key.hub = Thane Lord is in Hearthhub's launcher, so this key is off: open the rolls from Hearthhub (at a door, that house). Take it out of the launcher in Hearthhub's settings and this key works again.
 set.bind = Bind
 set.unbind = Unbind
 key.unbound = Unbound

@@ -5,6 +5,7 @@
 #include "Config.h"
 #include "Holds.h"
 #include "Houses.h"
+#include "Hub.h"
 #include "InKind.h"
 #include "Lang.h"
 
@@ -78,7 +79,7 @@ namespace WebUi
 			}
 			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
 				{ "backPay", c.backPayWeeks }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
-				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding } };
+				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding }, { "hub", !Hub::OwnKeyOn() } };
 			json holds = json::array();
 			for (const auto& h : v.holds) {
 				int n = 0, weekly = 0, behind = 0, out = 0;
@@ -196,6 +197,9 @@ namespace WebUi
 					c.key = 0;
 				}
 				Config::Save();
+				if (n == "unbind") {
+					Hub::KeyChanged();
+				}
 			} else if (k == "bind") {
 				g_binding = true;
 				Config::ResetKeyPoll();
@@ -449,6 +453,7 @@ namespace WebUi
 			} else if (code > 0) {
 				Config::Edit().key = code;
 				Config::Save();
+				Hub::KeyChanged();
 				g_binding = false;
 				g_needState = true;
 				Toast(Lang::F("msg.keyBound", Config::KeyName(code)));

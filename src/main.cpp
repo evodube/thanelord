@@ -3,6 +3,7 @@
 #include "BuildFlags.h"
 #include "Config.h"
 #include "Houses.h"
+#include "Hub.h"
 #include "InKind.h"
 #include "Lang.h"
 #include "Menu.h"
@@ -25,54 +26,6 @@ namespace
 		spdlog::set_pattern("[%H:%M:%S.%e] [%l] %v");
 	}
 
-	void Notify(const std::string& a_text)
-	{
-		auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
-		if (!vm || a_text.empty()) {
-			return;
-		}
-		auto*                                                    args = RE::MakeFunctionArguments(RE::BSFixedString(a_text));
-		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb;
-		vm->DispatchStaticCall("Debug", "Notification", args, cb);
-	}
-
-	// The key: at a door (in reach, under the crosshair), the house behind it in the ledger; anywhere else, the ledger.
-	// Without Magelight UI, a word in the corner (the rest is in SKSE Menu Framework > Thane Lord)
-	void OnKey()
-	{
-		auto*      pick = RE::CrosshairPickData::GetSingleton();
-		auto       target = pick ? pick->GetActiveTarget().get() : RE::NiPointer<RE::TESObjectREFR>{};
-		auto*      base = target ? target->GetBaseObject() : nullptr;
-		RE::FormID house = 0;
-		if (base && base->Is(RE::FormType::Door)) {
-			std::string why;
-			house = Houses::HouseAtDoor(target.get(), why);
-			if (!house) {
-				Notify(why);
-				return;
-			}
-		}
-		if (WebUi::Available()) {
-			WebUi::Open(house);
-			return;
-		}
-		if (!house) {
-			Notify(Lang::T("msg.lookAtDoor"));
-			return;
-		}
-		for (const auto& h : Houses::Snapshot().houses) {
-			if (h.cell == house) {
-				std::string names;
-				for (const auto& r : h.residents) {
-					names += (names.empty() ? "" : ", ") + r.name;
-				}
-				Notify(Lang::F("msg.whoLives", h.name, names));
-				Notify(Lang::F("msg.taxLine", h.tax, h.means, h.arrears));
-				return;
-			}
-		}
-	}
-
 	bool Playing()
 	{
 		auto* ui = RE::UI::GetSingleton();
@@ -86,13 +39,13 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_event, RE::BSTEventSource<RE::InputEvent*>*) override
 		{
 			const int key = Config::Get().key;
-			if (!a_event || key <= 0 || !Playing()) {
+			if (!a_event || key <= 0 || !Hub::OwnKeyOn() || !Playing()) {
 				return RE::BSEventNotifyControl::kContinue;
 			}
 			for (auto* e = *a_event; e; e = e->next) {
 				auto* btn = e->AsButtonEvent();
 				if (btn && btn->IsDown() && e->GetDevice() == RE::INPUT_DEVICE::kKeyboard && static_cast<int>(btn->GetIDCode()) == key) {
-					Houses::Queue(OnKey);
+					Houses::Queue(Hub::Pressed);
 				}
 			}
 			return RE::BSEventNotifyControl::kContinue;
@@ -120,6 +73,7 @@ namespace
 		case SKSE::MessagingInterface::kPostLoad:
 			Lang::Load(Config::Get().language);  // (for the menu's page names)
 			Menu::Register();
+			Hub::Register();
 			break;
 		case SKSE::MessagingInterface::kDataLoaded:
 			Lang::Load(Config::Get().language);  // (the game's language is surely known by now)
