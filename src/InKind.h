@@ -12,6 +12,7 @@ namespace InKind
 {
 	void Install();      // kDataLoaded: is OStim there; the mod event sink
 	bool Available();    // OStim Standalone is installed (OStim.esp loaded)
+	bool IsMinor(RE::Actor* a_actor);  // a child by any measure (the actor's flag, its race's, its class): never a scene, never a payer
 	bool Busy();         // a scene for a tenant is starting or under way
 
 	// Why a_actor can't pay in kind with you right now ("" : they can). Game thread

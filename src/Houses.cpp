@@ -278,7 +278,7 @@ namespace Houses
 		// gold a week toward the taxes: a grown-up's means by what they wear, more for a shopkeeper
 		int Income(RE::Actor* a)
 		{
-			if (a->IsChild()) {
+			if (InKind::IsMinor(a)) {
 				return 0;
 			}
 			int   worth = 0;
@@ -408,8 +408,8 @@ namespace Houses
 					w.income = Income(w.actor);
 				}
 				std::ranges::sort(list, [](const Who& x, const Who& y) {
-					if (x.actor->IsChild() != y.actor->IsChild()) {
-						return !x.actor->IsChild();
+					if (InKind::IsMinor(x.actor) != InKind::IsMinor(y.actor)) {
+						return !InKind::IsMinor(x.actor);
 					}
 					return std::string_view(x.actor->GetDisplayFullName()) < std::string_view(y.actor->GetDisplayFullName());
 				});
@@ -452,7 +452,7 @@ namespace Houses
 		{
 			int n = 0;
 			for (const auto& w : LivesIn(a_cell)) {
-				n += (!w.actor->IsChild() && !Evicted(a_cell, w.actor->GetFormID())) ? 1 : 0;
+				n += (!InKind::IsMinor(w.actor) && !Evicted(a_cell, w.actor->GetFormID())) ? 1 : 0;
 			}
 			return n;
 		}
@@ -630,7 +630,7 @@ namespace Houses
 			if (!a->IsInFaction(g_evictedFaction)) {
 				// rank 0 a grown-up, rank 1 a child: both live on the street (the sandbox runs from rank 0 up), but the
 				// lines to go home again (rank 0 only) are never offered to a child
-				a->AddToFaction(g_evictedFaction, a->IsChild() ? 1 : 0);
+				a->AddToFaction(g_evictedFaction, InKind::IsMinor(a) ? 1 : 0);
 			}
 			if (!PutInAlias(a)) {
 				return false;  // (tried again in a moment)
@@ -995,7 +995,7 @@ namespace Houses
 						continue;
 					}
 					for (const auto& w : list) {
-						if (!w.actor->IsChild() && !it->second.evicted.contains(w.actor->GetFormID())) {
+						if (!InKind::IsMinor(w.actor) && !it->second.evicted.contains(w.actor->GetFormID())) {
 							owe.insert(w.actor->GetFormID());
 						}
 					}
@@ -1011,7 +1011,7 @@ namespace Houses
 					if (!a) {
 						continue;
 					}
-					const bool want = owe.contains(a->GetFormID()) && !a->IsChild();  // (never a child)
+					const bool want = owe.contains(a->GetFormID()) && !InKind::IsMinor(a);  // (never a child)
 					const bool in = a->IsInFaction(g_overdueFaction);
 					if (want && !in) {
 						a->AddToFaction(g_overdueFaction, 0);
@@ -1041,7 +1041,7 @@ namespace Houses
 				lines += fmt::format("; {} {:08X}: {}", name, id, !info ? "not loaded" : info->objConditions.IsTrue(a, player) ? "offered" : "conditions say no");
 			}
 			spdlog::info("Talk: {} ({:08X}) kicked out {} (rank {}), overdue {}, child {}, TLInKindOn {}, quest {}{}", a->GetDisplayFullName(),
-				a->GetFormID(), kicked, a->GetFactionRank(g_evictedFaction, false), overdue, a->IsChild(), g_inKindOn ? g_inKindOn->value : -1.0f,
+				a->GetFormID(), kicked, a->GetFactionRank(g_evictedFaction, false), overdue, InKind::IsMinor(a), g_inKindOn ? g_inKindOn->value : -1.0f,
 				g_quest && g_quest->IsRunning() ? "running" : "NOT running", lines);
 		}
 
@@ -1493,7 +1493,7 @@ namespace Houses
 				r.name = a->GetDisplayFullName();
 				auto* base = a->GetActorBase();
 				r.female = base && base->IsFemale();
-				r.child = a->IsChild();
+				r.child = InKind::IsMinor(a);
 				r.evicted = Evicted(cell, r.id);
 				r.home = a->GetParentCell() == i.cell;
 				r.income = r.evicted ? 0 : w.income;
@@ -1730,7 +1730,7 @@ namespace Houses
 				}
 			}
 			const auto* i = cell ? InfoOf(cell) : nullptr;
-			if (!i || Evicted(cell, a->GetFormID()) || a->IsChild() || !g_now[i->hold].thane) {
+			if (!i || Evicted(cell, a->GetFormID()) || InKind::IsMinor(a) || !g_now[i->hold].thane) {
 				return 0;
 			}
 			if (g_state[cell].arrears <= 0) {

@@ -807,3 +807,83 @@ body.dd .toast { border-radius: 2px; background: radial-gradient(ellipse at 50% 
 body.dd .toast.gold { border-color: var(--dd-red-edge); }
 body.dd .toast.gold::after { display: none; }
 body.dd .empty-note { font: 300 calc(20px * var(--fs, 1))/1.45 var(--dd-font); font-style: normal; color: var(--dd-muted); }
+
+
+/* ---------------- motion in the Dear Diary look: the page turns (see ledger.js: turn, glide, countUp) */
+body.dd .page.enter > div > * { animation: pagein 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+body.dd .page.enter .item, body.dd .page.enter .person { animation: rise 0.36s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(0.06s + var(--i, 0) * 22ms); }
+body.dd .page.enter .people .person:nth-child(2) { --i: 1; } body.dd .page.enter .people .person:nth-child(3) { --i: 2; }
+body.dd .page.enter .people .person:nth-child(4) { --i: 3; } body.dd .page.enter .people .person:nth-child(n + 5) { --i: 4; }
+body.dd .page.enter .setting { animation: rise 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
+body.dd .page.enter .setting:nth-child(2) { animation-delay: 0.03s; } body.dd .page.enter .setting:nth-child(3) { animation-delay: 0.06s; }
+body.dd .page.enter .setting:nth-child(4) { animation-delay: 0.09s; } body.dd .page.enter .setting:nth-child(n + 5) { animation-delay: 0.12s; }
+/* bars fill from nothing */
+body.dd .page.enter .load i, body.dd .page.enter .meansbar .m { animation: fill 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(0.18s + var(--i, 0) * 22ms); transform-origin: 0 50%; }
+body.dd .page.enter .meansbar .t { animation: turnIn 0.3s linear 0.6s both; }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes turnIn { from { opacity: 0; } }
+/* section heads: the knotted rule draws out after the words */
+body.dd .page.enter .sheet h2::after { animation: rule 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both; transform-origin: 0 50%; }
+@keyframes rule { from { transform: scaleX(0); opacity: 0; } }
+/* the title cross-fades, its capitals settling in from wider spacing */
+body.dd .head.swap .tt h1 { animation: track 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+body.dd .head.swap .tt .crumb, body.dd .head.swap .tt .sub { animation: turnIn 0.3s linear 0.08s both; }
+@keyframes track { from { opacity: 0; letter-spacing: 0.14em; } }
+/* the spine's red diamond and the tabs' red line glide to what's chosen */
+body.dd .tags { position: relative; }
+body.dd .tags.ind .tag.on::before { display: none; }
+body.dd .spinemark { position: absolute; z-index: 2; pointer-events: none; transform-origin: 50% 50%; }
+body.dd .spinemark::before { content: ""; position: absolute; inset: 0; transform: rotate(45deg); background: var(--dd-red-hi); box-shadow: -4px 4px 0 -1px #5e120c; }
+body.dd .backs, body.dd .leaves { position: relative; }
+body.dd .backs.ind .tab2.on, body.dd .leaves.ind .leaf.on { box-shadow: none; }
+body.dd .linemark { position: absolute; z-index: 2; pointer-events: none; background: var(--dd-red-hi); }
+/* opening: the frame's corners close in, the spine and the book follow */
+body.dd.open .corner svg { animation: corner 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
+@keyframes corner { from { opacity: 0; transform: translate(-12px, -12px); } }
+body.dd.open .head .tt h1 { animation: track 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
+@media (prefers-reduced-motion: reduce) {
+	body.dd .page.enter *, body.dd .head.swap *, body.dd.open .corner svg { animation: none !important; }
+}
+
+
+/* ---------------- the account, three looks (ledger.js pageAccount: a the ledger table, b tax days, c the tally) */
+body.dd .chip.favors { color: var(--dd-text-hi); border-color: var(--dd-red-edge); background: linear-gradient(180deg, rgba(122, 24, 16, 0.55), rgba(78, 14, 9, 0.55)); }
+body.dd .chip { white-space: nowrap; }
+.accta .thead, .accta .r { display: grid; grid-template-columns: 130px minmax(0, 1fr) 200px 230px; gap: 18px; align-items: center; padding: 0 14px; }
+.accta .thead { height: 34px; font: 400 calc(14px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dd-faint); border-bottom: 1px solid #3b2b1f; }
+.accta .r { min-height: 46px; border: 1px solid transparent; border-bottom-color: rgba(160, 118, 84, 0.14); }
+.accta .r:hover { background: rgba(255, 220, 180, 0.03); border-color: rgba(196, 148, 106, 0.7); }
+.accta .w, .accta .h { font: 300 calc(17px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.accta .t, .acctb .t, .acctc .t { font: 400 calc(19px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.05em; text-transform: uppercase; color: var(--dd-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.accta .g, .acctb .g, .acctc .g { display: flex; justify-content: flex-end; align-items: center; gap: 10px; text-align: right; }
+.accta .g b, .acctb .g b, .acctc .g b { font: 400 calc(22px * var(--fs, 1)) var(--dd-font); color: var(--dd-text-hi); }
+.accta .total, .acctb .total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding: 14px 14px 0; border-top: 3px double #8a6446;
+	font: 400 calc(17px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dd-muted); }
+.accta .total b, .acctb .total b { font: 400 calc(34px * var(--fs, 1))/1 var(--dd-font); letter-spacing: 0; color: var(--dd-bright); }
+/* b: tax days */
+.acctb .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); gap: 16px; }
+.acctb .day { border: 1px solid #3b2b1f; border-radius: 2px; background: #0a0909; padding: 14px 18px 10px; }
+.acctb .day:hover { border-color: #c4946a; }
+.acctb .dh { display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid rgba(160, 118, 84, 0.3); }
+.acctb .dw { font: 400 calc(20px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dd-text-hi); }
+.acctb .dn { flex: 1; font: 300 calc(16px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
+.acctb .dh b { font: 400 calc(28px * var(--fs, 1))/1 var(--dd-font); color: var(--dd-bright); }
+.acctb .dl { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: 14px; align-items: center; min-height: 40px; }
+.acctb .bar { height: 4px; background: rgba(160, 118, 84, 0.18); }
+.acctb .bar i { display: block; height: 100%; background: var(--good); opacity: 0.7; }
+.acctb .bar i.short { background: var(--dd-red-hi); opacity: 1; }
+.acctb .bar i.fav { background: repeating-linear-gradient(90deg, #b8281c 0 6px, #5e120c 6px 9px); opacity: 1; }
+.page.enter .acctb .bar i { animation: fill 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both; transform-origin: 0 50%; }
+/* c: the tally */
+.acctc { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px; align-items: start; }
+.acctc .r { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid transparent; border-bottom-color: rgba(160, 118, 84, 0.14); }
+.acctc .r:hover { background: rgba(255, 220, 180, 0.03); border-color: rgba(196, 148, 106, 0.7); }
+.acctc .w { font: 300 calc(17px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
+.acctc .side .big { font: 400 calc(64px * var(--fs, 1))/1 var(--dd-font); color: var(--dd-bright); margin: 6px 0 4px; }
+.acctc .share { padding: 10px 0; border-bottom: 1px solid rgba(160, 118, 84, 0.14); }
+.acctc .share .sh { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.acctc .share .sh .t { flex: 1; }
+.acctc .share .sh b { font: 400 calc(22px * var(--fs, 1)) var(--dd-font); color: var(--dd-text-hi); }
+.acctc .mt { margin-top: 22px; }
+.page.enter .rowin { animation: rise 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(0.06s + var(--i, 0) * 22ms); }
+.acctc .share { border-left: 0; border-right: 0; }

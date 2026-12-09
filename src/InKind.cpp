@@ -48,20 +48,6 @@ namespace InKind
 			return ok;
 		}
 
-		// a child, by every measure the game has: the actor's own, its race's child flag, its base's race
-		bool IsMinor(RE::Actor* a)
-		{
-			if (!a || a->IsChild()) {
-				return true;
-			}
-			auto* race = a->GetRace();
-			if (race && race->data.flags.any(RE::RACE_DATA::Flag::kChild)) {
-				return true;
-			}
-			auto* base = a->GetActorBase();
-			auto* baseRace = base ? base->GetRace() : nullptr;
-			return baseRace && baseRace->data.flags.any(RE::RACE_DATA::Flag::kChild);
-		}
 
 		int Int(const RE::BSScript::Variable& v) { return v.IsInt() ? v.GetSInt() : -1; }
 		bool Bool(const RE::BSScript::Variable& v) { return v.IsBool() && v.GetBool(); }
@@ -136,6 +122,28 @@ namespace InKind
 	}
 
 	bool Available() { return g_ostim; }
+
+	// a child, by every measure the game has: the actor's own, its race's child flag, its base's race, and a class
+	// called Child (a child race some mod didn't flag)
+	bool IsMinor(RE::Actor* a)
+	{
+		if (!a || a->IsChild()) {
+			return true;
+		}
+		auto* race = a->GetRace();
+		if (race && race->data.flags.any(RE::RACE_DATA::Flag::kChild)) {
+			return true;
+		}
+		auto* base = a->GetActorBase();
+		auto* baseRace = base ? base->GetRace() : nullptr;
+		if (baseRace && baseRace->data.flags.any(RE::RACE_DATA::Flag::kChild)) {
+			return true;
+		}
+		const char* cls = base && base->npcClass ? base->npcClass->GetFullName() : nullptr;
+		const char* edid = base && base->npcClass ? base->npcClass->GetFormEditorID() : nullptr;
+		return (cls && _stricmp(cls, "Child") == 0) || (edid && _stricmp(edid, "Child") == 0) ||
+		       (race && race->GetFormEditorID() && std::string_view(race->GetFormEditorID()).find("Child") != std::string_view::npos);
+	}
 
 	bool Busy()
 	{

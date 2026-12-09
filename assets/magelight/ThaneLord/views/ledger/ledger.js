@@ -46,12 +46,12 @@
 		"ui.residents": "Who lives here", "ui.inc": "{gold} a week", "ui.atHome": "At home", "ui.away": "Out and about", "ui.onStreet": "On the streets",
 		"ui.evict": "Kick out", "ui.evict.hold": "Hold to kick them out", "ui.letBack": "Let back in",
 		"ui.evictAll": "Kick out the household", "ui.evictAll.hold": "Hold to kick them all out",
-		"ui.evict.s": "Kicked out, they live on the streets of their town, homeless, until you let them back in. Talk to a grown-up on the street: they'll pay double what was owed to go home.",
+		"ui.evict.s": "Kicked out, they live on the streets of their town, homeless, until you let them back in.",
 		"ui.slots": "{count} more can be kicked out",
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
 		"ui.today": "Today", "ui.yesterday": "Yesterday", "ui.daysAgo": "{days} days ago",
-		"ui.collected": "Collected in all", "ui.short": "short {gold}",
+		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.acct.col.day": "Day", "ui.acct.col.house": "House", "ui.acct.col.hold": "Hold", "ui.acct.col.paid": "Paid", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: these rolls.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open the rolls from Hearthhub (at a door, that house).",
 		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in the rolls is drawn (they still fill the screen).",
@@ -274,8 +274,54 @@
 		return x;
 	}
 
+	// The account: every tax day's take. Three looks to choose from (preview: #account&acct=a|b|c); the parchment slip
+	// is the old one (acct=p)
+	const ACCT = (location.hash.match(/acct=(\w)/) || [])[1] || "a";
+	function payCell(l) {
+		if (l.kind) return '<span class="chip favors">' + esc(t("ui.acct.inKind")) + "</span>";
+		return '<b class="num">' + num(l.paid) + "</b>" + (l.short > 0 ? '<span class="chip bad">' + esc(tf("ui.short", { gold: num(l.short) })) + "</span>" : "");
+	}
 	function pageAccount(holdIx) {
 		const lines = S.account.filter((l) => holdIx == null || l.hold === holdIx);
+		const sum = lines.reduce((a, l) => a + l.paid, 0), total = holdIx == null ? S.collected : sum;
+		const head = '<h2>' + esc(t("ui.account.title")) + '<span class="aside">' + esc(t("ui.account.aside")) + "</span></h2>";
+		const empty = '<div class="empty-note">' + esc(t("ui.account.empty")) + "</div>";
+		const holdName = (i) => { const h = hold(i); return h ? h.title : ""; };
+		if (ACCT === "p") return pageAccountSlip(lines, holdIx);
+		if (ACCT === "b") {
+			// tax days: one card each, its houses inside with what they paid of what was due
+			const days = [];
+			lines.forEach((l) => { let d = days.find((x) => x.ago === l.ago); if (!d) days.push(d = { ago: l.ago, lines: [] }); d.lines.push(l); });
+			let x = '<div><div class="sheet acctb">' + head + (days.length ? "" : empty) + '<div class="days">';
+			x += days.map((d, k) => {
+				const got = d.lines.reduce((a, l) => a + l.paid, 0), fav = d.lines.filter((l) => l.kind).length;
+				return '<div class="day rowin" style="--i:' + k + '"><div class="dh"><span class="dw">' + esc(ago(d.ago)) + '</span><span class="dn">' + esc(d.lines.length === 1 ? t("ui.houses1") : tf("ui.houses", { count: d.lines.length })) +
+					(fav ? " · " + esc(t("ui.acct.inKind")) : "") + '</span><b class="num">' + num(got) + '</b></div>' +
+					d.lines.map((l) => { const due = l.paid + l.short, pct = l.kind ? 100 : due > 0 ? Math.round((100 * l.paid) / due) : 100;
+						return '<div class="dl"><span class="t">' + esc(l.house) + '</span><span class="bar"><i class="' + (l.kind ? "fav" : l.short > 0 ? "short" : "") + '" style="width:' + pct + '%"></i></span><span class="g">' + payCell(l) + "</span></div>"; }).join("") + "</div>";
+			}).join("");
+			return x + "</div>" + (lines.length ? '<div class="total"><span>' + esc(t("ui.collected")) + '</span><b class="num">' + num(total) + "</b></div>" : "") + "</div></div>";
+		}
+		if (ACCT === "c") {
+			// the tally: the entries on the left; on the right, the total and each house's share
+			const per = {};
+			lines.forEach((l) => { const p = per[l.house] || (per[l.house] = { house: l.house, paid: 0, fav: 0, n: 0 }); p.paid += l.paid; p.fav += l.kind ? 1 : 0; p.n++; });
+			const rank = Object.values(per).sort((a, b) => b.paid - a.paid), top = Math.max(1, ...rank.map((r) => r.paid));
+			let x = '<div><div class="acctc"><div class="sheet">' + head + (lines.length ? "" : empty) + '<div class="rows">';
+			x += lines.map((l, k) => '<div class="r rowin" style="--i:' + k + '"><span class="w">' + esc(ago(l.ago)) + '</span><span class="t">' + esc(l.house) + '</span><span class="g">' + payCell(l) + "</span></div>").join("");
+			x += '</div></div><div class="sheet side"><h2>' + esc(t("ui.collected")) + '</h2><div class="big num">' + num(total) + '</div><div class="note">' + esc(tf("ui.acct.days", { count: new Set(lines.map((l) => l.ago)).size })) + "</div>";
+			x += '<h2 class="mt">' + esc(t("ui.acct.byHouse")) + "</h2>" + rank.map((r, k) => '<div class="share rowin" style="--i:' + k + '"><div class="sh"><span class="t">' + esc(r.house) + '</span><b class="num">' + num(r.paid) + '</b></div><div class="load"><i style="width:' + Math.round((100 * r.paid) / top) + '%"></i></div>' +
+				(r.fav ? '<div class="note">' + esc(tf("ui.acct.favTimes", { count: r.fav })) + "</div>" : "") + "</div>").join("");
+			return x + "</div></div></div>";
+		}
+		// a: the ledger table: day, house, hold, paid
+		let x = '<div><div class="sheet accta">' + head;
+		if (!lines.length) return x + empty + "</div></div>";
+		x += '<div class="thead"><span>' + esc(t("ui.acct.col.day")) + "</span><span>" + esc(t("ui.acct.col.house")) + "</span><span>" + esc(t("ui.acct.col.hold")) + '</span><span class="g">' + esc(t("ui.acct.col.paid")) + "</span></div>";
+		x += lines.map((l, k) => '<div class="r rowin" style="--i:' + k + '"><span class="w">' + esc(ago(l.ago)) + '</span><span class="t">' + esc(l.house) + '</span><span class="h">' + esc(holdName(l.hold)) + '</span><span class="g">' + payCell(l) + "</span></div>").join("");
+		return x + '<div class="total"><span>' + esc(t("ui.collected")) + '</span><b class="num">' + num(total) + "</b></div></div></div>";
+	}
+	function pageAccountSlip(lines, holdIx) {
 		let x = '<div><div class="slipwrap"><div class="slip"><h2>' + esc(t("ui.account.title")) + '<span class="aside">' + esc(t("ui.account.aside")) + '</span></h2><ul class="acct">';
 		if (!lines.length) x += '<li class="empty">' + esc(t("ui.account.empty")) + "</li>";
 		x += lines.map((l, k) => '<li style="--i:' + k + '"><span class="w">' + esc(ago(l.ago)) + '</span><span class="t">' + esc(l.house) + (l.short > 0 ? ' <span style="color:#8e2a1a;font-size:16px">(' + esc(tf("ui.short", { gold: num(l.short) })) + ")</span>" : "") +
@@ -334,7 +380,79 @@
 		if (S.esp === false) body = '<div class="alert" style="margin-bottom:18px"><svg viewBox="0 0 24 24">' + ICON.warn + "</svg><span>" + esc(t("ui.noEsp")) + "</span></div>" + body;
 		pg.innerHTML = body;
 		if (keep) { pg.classList.remove("enter"); pg.scrollTop = top; }  // (drawn again in place: nothing slides in again)
-		else { pg.scrollTop = 0; pg.classList.remove("enter"); void pg.offsetWidth; pg.classList.add("enter"); }
+		else {
+			turn(pg);
+			pg.scrollTop = 0; pg.classList.remove("enter"); void pg.offsetWidth; pg.classList.add("enter");
+			const hd = $("head"); hd.classList.remove("swap"); void hd.offsetWidth; hd.classList.add("swap");
+			if (!REDUCED) countUp(pg);
+		}
+		glide();
+	}
+
+	// ------------------------------------------------------------ motion (after Hearthsworn's page turns)
+	// A new page comes in from where it lies: into a house from the right, back out of one from the left, a hold further
+	// down the spine from below, one further up from above. Its cards rise a beat apart, bars fill, figures count up;
+	// the spine's red marker and the tabs' red line glide to what's chosen. Opacity and small moves, about 400 ms.
+	const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	let lastPlace = null;
+	function place() {
+		if (U.house) return { lvl: 1, i: 0 };
+		if (typeof U.where === "number") {
+			const order = S.holds.filter((h) => h.thane).concat(S.holds.filter((h) => !h.thane)).map((h) => h.i);
+			return { lvl: 0, i: order.indexOf(U.where) * 2 + (U.leaf === "account" ? 1 : 0) };
+		}
+		return { lvl: 0, i: U.where === "account" ? 100 : 101 };
+	}
+	function turn(pg) {
+		const now = place(), was = lastPlace;
+		let dx = 0, dy = 12;
+		if (was && was.lvl !== now.lvl) { dx = now.lvl > was.lvl ? 30 : -30; dy = 0; }
+		else if (was && was.i !== now.i) dy = now.i > was.i ? 16 : -16;
+		pg.style.setProperty("--dx", dx + "px");
+		pg.style.setProperty("--dy", dy + "px");
+		lastPlace = now;
+	}
+	// figures on tiles and the big tax count up from nothing
+	function countUp(root) {
+		root.querySelectorAll(".tile .v, .taxbig b, .owed.num").forEach((el) => {
+			const txt = el.textContent, to = parseInt(txt.replace(/[^0-9]/g, ""), 10);
+			if (!(to > 0) || !/^[\d,.\s]+$/.test(txt)) return;
+			const t0 = performance.now(), dur = 520 + Math.min(380, to);
+			const step = (now) => {
+				if (!el.isConnected) return;
+				const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+				el.textContent = k < 1 ? num(Math.round(to * e)) : txt;
+				if (k < 1) requestAnimationFrame(step);
+			};
+			el.textContent = "0";
+			requestAnimationFrame(step);
+		});
+	}
+	// a marker that glides from the last chosen thing to this one (box: the element's place in a_host)
+	const marks = {};
+	function mark(key, host, on, cls, box) {
+		if (!host) return;
+		host.classList.toggle("ind", !!on);
+		if (!on) { marks[key] = null; return; }
+		const m = document.createElement("i");
+		m.className = cls;
+		const b = box(on);
+		Object.assign(m.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
+		host.appendChild(m);
+		const was = marks[key];
+		if (was && !REDUCED && m.animate && (was.x !== b.x || was.y !== b.y || was.w !== b.w)) {
+			m.animate([{ transform: "translate(" + (was.x - b.x) + "px," + (was.y - b.y) + "px)", width: was.w + "px" }, { transform: "none", width: b.w + "px" }],
+				{ duration: 340, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+		}
+		marks[key] = b;
+	}
+	function glide() {
+		const tags = document.querySelector("#spine .tags");
+		mark("spine", tags, tags && tags.querySelector(".tag.on"), "spinemark", (el) => ({ x: 6, y: el.offsetTop + el.offsetHeight / 2 - 5, w: 10, h: 10 }));
+		const backs = document.querySelector("#spine .backs");
+		mark("backs", backs, backs && backs.querySelector(".tab2.on"), "linemark", (el) => ({ x: el.offsetLeft, y: el.offsetTop + el.offsetHeight - 2, w: el.offsetWidth, h: 2 }));
+		const leaves = $("leaves");
+		mark("leaves", leaves, leaves && leaves.querySelector(".leaf.on"), "linemark", (el) => ({ x: el.offsetLeft, y: el.offsetTop + el.offsetHeight - 2, w: el.offsetWidth, h: 2 }));
 	}
 
 	function goTo(where, house) {
