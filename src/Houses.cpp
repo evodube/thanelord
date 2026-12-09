@@ -813,9 +813,9 @@ namespace Houses
 		}
 
 		// An answer to one of the lines said (each a goodbye): what follows, once the dialogue's closed
-		enum class Line { kPayInKind, kBuyBack, kEarnBack };
+		enum class Said { kPayInKind, kBuyBack, kEarnBack };
 
-		void AfterTalk(Line a_line, RE::FormID a_actor);
+		void AfterTalk(Said a_line, RE::FormID a_actor);
 
 		class TopicSink final : public RE::BSTEventSink<RE::TESTopicInfoEvent>
 		{
@@ -825,13 +825,13 @@ namespace Houses
 				if (!a_e || a_e->type.get() != RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd || !a_e->topicInfoFormID) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
-				Line line;
+				Said line;
 				if (a_e->topicInfoFormID == g_payInKindInfo) {
-					line = Line::kPayInKind;
+					line = Said::kPayInKind;
 				} else if (a_e->topicInfoFormID == g_buyBackInfo) {
-					line = Line::kBuyBack;
+					line = Said::kBuyBack;
 				} else if (a_e->topicInfoFormID == g_earnBackInfo) {
-					line = Line::kEarnBack;
+					line = Said::kEarnBack;
 				} else {
 					return RE::BSEventNotifyControl::kContinue;
 				}
@@ -1467,10 +1467,10 @@ namespace Houses
 
 	namespace
 	{
-		void AfterTalk(Line a_line, RE::FormID a_actor)
+		void AfterTalk(Said a_line, RE::FormID a_actor)
 		{
 			std::string msg;
-			if (a_line == Line::kPayInKind) {
+			if (a_line == Said::kPayInKind) {
 				if (!PayInKind(a_actor, msg) && !msg.empty()) {
 					Notify(msg);
 				}
@@ -1488,7 +1488,7 @@ namespace Houses
 			}
 			const std::string name = a->GetDisplayFullName();
 			const std::string house = HouseName(*i);
-			if (a_line == Line::kBuyBack) {
+			if (a_line == Said::kBuyBack) {
 				const int price = ReturnPrice(cell);
 				if (auto* player = RE::PlayerCharacter::GetSingleton(); player && g_gold) {
 					player->AddObjectToContainer(g_gold, nullptr, price, nullptr);
