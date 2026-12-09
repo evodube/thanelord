@@ -31,7 +31,7 @@ namespace Houses
 			int                  lastDue = 0;
 			RE::FormID           door = 0;      // the door to the street you last looked at it through
 			int                  prepaid = 0;   // tax days paid in kind ahead (0 or 1)
-			std::set<RE::FormID> evicted;       // turned out (and not let back in)
+			std::set<RE::FormID> evicted;       // kicked out (and not let back in)
 		};
 
 		std::mutex                            g_mtx;     // g_cached (the menu reads it)
@@ -307,7 +307,7 @@ namespace Houses
 					byLoc.try_emplace(i.loc, i.cell->GetFormID());
 				}
 			}
-			// whoever's been turned out stays listed at the house they were turned out of
+			// whoever's been kicked out stays listed at the house they were kicked out of
 			std::unordered_map<RE::FormID, RE::FormID> evictedFrom;
 			for (auto& [cell, s] : g_state) {
 				for (auto id : s.evicted) {
@@ -376,7 +376,7 @@ namespace Houses
 					return std::string_view(x.actor->GetDisplayFullName()) < std::string_view(y.actor->GetDisplayFullName());
 				});
 			}
-			// (the dead and the gone: off the lists of those turned out)
+			// (the dead and the gone: off the lists of those kicked out)
 			for (auto& [cell, s] : g_state) {
 				std::erase_if(s.evicted, [](RE::FormID id) {
 					auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
@@ -426,7 +426,7 @@ namespace Houses
 		}
 
 		// Busy with a quest the player's on (one with an objective showing in the journal), or following the player:
-		// not to be turned out
+		// not to be kicked out
 		std::string Busy(RE::Actor* a)
 		{
 			if (a->IsPlayerTeammate()) {
@@ -452,8 +452,8 @@ namespace Houses
 			return {};
 		}
 
-		// ---------------------------------------------------------------- turning out
-		// Where someone turned out lives now: the centre of their town (the first place above the house with a centre
+		// ---------------------------------------------------------------- kicking out
+		// Where someone kicked out lives now: the centre of their town (the first place above the house with a centre
 		// marker out of doors), else the door to the street the house was last looked at through
 		RE::TESObjectREFR* StreetSpot(const Info& a_i)
 		{
@@ -544,7 +544,7 @@ namespace Houses
 			return false;
 		}
 
-		// turned out, as far as the game goes: in the faction (the alias's sandbox runs), linked to the street, taken there
+		// kicked out, as far as the game goes: in the faction (the alias's sandbox runs), linked to the street, taken there
 		// if they're inside the house or out of sight
 		struct Pending
 		{
@@ -572,7 +572,7 @@ namespace Houses
 				a->MoveTo(spot);
 			}
 			a->EvaluatePackage(true, false);
-			spdlog::info("Evict: {} ({:08X}) turned out of {}: homeless round {:08X}", a->GetDisplayFullName(), a->GetFormID(), HouseName(a_i), spot->GetFormID());
+			spdlog::info("Evict: {} ({:08X}) kicked out of {}: homeless round {:08X}", a->GetDisplayFullName(), a->GetFormID(), HouseName(a_i), spot->GetFormID());
 			return true;
 		}
 
@@ -607,7 +607,7 @@ namespace Houses
 			}
 		}
 
-		// on loading: everyone kept as turned out is turned out as far as the game goes (a save made before
+		// on loading: everyone kept as kicked out is kicked out as far as the game goes (a save made before
 		// installing an update, an alias lost), and nobody else is in the faction
 		void Reapply()
 		{
@@ -891,7 +891,7 @@ namespace Houses
 			for (auto& [c, s] : g_state) {
 				out += static_cast<int>(s.evicted.size());
 			}
-			spdlog::info("Loaded: {} houses kept, {} turned out, next tax day day {:.2f}", g_state.size(), out, g_nextTax);
+			spdlog::info("Loaded: {} houses kept, {} kicked out, next tax day day {:.2f}", g_state.size(), out, g_nextTax);
 		}
 
 		std::vector<std::function<void()>> g_queue;
@@ -919,7 +919,7 @@ namespace Houses
 		g_quest = quest ? quest->As<RE::TESQuest>() : nullptr;
 		g_centre = RE::TESForm::LookupByEditorID<RE::BGSLocationRefType>("LocationCenterMarker");
 		if (!g_centre) {
-			spdlog::warn("LocationCenterMarker not found: those turned out wait by their house's door");
+			spdlog::warn("LocationCenterMarker not found: those kicked out wait by their house's door");
 		}
 		g_kwHouse = Keywords({ "LocTypeDwelling", "LocTypeHouse" });
 		g_kwShop = Keywords({ "LocTypeStore" });

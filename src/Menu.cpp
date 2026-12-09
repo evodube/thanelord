@@ -3,7 +3,7 @@
 //
 // SKSE Menu Framework: "Thane Lord" with two pages.
 //   Holdings - the houses of the holds where you're Thane: their taxes, what they can pay and owe, who lives there,
-//              turning people out and letting them back in (the same as the ledger, for when Magelight UI isn't there)
+//              kicking people out and letting them back in (the same as the ledger, for when Magelight UI isn't there)
 //   Settings - the key (Bind / Unbind), tax day, back pay, the most tax, the default tax, the message, the language
 #include "Menu.h"
 #include "BuildFlags.h"
@@ -37,7 +37,7 @@ namespace Menu
 
 		std::map<RE::FormID, int> g_edits;  // a tax being dragged, until the game's copy has it
 		bool                      g_binding = false;
-		std::string               g_note;   // the last word back from the game (turned out, let back in...)
+		std::string               g_note;   // the last word back from the game (kicked out, let back in...)
 		std::mutex                g_noteMx;
 
 		void Do(std::function<void(std::string&)> a_fn)

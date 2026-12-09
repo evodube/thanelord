@@ -7,7 +7,7 @@ namespace EspIds
 {
 	inline constexpr const char*   kPlugin = "ThaneLord.esp";
 	inline constexpr RE::FormID    kLinkKeyword = 0x800;     // KYWD TLHomelessLink: the street a homeless NPC is linked to
-	inline constexpr RE::FormID    kEvictedFaction = 0x801;  // FACT TLEvictedFaction: rank 0, turned out
+	inline constexpr RE::FormID    kEvictedFaction = 0x801;  // FACT TLEvictedFaction: rank 0, kicked out
 	inline constexpr RE::FormID    kHomelessPackage = 0x802; // PACK TLHomelessSandbox: round the linked street
 	inline constexpr RE::FormID    kHomelessQuest = 0x803;     // QUST TLHomelessQuest: its aliases carry the sandbox
 	inline constexpr std::uint32_t kHomelessSlots = 64;             // (its aliases: 0 .. 63)

@@ -1,6 +1,6 @@
 # Thane Lord
 
-A Skyrim Special Edition mod: being Thane makes you the hold's landlord. Look at the door of a house in a hold where you're Thane and press a key: you see who lives there, set the house's weekly tax, and can turn people out onto the streets (and let them back in).
+A Skyrim Special Edition mod: being Thane makes you the hold's landlord. Look at the door of a house in a hold where you're Thane and press a key: you see who lives there, set the house's weekly tax, and can kick people out onto the streets (and let them back in).
 
 Works with SE 1.5.97, AE 1.6.x and 1.7.x (Steam and GOG) from one DLL. Changes no vanilla record or script.
 
@@ -11,14 +11,14 @@ Works with SE 1.5.97, AE 1.6.x and 1.7.x (Steam and GOG) from one DLL. Changes n
 - **Who lives there**: whoever owns the house (an NPC, or a family's faction), and whoever the game places there. Each grown-up earns toward the household's taxes by what they wear (their outfit's worth), and more if they keep a shop; children earn nothing.
 - **Taxes**: set each house's weekly tax with a slider (0 to 300 gold by default), or tax every house in the hold at once. The rolls show what the household can pay against it.
 - **Tax day** is every Loredas from 8 in the morning (any day can be chosen). Every taxed house in a hold where you're Thane pays: as much as it can, the gold straight into your purse ("Taxes from Whiterun: 140 gold (2 households behind)."). Slept or travelled through tax days are collected at once, up to four weeks.
-- **Can't pay**: what a household can't pay is written down as owed, and paid off from what they have left over in later weeks. You can **forgive** the debt, or **turn them out**.
-- **Turning someone out**: they leave the house and live on the streets of their town, homeless, round the town's centre (sitting, eating, wandering, talking) until you **let them back in**; then they go home. Children can't be turned out, nor anyone following you or in a quest you're on (one with an objective in your journal). Up to 64 people can be homeless at once.
-- **Paying in kind** (with OStim Standalone installed; switchable in Settings): a grown-up tenant who's with you (within about 20 m, in the same room indoors) can settle their household's taxes with an OStim scene instead of gold. The rolls close and the scene starts (OStim's own checks first); once it's over, what the household owes is forgiven and the next tax day is paid ("Paid in kind" in the rolls and the account). Never offered for children, those turned out, followers, or anyone busy with a quest you're on.
-- **No longer Thane** (the civil war gave the hold to the other side's Jarl): its houses stop paying until the new Jarl names you Thane too. Those you turned out stay out.
+- **Can't pay**: what a household can't pay is written down as owed, and paid off from what they have left over in later weeks. You can **forgive** the debt, or **kick them out**.
+- **Kicking someone out**: they leave the house and live on the streets of their town, homeless, round the town's centre (sitting, eating, wandering, talking) until you **let them back in**; then they go home. Children can't be kicked out, nor anyone following you or in a quest you're on (one with an objective in your journal). Up to 64 people can be homeless at once.
+- **Paying in kind** (with OStim Standalone installed; switchable in Settings): a grown-up tenant who's with you (within about 20 m, in the same room indoors) can settle their household's taxes with an OStim scene instead of gold. The rolls close and the scene starts (OStim's own checks first); once it's over, what the household owes is forgiven and the next tax day is paid ("Paid in kind" in the rolls and the account). Never offered for children, those kicked out, followers, or anyone busy with a quest you're on.
+- **No longer Thane** (the civil war gave the hold to the other side's Jarl): its houses stop paying until the new Jarl names you Thane too. Those you kicked out stay out.
 
 ## The rolls
 
-With **Magelight UI** installed, the rolls are a page in Hearthshop's ledger style: your holds down the spine, a hold's houses as cards (tax, what they can pay, who's behind, who's out), a house's page (tax slider, what's owed and Forgive, who lives there with Turn out / Let back in), the account of every tax day, and Settings.
+With **Magelight UI** installed, the rolls are a page in Hearthshop's ledger style: your holds down the spine, a hold's houses as cards (tax, what they can pay, who's behind, who's out), a house's page (tax slider, what's owed and Forgive, who lives there with Kick out / Let back in), the account of every tax day, and Settings.
 
 Without Magelight UI, the key gives a word in the corner (who lives there, the tax, what they owe), and everything is in **SKSE Menu Framework > Thane Lord > Holdings** (and **Settings**).
 
@@ -28,8 +28,8 @@ Every push compiles the DLL. A commit message with `[dist]` (or running the work
 
 ## Files
 
-- `ThaneLord.esp`: generated by `tools/make_esp.py` (ESL-flagged, no scripts): the homeless quest, its sandbox package, the evicted faction and the keyword linking someone turned out to their street. Also writes `src/EspIds.h`. CI fails if they're out of date.
-- `src/`: the SKSE plugin (CommonLibSSE-NG). `Houses.cpp` is the mod (houses, residents, taxes, turning out, the co-save); `Holds.cpp` where you're Thane (the game's own flags, as Thane Stipend reads them); `WebUi.cpp` the Magelight page's side; `Menu.cpp` the SKSE Menu Framework pages; `Config.cpp` `ThaneLord.ini`.
+- `ThaneLord.esp`: generated by `tools/make_esp.py` (ESL-flagged, no scripts): the homeless quest, its sandbox package, the evicted faction and the keyword linking someone kicked out to their street. Also writes `src/EspIds.h`. CI fails if they're out of date.
+- `src/`: the SKSE plugin (CommonLibSSE-NG). `Houses.cpp` is the mod (houses, residents, taxes, kicking out, the co-save); `Holds.cpp` where you're Thane (the game's own flags, as Thane Stipend reads them); `WebUi.cpp` the Magelight page's side; `Menu.cpp` the SKSE Menu Framework pages; `Config.cpp` `ThaneLord.ini`.
 - `assets/magelight/ThaneLord/views/ledger/`: the rolls page. Open `index.html` in a browser to see it with sample data (`mock.js`); the fonts go in `Data/Magelight/ThaneLord/fonts` (CI copies them from `assets/fonts`).
 - Requirements: SKSE, Address Library. Optional: Magelight UI (the rolls), SKSE Menu Framework (the menu pages; without it, settings are in `ThaneLord.ini`), OStim Standalone 7.4d or newer (paying in kind; `src/InKind.cpp` calls its Papyrus API as Frustrated Wives does, and hears `ostim_thread_end` for the player's thread).
 

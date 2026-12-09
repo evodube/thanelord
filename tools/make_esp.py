@@ -7,8 +7,8 @@ What goes in (all new forms; nothing of the game's is changed). ESL-flagged, one
 form version 44: loads on SE 1.5.97, AE 1.6.x and 1.7.x.
 
   KYWD TLHomelessLink      the linked ref (keyworded, so an NPC's own linked ref is never touched) that the homeless
-                           sandbox centres on: the DLL links someone turned out to their town's centre marker.
-  FACT TLEvictedFaction    hidden. Rank 0: turned out. The DLL adds them, and takes them out when they're let back in.
+                           sandbox centres on: the DLL links someone kicked out to their town's centre marker.
+  FACT TLEvictedFaction    hidden. Rank 0: kicked out. The DLL adds them, and takes them out when they're let back in.
   PACK TLHomelessSandbox   a sandbox (eat, sit, wander, chat) round the TLHomelessLink ref, 1200 units out, any day and
                            hour, while GetFactionRank TLEvictedFaction == 0. A copy of Skyrim.esm's
                            DefaultSandboxEditorLocation512 as Hearthshop's hired hands use it (HSHiredHandOffPackage).
@@ -127,7 +127,7 @@ namespace EspIds
 {{
 	inline constexpr const char*   kPlugin = "ThaneLord.esp";
 	inline constexpr RE::FormID    kLinkKeyword = 0x{LINK_KW:03X};     // KYWD TLHomelessLink: the street a homeless NPC is linked to
-	inline constexpr RE::FormID    kEvictedFaction = 0x{FACTION:03X};  // FACT TLEvictedFaction: rank 0, turned out
+	inline constexpr RE::FormID    kEvictedFaction = 0x{FACTION:03X};  // FACT TLEvictedFaction: rank 0, kicked out
 	inline constexpr RE::FormID    kHomelessPackage = 0x{PACKAGE:03X}; // PACK TLHomelessSandbox: round the linked street
 	inline constexpr RE::FormID    kHomelessQuest = 0x{QUEST:03X};     // QUST TLHomelessQuest: its aliases carry the sandbox
 	inline constexpr std::uint32_t kHomelessSlots = {SLOTS};             // (its aliases: 0 .. {SLOTS - 1})

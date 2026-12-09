@@ -4,7 +4,7 @@
 // The houses of the holds where you're Thane: who lives in each, the weekly tax you set on it, what the household can
 // pay, and what it owes when it can't. On tax day (Loredas by default, from 8 in the morning) every taxed house in a
 // hold where you're Thane pays: as much as it can, the rest written down as arrears, paid off from what's left over in
-// later weeks (or forgiven). You can turn a resident out: they're homeless in their own town from then on (the
+// later weeks (or forgiven). You can kick a resident out: they're homeless in their own town from then on (the
 // homeless quest's alias sandbox round the town's centre) until you let them back in.
 //
 //   - A house: an interior cell whose location is a dwelling, a shop or a farm (not an inn, a castle, a temple, a
@@ -12,7 +12,7 @@
 //   - Who lives there: whoever owns the cell (an NPC, or a family faction's members), and whoever the game places there
 //     (their editor location is the house's own).
 //   - What a household can pay a week: each grown-up living there earns by what they wear (their outfit's worth) and
-//     more if they keep a shop; children and those turned out earn nothing for it.
+//     more if they keep a shop; children and those kicked out earn nothing for it.
 //
 // Everything here runs on the game's thread (an SKSE task), apart from Cached() and Queue().
 #pragma once
@@ -31,10 +31,10 @@ namespace Houses
 		std::string role;       // "Merchant", "Child", their class ("Citizen")
 		bool        female = false;
 		bool        child = false;
-		bool        evicted = false;  // turned out: homeless in town
+		bool        evicted = false;  // kicked out: homeless in town
 		bool        home = false;     // in the house right now
 		bool        canEvict = false;
-		std::string why;        // why they can't be turned out ("Busy with <quest>", "A child", "Following you")
+		std::string why;        // why they can't be kicked out ("Busy with <quest>", "A child", "Following you")
 		int         income = 0; // gold a week toward the household's taxes
 		bool        canKind = false;  // can pay the household's taxes in kind with you now (OStim)
 		std::string kindWhy;    // why not, when it would otherwise be offered ("Not here with you")
@@ -85,8 +85,8 @@ namespace Houses
 		float                daysToTaxDay = 0.0f;
 		float                now = 0.0f;  // game days
 		int                  collected = 0;  // all the taxes paid you in this playthrough
-		int                  homeless = 0;   // turned out, all told
-		int                  slotsFree = 0;  // more that can be turned out (the homeless quest's aliases)
+		int                  homeless = 0;   // kicked out, all told
+		int                  slotsFree = 0;  // more that can be kicked out (the homeless quest's aliases)
 	};
 
 	View Snapshot();            // game thread: everything the ledger shows (the residents counted afresh now and then)
