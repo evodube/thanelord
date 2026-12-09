@@ -72,7 +72,7 @@ namespace Hub
 		e.id = kEntryId;
 		e.modName = "Thane Lord";
 		e.label = "Tenants";
-		e.description = "Your holds' houses, their taxes and tenants (at a door: that house)";
+		e.description = "Tax the houses of your holds and manage their tenants";
 		e.nativeKey = Config::KeyName(Config::Get().key);
 		e.accent = 0xD3AB55;
 		e.Open = [](void*) {
