@@ -1,4 +1,4 @@
-/* Thane Lord - the steward's rolls (Magelight UI page). GPL-3.0, see LICENSE.txt.
+/* Thane Lord - Tenants (Magelight UI page). GPL-3.0, see LICENSE.txt.
    ThaneLord.dll calls window.tlState(json) with the holds, their houses and who lives in them (src/WebUi.cpp),
    window.tlLang(json) with the player's language's lines, window.tlOpen('1'/'0') as the rolls open and close,
    window.tlFocus(json) with the house (or hold) to open at, and window.tlToast(json) for a word from the game. The page
@@ -13,7 +13,7 @@
 	const ML = window.magelight || null;
 	const IN_GAME = !!window.__MAGELIGHT__;
 	const EN = {
-		"ui.brand": "Thane Lord", "ui.brand.sub": "Tenants",
+		"ui.brand": "Thane Lord", "ui.brand.sub": "Landlord of your holds",
 		"ui.purse": "gold on you",
 		"ui.yourHolds": "Your holds", "ui.otherHolds": "Not yet yours",
 		"ui.houses": "{count} houses", "ui.houses1": "1 house", "ui.perWeek": "a week", "ui.andMore": "+{count} more", "ui.goldWeek": "gold a week", "ui.aWeek": "{gold} a week",
