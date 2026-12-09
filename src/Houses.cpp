@@ -55,10 +55,46 @@ namespace Houses
 		RE::BGSLocationRefType*    g_centre = nullptr;    // LocationCenterMarker
 		std::vector<RE::BGSKeyword*> g_kwHouse, g_kwShop, g_kwFarm, g_kwNot, g_kwSettled;
 
-		RE::TESForm* Local(RE::FormID a_id)
+		// ThaneLord.esp's forms: the plugin's load-order prefix, found from a form of ours the game loaded (as Hearthshop
+		// does), because on 1.5.97 light plugins load through Backported ESL Support, whose numbering CommonLib's lookup
+		// by plugin name doesn't follow. The header's numbering is only the last try
+		std::optional<RE::FormID> g_prefix;
+
+		RE::FormID FindPrefix()
 		{
 			auto* dh = RE::TESDataHandler::GetSingleton();
-			return dh ? dh->LookupForm(a_id, EspIds::kPlugin) : nullptr;
+			if (!dh) {
+				return 0;
+			}
+			for (auto* f : dh->GetFormArray<RE::TESFaction>()) {
+				auto* file = f ? f->GetFile(0) : nullptr;
+				if (!file || _stricmp(std::string(file->GetFilename()).c_str(), EspIds::kPlugin) != 0) {
+					continue;
+				}
+				const RE::FormID id = f->GetFormID();
+				const RE::FormID prefix = (id >> 24) == 0xFE ? (id & 0xFFFFF000) : (id & 0xFF000000);
+				spdlog::info("{} found: its forms are {:08X} and up (from {:08X})", EspIds::kPlugin, prefix, id);
+				return prefix;
+			}
+			const RE::FormID viaLookup = dh->LookupFormID(EspIds::kEvictedFaction, EspIds::kPlugin);
+			if (viaLookup) {
+				return (viaLookup >> 24) == 0xFE ? (viaLookup & 0xFFFFF000) : (viaLookup & 0xFF000000);
+			}
+			return 0;
+		}
+
+		RE::FormID Ours(RE::FormID a_local)
+		{
+			if (!g_prefix) {
+				g_prefix = FindPrefix();
+			}
+			return *g_prefix && a_local ? (*g_prefix | (a_local & 0xFFF)) : 0;
+		}
+
+		RE::TESForm* Local(RE::FormID a_id)
+		{
+			const auto id = Ours(a_id);
+			return id ? RE::TESForm::LookupByID(id) : nullptr;
 		}
 
 		std::vector<RE::BGSKeyword*> Keywords(std::initializer_list<const char*> a_edids)
@@ -1059,13 +1095,13 @@ namespace Houses
 		auto* overdue = Local(EspIds::kOverdueFaction);
 		auto* info = Local(EspIds::kPayInKindInfo);
 		g_overdueFaction = overdue ? overdue->As<RE::TESFaction>() : nullptr;
-		g_payInKindInfo = info ? info->GetFormID() : 0;
+		g_payInKindInfo = info ? info->GetFormID() : Ours(EspIds::kPayInKindInfo);  // (an info may not be in the form map: its id will do)
 		auto* buy = Local(EspIds::kBuyBackInfo);
 		auto* earn = Local(EspIds::kEarnBackInfo);
 		auto* price = Local(EspIds::kReturnPrice);
 		auto* on = Local(EspIds::kInKindOn);
-		g_buyBackInfo = buy ? buy->GetFormID() : 0;
-		g_earnBackInfo = earn ? earn->GetFormID() : 0;
+		g_buyBackInfo = buy ? buy->GetFormID() : Ours(EspIds::kBuyBackInfo);
+		g_earnBackInfo = earn ? earn->GetFormID() : Ours(EspIds::kEarnBackInfo);
 		g_returnPrice = price ? price->As<RE::TESGlobal>() : nullptr;
 		g_inKindOn = on ? on->As<RE::TESGlobal>() : nullptr;
 		if (auto* src = SKSE::GetCrosshairRefEventSource()) {
