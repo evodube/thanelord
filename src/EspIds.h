@@ -11,4 +11,6 @@ namespace EspIds
 	inline constexpr RE::FormID    kHomelessPackage = 0x802; // PACK TLHomelessSandbox: round the linked street
 	inline constexpr RE::FormID    kHomelessQuest = 0x803;     // QUST TLHomelessQuest: its aliases carry the sandbox
 	inline constexpr std::uint32_t kHomelessSlots = 64;             // (its aliases: 0 .. 63)
+	inline constexpr RE::FormID    kOverdueFaction = 0x804;  // FACT TLOverdueFaction: the line below is offered to them
+	inline constexpr RE::FormID    kPayInKindInfo = 0x807;      // INFO: "If it settles what we owe... all right." (goodbye)
 }

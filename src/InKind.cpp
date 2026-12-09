@@ -1,6 +1,7 @@
 // Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include "InKind.h"
+#include "Config.h"
 #include "Houses.h"
 #include "Lang.h"
 
@@ -155,25 +156,37 @@ namespace InKind
 		g_askedAt = std::chrono::steady_clock::now();
 		std::vector<RE::Actor*> actors{ player, a };
 		spdlog::info("In kind: a scene with {} ({:08X})", a->GetDisplayFullName(), a->GetFormID());
-		// OActor.VerifyActors, then OThreadBuilder.Create / NoPostDialogue / Start, each after the last has answered
-		const bool ok = Call("OActor", "VerifyActors", [actors](RE::BSScript::Variable v) {
+		// OActor.VerifyActors, then OThreadBuilder.Create, NoPostDialogue, NoAutoMode (scenes picked by hand), Start, each
+		// after the last has answered. A step OStim doesn't have (an older OStim) is skipped
+		const bool manual = Config::Get().manualScenes;
+		const bool ok = Call("OActor", "VerifyActors", [actors, manual](RE::BSScript::Variable v) {
 			if (!Bool(v)) {
 				Fail("OActor.VerifyActors said no");
 				return;
 			}
-			Call("OThreadBuilder", "Create", [](RE::BSScript::Variable b) {
+			Call("OThreadBuilder", "Create", [manual](RE::BSScript::Variable b) {
 				const int builder = Int(b);
 				if (builder < 0) {
 					Fail("OThreadBuilder.Create said no");
 					return;
 				}
-				Call("OThreadBuilder", "NoPostDialogue", [builder](RE::BSScript::Variable) {
-					Call("OThreadBuilder", "Start", [](RE::BSScript::Variable t) {
-						if (Int(t) < 0) {
-							Fail("OThreadBuilder.Start said no");
-						}
-					}, builder);
-				}, builder);
+				auto start = [builder] {
+					if (!Call("OThreadBuilder", "Start", [](RE::BSScript::Variable t) {
+							if (Int(t) < 0) {
+								Fail("OThreadBuilder.Start said no");
+							}
+						}, builder)) {
+						Fail("OThreadBuilder.Start not there");
+					}
+				};
+				auto noAuto = [builder, manual, start] {
+					if (!manual || !Call("OThreadBuilder", "NoAutoMode", [start](RE::BSScript::Variable) { start(); }, builder)) {
+						start();
+					}
+				};
+				if (!Call("OThreadBuilder", "NoPostDialogue", [noAuto](RE::BSScript::Variable) { noAuto(); }, builder)) {
+					noAuto();
+				}
 			}, actors);
 		}, actors);
 		if (!ok) {

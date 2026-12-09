@@ -18,6 +18,14 @@ form version 44: loads on SE 1.5.97, AE 1.6.x and 1.7.x.
                            their own life is theirs again (the alias is left filled and reused: clearing one never worked
                            for Hearthshop).
 
+  FACT TLOverdueFaction    hidden. The DLL keeps the grown-ups of overdue households (in a hold where you're Thane, with
+                           paying in kind on and OStim installed) in it, rank 0, while they're loaded.
+  DLBR/DIAL/INFO           the player's line "You can pay your taxes in other ways." (a top-level topic of the homeless
+                           quest), offered to someone in TLOverdueFaction (GetInFaction == 1). Their answer is a goodbye:
+                           when it's said, the DLL starts the OStim scene once the dialogue has closed.
+
+The words of the line and the answer are PROMPT and RESPONSE below: translate the plugin with xTranslator.
+
 Form IDs are pinned: saves refer to them. Don't renumber.
 """
 import os
@@ -32,6 +40,12 @@ LINK_KW = 0x800
 FACTION = 0x801
 PACKAGE = 0x802
 QUEST = 0x803
+OVERDUE = 0x804
+BRANCH = 0x805
+TOPIC = 0x806
+INFO = 0x807
+PROMPT = "You can pay your taxes in other ways."
+RESPONSE = "If it settles what we owe... all right."
 SLOTS = 64
 RADIUS = 1200
 PRIORITY = 40
@@ -107,14 +121,38 @@ def build():
                   ("VTCK", struct.pack("<I", 0)), ("ALED", b"")]
     quest = record("QUST", OWN | QUEST, qsubs)
 
-    groups = [("KYWD", [kw]), ("FACT", [fac]), ("PACK", [pack]), ("QUST", [quest])]
-    nrec = sum(len(r) for _, r in groups) + len(groups)
+    overdue = record("FACT", OWN | OVERDUE, [
+        ("EDID", zstr("TLOverdueFaction")),
+        ("DATA", struct.pack("<I", 0x1)),  # (hidden from the player)
+        ("CRVA", bytes(20))])
+    branch = record("DLBR", OWN | BRANCH, [
+        ("EDID", zstr("TLPayInKindBranch")), ("QNAM", struct.pack("<I", OWN | QUEST)),
+        ("TNAM", struct.pack("<I", 0)),   # (the player's)
+        ("DNAM", struct.pack("<I", 0x1)), # (top-level)
+        ("SNAM", struct.pack("<I", OWN | TOPIC))])
+    dial = record("DIAL", OWN | TOPIC, [
+        ("EDID", zstr("TLPayInKindTopic")), ("FULL", zstr(PROMPT)),
+        ("PNAM", struct.pack("<f", 50.0)), ("BNAM", struct.pack("<I", OWN | BRANCH)), ("QNAM", struct.pack("<I", OWN | QUEST)),
+        ("DATA", struct.pack("<BBH", 0, 0, 0)),  # (a topic; custom)
+        ("SNAM", b"CUST"), ("TIFC", struct.pack("<I", 1))])
+    # GetInFaction (71) TLOverdueFaction == 1, on the one spoken to
+    info = record("INFO", OWN | INFO, [
+        ("ENAM", struct.pack("<HH", 0x0001, 0)),  # (goodbye)
+        ("PNAM", struct.pack("<I", 0)), ("CNAM", struct.pack("<B", 0)),
+        ("TRDT", struct.pack("<II4sB3sIB3s", 0, 50, b"\0" * 4, 1, b"\0" * 3, 0, 0, b"\0" * 3)),
+        ("NAM1", zstr(RESPONSE)), ("NAM2", zstr("")), ("NAM3", zstr("")),
+        ("CTDA", struct.pack("<B3sfHHIIIIi", 0x00, b"\0\0\0", 1.0, 71, 0, OWN | OVERDUE, 0, 0, 0, -1))])
+
+    groups = [("KYWD", [kw]), ("FACT", [fac, overdue]), ("PACK", [pack]), ("QUST", [quest]), ("DLBR", [branch])]
+    nrec = sum(len(r) for _, r in groups) + len(groups) + 2 + 1  # (and the topic, its info, their two groups)
     tes4 = record("TES4", 0, [
-        ("HEDR", struct.pack("<fII", 1.70, nrec, QUEST + 1)),
+        ("HEDR", struct.pack("<fII", 1.70, nrec, INFO + 1)),
         ("CNAM", zstr("evodube")),
-        ("SNAM", zstr("Thane Lord: the homeless quest, its sandbox and faction (the rest is ThaneLord.dll).")),
+        ("SNAM", zstr("Thane Lord: the homeless quest, its sandbox and factions, the pay-in-kind line (the rest is ThaneLord.dll).")),
         ("MAST", zstr("Skyrim.esm")), ("DATA", struct.pack("<Q", 0))], flags=0x200)  # (light: ESL-flagged)
-    data = tes4 + b"".join(group(tag, b"".join(recs)) for tag, recs in groups)
+    # the topic, then its info in a group of its own (type 7, labelled with the topic)
+    dials = group("DIAL", dial + b"GRUP" + struct.pack("<IIiHHI", 24 + len(info), OWN | TOPIC, 7, 0, 0, 0) + info)
+    data = tes4 + b"".join(group(tag, b"".join(recs)) for tag, recs in groups) + dials
     with open(ESP, "wb") as f:
         f.write(data)
 
@@ -131,6 +169,8 @@ namespace EspIds
 	inline constexpr RE::FormID    kHomelessPackage = 0x{PACKAGE:03X}; // PACK TLHomelessSandbox: round the linked street
 	inline constexpr RE::FormID    kHomelessQuest = 0x{QUEST:03X};     // QUST TLHomelessQuest: its aliases carry the sandbox
 	inline constexpr std::uint32_t kHomelessSlots = {SLOTS};             // (its aliases: 0 .. {SLOTS - 1})
+	inline constexpr RE::FormID    kOverdueFaction = 0x{OVERDUE:03X};  // FACT TLOverdueFaction: the line below is offered to them
+	inline constexpr RE::FormID    kPayInKindInfo = 0x{INFO:03X};      // INFO: "If it settles what we owe... all right." (goodbye)
 }}
 """
     with open(HEADER, "w", newline="\n") as f:

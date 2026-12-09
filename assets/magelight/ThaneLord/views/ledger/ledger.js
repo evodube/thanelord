@@ -30,7 +30,7 @@
 		"ui.every": "Tax every house", "ui.every.s": "The same weekly tax on every house in {hold}. You can still change each one after.",
 		"ui.every.go": "Set every house",
 		"ui.kind.0": "House", "ui.kind.1": "Shop", "ui.kind.2": "Farm",
-		"ui.chip.untaxed": "Untaxed", "ui.chip.paying": "Paying", "ui.chip.cantPay": "Can't pay it all", "ui.chip.behind": "Owes {gold}",
+		"ui.chip.untaxed": "Untaxed", "ui.chip.paying": "Paying", "ui.chip.cantPay": "Can't pay it all",
 		"ui.chip.empty": "No one at home", "ui.chip.out": "{count} kicked out", "ui.chip.default": "Default tax",
 		"ui.lives": "{count} living there", "ui.livesOne": "1 living there",
 		"ui.back": "Back to {hold}",
@@ -65,9 +65,10 @@
 		"ui.test.thane": "Make me Thane of every hold", "ui.test.untake": "Take back the test titles", "ui.test.collect": "Tax day now",
 		"ui.loading": "The rolls are being read...", "ui.noThane": "You aren't Thane of any hold yet. Once a Jarl names you Thane, the houses of that hold are yours to tax.",
 		"ui.keyBound": "Key: {key}",
-		"ui.inKind": "Pay in kind", "ui.inKind.s": "Settle the household's taxes with an OStim scene: what they owe is forgiven and the next tax day is paid.",
+		"ui.overdue": "Overdue", "ui.overdue.s": "Talk to them in person: \"You can pay your taxes in other ways.\"",
 		"ui.chip.inKind": "Paid in kind", "ui.prepaid": "The next tax day is already paid in kind.", "ui.acct.inKind": "in kind",
-		"ui.set.inKind": "Payment in kind", "ui.set.inKind.s": "Grown-up tenants who are with you can settle their household's taxes with an OStim scene.",
+		"ui.set.inKind": "Payment in kind", "ui.set.inKind.s": "Overdue tenants can be told in person \"You can pay your taxes in other ways.\": an OStim scene settles what they owe.",
+		"ui.set.manual": "Pick the scenes yourself", "ui.set.manual.s": "OStim's auto mode off for these scenes: you choose each one.",
 	};
 	let LANG = {};
 	const t = (k) => LANG[k] || EN[k] || k;
@@ -186,7 +187,7 @@
 		else if (h.tax <= 0) c.push(["dim", t("ui.chip.untaxed")]);
 		else if (h.tax > h.means) c.push(["warn", t("ui.chip.cantPay")]);
 		else c.push(["good", t("ui.chip.paying")]);
-		if (h.arrears > 0) c.push(["bad", tf("ui.chip.behind", { gold: num(h.arrears) })]);
+		if (h.arrears > 0) c.push(["bad", t("ui.overdue")]);
 		if (out) c.push(["warn", tf("ui.chip.out", { count: out })]);
 		if (!h.set && h.tax > 0) c.push(["dim", t("ui.chip.default")]);
 		if (h.prepaid > 0) c.push(["good", t("ui.chip.inKind")]);
@@ -243,8 +244,7 @@
 			if (r.ev) btn = '<button class="btn sm" data-act="letBack" data-v="' + r.id + '" data-ml-sound="itmkeyupsd">' + ico("door") + esc(t("ui.letBack")) + "</button>";
 			else if (r.can) btn = '<button class="btn sm danger hold" data-hold="evict" data-v="' + r.id + '" title="' + esc(t("ui.evict.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.evict")) + "</span></button>";
 			else btn = '<div class="why">' + esc(r.why.charAt(0).toUpperCase() + r.why.slice(1)) + "</div>";
-			if (r.kind) btn += '<button class="btn sm gold kindbtn" data-act="inKind" data-v="' + r.id + '" title="' + esc(t("ui.inKind.s")) + '">' + esc(t("ui.inKind")) + "</button>";
-			else if (r.kindWhy && S.cfg.ostim && S.cfg.inKind) btn += '<button class="btn sm kindbtn" disabled title="' + esc(r.kindWhy) + '">' + esc(t("ui.inKind")) + "</button>";
+			if (r.overdue) btn += '<div class="overdue" title="' + esc(S.cfg.ostim && S.cfg.inKind ? t("ui.overdue.s") : "") + '">' + esc(t("ui.overdue")) + "</div>";
 			return '<div class="person item' + (r.ev ? " out" : "") + '" style="--i:' + k + '"><span class="chip st ' + st[0] + '">' + esc(st[1]) + '</span><div class="ph">' + SIL[r.c ? "c" : r.f ? "f" : "m"] +
 				'</div><div class="bd"><div class="nm">' + esc(r.name) + '</div><div class="wg">' + esc(r.role) + (r.c || r.ev ? "" : " · " + esc(tf("ui.inc", { gold: num(r.inc) }))) + "</div>" + btn + "</div></div>";
 		}).join("");
@@ -279,6 +279,7 @@
 		x += row(t("ui.set.backPay"), t("ui.set.backPay.s"), step("backPay", c.backPay, tf("ui.set.weeks", { count: c.backPay })));
 		x += row(t("ui.set.msg"), t("ui.set.msg.s"), '<button class="switch' + (c.msg ? " on" : "") + '" data-act="msg"></button>');
 		if (c.ostim) x += row(t("ui.set.inKind"), t("ui.set.inKind.s"), '<button class="switch' + (c.inKind ? " on" : "") + '" data-act="inKindCfg"></button>');
+		if (c.ostim && c.inKind) x += row(t("ui.set.manual"), t("ui.set.manual.s"), '<button class="switch' + (c.manualScenes ? " on" : "") + '" data-act="manualCfg"></button>');
 		x += '</div><div class="sheet">';
 		x += row(t("ui.set.maxTax"), t("ui.set.maxTax.s"), step("maxTax", c.maxTax, tf("ui.set.gold", { gold: num(c.maxTax) })));
 		x += row(t("ui.set.defaultTax"), t("ui.set.defaultTax.s"), step("defaultTax", c.defaultTax, tf("ui.set.gold", { gold: num(c.defaultTax) })));
@@ -372,7 +373,7 @@
 		},
 		msg: () => { S.cfg.msg = !S.cfg.msg; cfg("msg", S.cfg.msg ? 1 : 0); render("keep"); },
 		inKindCfg: () => { S.cfg.inKind = !S.cfg.inKind; cfg("inKind", S.cfg.inKind ? 1 : 0); render("keep"); },
-		inKind: (el) => { act("inKind", { house: U.house, id: +el.dataset.v }); sound("itmgoldupsd"); },
+		manualCfg: () => { S.cfg.manualScenes = !S.cfg.manualScenes; cfg("manualScenes", S.cfg.manualScenes ? 1 : 0); render("keep"); },
 		testThane: (el) => { act("testThane", { v: +el.dataset.v }); },
 		testCollect: () => act("testCollect"),
 	};

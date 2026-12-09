@@ -281,10 +281,10 @@ namespace Houses
 			}
 		}
 
-		void CountResidents(bool a_force)
+		void CountResidents(bool a_force, std::chrono::seconds a_maxAge = 5s)
 		{
 			const auto now = std::chrono::steady_clock::now();
-			if (!a_force && !g_livesDirty && now - g_livesAt < 5s) {
+			if (!a_force && !g_livesDirty && now - g_livesAt < a_maxAge) {
 				return;
 			}
 			Catalogue();
@@ -723,6 +723,91 @@ namespace Houses
 			return true;
 		}
 
+		// ---------------------------------------------------------------- overdue: the pay-in-kind line
+		// The grown-ups of overdue households are kept in TLOverdueFaction (whose members are offered "You can pay your
+		// taxes in other ways."), while they're loaded: added when they owe, taken out when they don't (forgiven, paid,
+		// kicked out, the hold no longer yours, paying in kind switched off)
+		RE::TESFaction* g_overdueFaction = nullptr;
+		RE::FormID      g_payInKindInfo = 0;
+
+		void SyncOverdue()
+		{
+			if (!g_overdueFaction) {
+				return;
+			}
+			std::unordered_set<RE::FormID> owe;
+			if (Config::Get().inKind && InKind::Available()) {
+				CountResidents(false, 60s);  // (who lives where hardly changes: counted again a minute later at most)
+				for (auto& [cell, list] : g_lives) {
+					const auto it = g_state.find(cell);
+					const auto* i = InfoOf(cell);
+					if (it == g_state.end() || it->second.arrears <= 0 || !i || !g_now[i->hold].thane) {
+						continue;
+					}
+					for (const auto& w : list) {
+						if (!w.actor->IsChild() && !it->second.evicted.contains(w.actor->GetFormID())) {
+							owe.insert(w.actor->GetFormID());
+						}
+					}
+				}
+			}
+			auto* pl = RE::ProcessLists::GetSingleton();
+			if (!pl) {
+				return;
+			}
+			for (auto* list : { &pl->highActorHandles, &pl->middleHighActorHandles }) {
+				for (auto& h : *list) {
+					auto a = h.get();
+					if (!a) {
+						continue;
+					}
+					const bool want = owe.contains(a->GetFormID());
+					const bool in = a->IsInFaction(g_overdueFaction);
+					if (want && !in) {
+						a->AddToFaction(g_overdueFaction, 0);
+					} else if (!want && in) {
+						a->RemoveFromFaction(g_overdueFaction);
+					}
+				}
+			}
+		}
+
+		// the answer to the line said: the scene, once the dialogue's closed
+		class TopicSink final : public RE::BSTEventSink<RE::TESTopicInfoEvent>
+		{
+		public:
+			RE::BSEventNotifyControl ProcessEvent(const RE::TESTopicInfoEvent* a_e, RE::BSTEventSource<RE::TESTopicInfoEvent>*) override
+			{
+				if (!a_e || !g_payInKindInfo || a_e->topicInfoFormID != g_payInKindInfo ||
+					a_e->type.get() != RE::TESTopicInfoEvent::TopicInfoEventType::kTopicEnd) {
+					return RE::BSEventNotifyControl::kContinue;
+				}
+				auto* a = a_e->speakerRef ? a_e->speakerRef->As<RE::Actor>() : nullptr;
+				if (!a) {
+					return RE::BSEventNotifyControl::kContinue;
+				}
+				const RE::FormID id = a->GetFormID();
+				spdlog::info("In kind: {} agreed", a->GetDisplayFullName());
+				std::thread([id] {
+					for (int n = 0; n < 300; ++n) {
+						std::this_thread::sleep_for(100ms);
+						auto* ui = RE::UI::GetSingleton();
+						if (ui && !ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME) && !ui->GameIsPaused()) {
+							std::this_thread::sleep_for(400ms);
+							Queue([id] {
+								std::string why;
+								if (!PayInKind(id, why) && !why.empty()) {
+									Notify(why);
+								}
+							});
+							return;
+						}
+					}
+				}).detach();
+				return RE::BSEventNotifyControl::kContinue;
+			}
+		};
+
 		// ---------------------------------------------------------------- the co-save
 		void WriteStr(SKSE::SerializationInterface* a_intfc, const std::string& a_s)
 		{
@@ -917,6 +1002,14 @@ namespace Houses
 		g_link = link ? link->As<RE::BGSKeyword>() : nullptr;
 		g_evictedFaction = fac ? fac->As<RE::TESFaction>() : nullptr;
 		g_quest = quest ? quest->As<RE::TESQuest>() : nullptr;
+		auto* overdue = Local(EspIds::kOverdueFaction);
+		auto* info = Local(EspIds::kPayInKindInfo);
+		g_overdueFaction = overdue ? overdue->As<RE::TESFaction>() : nullptr;
+		g_payInKindInfo = info ? info->GetFormID() : 0;
+		if (auto* src = RE::ScriptEventSourceHolder::GetSingleton()) {
+			static TopicSink s_topics;
+			src->AddEventSink<RE::TESTopicInfoEvent>(&s_topics);
+		}
 		g_centre = RE::TESForm::LookupByEditorID<RE::BGSLocationRefType>("LocationCenterMarker");
 		if (!g_centre) {
 			spdlog::warn("LocationCenterMarker not found: those kicked out wait by their house's door");
@@ -929,7 +1022,7 @@ namespace Houses
 			"LocTypeGuild", "LocTypeDungeon", "LocTypeMine", "LocTypeShip", "LocTypeOrcStronghold", "LocTypeMilitaryFort",
 			"LocTypeMilitaryCamp", "LocTypeStewardsDwelling", "LocTypeJarlsDwelling" });
 		const bool holds = Holds::Init();
-		if (!g_link || !g_evictedFaction || !g_quest) {
+		if (!g_link || !g_evictedFaction || !g_quest || !g_overdueFaction || !g_payInKindInfo) {
 			spdlog::critical("{} is missing or out of date: Thane Lord does nothing (enable it in your load order)", EspIds::kPlugin);
 			return false;
 		}
@@ -980,6 +1073,7 @@ namespace Houses
 		}
 		g_now = Holds::Check();
 		PendingTick();
+		SyncOverdue();
 		const float now = GameDays();
 		const bool  otherDay = static_cast<std::int64_t>(std::floor(g_nextTax)) % 7 != Config::Get().taxDay;
 		if (g_nextTax < 0.0f || g_nextTax > now + 7.5f || otherDay) {
@@ -1070,14 +1164,7 @@ namespace Houses
 					r.why = Busy(a);
 				}
 				r.canEvict = !r.evicted && r.why.empty();
-				// paying in kind: offered to a grown-up still living there, while something's due and not already paid
-				if (Config::Get().inKind && InKind::Available() && !r.child && !r.evicted && h.prepaid == 0 && (h.tax > 0 || h.arrears > 0)) {
-					r.kindWhy = Busy(a);
-					if (r.kindWhy.empty()) {
-						r.kindWhy = InKind::Why(a);
-					}
-					r.canKind = r.kindWhy.empty();
-				}
+				r.overdue = !r.child && !r.evicted && h.arrears > 0;
 				h.residents.push_back(std::move(r));
 			}
 			v.houses.push_back(std::move(h));
@@ -1274,39 +1361,42 @@ namespace Houses
 		return n;
 	}
 
-	bool PayInKind(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg)
+	bool PayInKind(RE::FormID a_actor, std::string& a_msg)
 	{
-		const auto* i = InfoOf(a_cell);
-		auto*       a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
-		if (!i || !a || !Config::Get().inKind) {
+		auto* a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
+		if (!a || !Config::Get().inKind) {
 			return false;
 		}
-		CountResidents(false);
-		if (std::ranges::none_of(LivesIn(a_cell), [&](const Who& w) { return w.actor == a; }) || Evicted(a_cell, a_actor) || a->IsChild()) {
+		CountResidents(false, 60s);
+		RE::FormID cell = 0;
+		for (auto& [c, list] : g_lives) {
+			if (std::ranges::any_of(list, [&](const Who& w) { return w.actor == a; })) {
+				cell = c;
+				break;
+			}
+		}
+		const auto* i = cell ? InfoOf(cell) : nullptr;
+		if (!i || Evicted(cell, a_actor) || a->IsChild() || !g_now[i->hold].thane) {
 			return false;
 		}
-		auto& s = g_state[a_cell];
-		if (s.prepaid > 0 || (TaxOf(a_cell) <= 0 && s.arrears <= 0)) {
+		auto& s = g_state[cell];
+		if (s.arrears <= 0) {
 			a_msg = Lang::F("kind.nothingDue", HouseName(*i));
-			return false;
-		}
-		if (auto busy = Busy(a); !busy.empty()) {
-			a_msg = Lang::F("kind.cant", a->GetDisplayFullName(), busy);
 			return false;
 		}
 		const std::string name = a->GetDisplayFullName();
 		const std::string house = HouseName(*i);
-		return InKind::Start(a, [a_cell, name, house] {
-			auto*      info = InfoOf(a_cell);
-			auto&      st = g_state[a_cell];
-			const int  owed = st.arrears;
+		return InKind::Start(a, [cell, name, house] {
+			auto*     info = InfoOf(cell);
+			auto&     st = g_state[cell];
+			const int owed = st.arrears;
 			st.arrears = 0;
 			st.prepaid = 1;
 			if (info) {
 				AddLine(GameDays(), *info, 0, 0, true);
 			}
 			spdlog::info("In kind: {} settled {}'s taxes ({} gold owed forgiven, the next tax day paid)", name, house, owed);
-			Notify(owed > 0 ? Lang::F("msg.inKind.owed", name, house, owed) : Lang::F("msg.inKind", name, house));
+			Notify(Lang::F("msg.inKind.owed", name, house, owed));
 		}, a_msg);
 	}
 

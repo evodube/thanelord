@@ -36,8 +36,7 @@ namespace Houses
 		bool        canEvict = false;
 		std::string why;        // why they can't be kicked out ("Busy with <quest>", "A child", "Following you")
 		int         income = 0; // gold a week toward the household's taxes
-		bool        canKind = false;  // can pay the household's taxes in kind with you now (OStim)
-		std::string kindWhy;    // why not, when it would otherwise be offered ("Not here with you")
+		bool        overdue = false;  // a grown-up of a household that owes back taxes (offered the pay-in-kind line)
 	};
 
 	struct House
@@ -104,9 +103,10 @@ namespace Houses
 	bool Evict(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
 	bool LetBack(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
 	int  EvictAll(RE::FormID a_cell, std::string& a_msg);
-	// A tenant settles the household's taxes in kind: an OStim scene with you, and once it's over what they owe is
-	// forgiven and the next tax day is paid. false (a_msg why) if it can't start
-	bool PayInKind(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
+	// A tenant of an overdue household settles it in kind: an OStim scene with you, and once it's over what they owe
+	// is forgiven and the next tax day is paid. From the dialogue line (ThaneLord.esp's info, said): false (a_msg why)
+	// if it can't start
+	bool PayInKind(RE::FormID a_actor, std::string& a_msg);
 	void CollectNow();          // testing: tax day now (tax days unchanged)
 
 	// From any thread: done on the game's thread

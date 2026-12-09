@@ -1,10 +1,11 @@
 // Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 //
-// Paying in kind: a grown-up tenant who's with you can settle their household's taxes with an OStim scene instead of
-// gold (OStim Standalone, optional: without it the option isn't offered). The scene goes through OStim's own Papyrus
-// API, as Frustrated Wives' does (OActor.VerifyActors, OThreadBuilder.Create / NoPostDialogue / Start), and its end is
-// heard as OStim's ostim_thread_end mod event for the player's thread (always thread 0).
+// Paying in kind: a grown-up tenant whose household is overdue can settle it with an OStim scene instead of gold, from
+// the player's line "You can pay your taxes in other ways." in dialogue (OStim Standalone, optional: without it the line
+// never shows). The scene goes through OStim's own Papyrus API, as Frustrated Wives' does (OActor.VerifyActors,
+// OThreadBuilder.Create / NoPostDialogue / NoAutoMode / Start: with ManualScenes on, you pick the scenes yourself), and
+// its end is heard as OStim's ostim_thread_end mod event for the player's thread (always thread 0).
 #pragma once
 
 namespace InKind

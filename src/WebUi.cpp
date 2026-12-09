@@ -78,7 +78,7 @@ namespace WebUi
 			}
 			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
 				{ "backPay", c.backPayWeeks }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
-				{ "inKind", c.inKind }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding } };
+				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding } };
 			json holds = json::array();
 			for (const auto& h : v.holds) {
 				int n = 0, weekly = 0, behind = 0, out = 0;
@@ -101,8 +101,7 @@ namespace WebUi
 				json res = json::array();
 				for (const auto& r : h.residents) {
 					res.push_back({ { "id", r.id }, { "name", r.name }, { "role", r.role }, { "f", r.female }, { "c", r.child }, { "ev", r.evicted },
-						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income },
-						{ "kind", r.canKind }, { "kindWhy", r.kindWhy } });
+						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income }, { "overdue", r.overdue } });
 				}
 				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "tax", h.tax }, { "set", h.taxSet },
 					{ "means", h.means }, { "arrears", h.arrears }, { "paid", h.paid }, { "lastPaid", h.lastPaid }, { "lastDue", h.lastDue },
@@ -174,19 +173,6 @@ namespace WebUi
 			} else if (k == "evictAll") {
 				Houses::EvictAll(Id(m, "house"), msg);
 				Toast(msg);
-			} else if (k == "inKind") {
-				// the rolls close first (the game runs again), then the scene
-				const auto house = Id(m, "house"), id = Id(m, "id");
-				Close();
-				std::thread([house, id] {
-					std::this_thread::sleep_for(900ms);
-					Houses::Queue([house, id] {
-						std::string why;
-						if (!Houses::PayInKind(house, id, why) && !why.empty()) {
-							Notify(why);
-						}
-					});
-				}).detach();
 			} else if (k == "cfg") {
 				auto&             c = Config::Edit();
 				const std::string n = m.value("n", "");
@@ -202,6 +188,8 @@ namespace WebUi
 					c.defaultTax = std::clamp(v, 0, c.maxTax);
 				} else if (n == "inKind") {
 					c.inKind = v != 0;
+				} else if (n == "manualScenes") {
+					c.manualScenes = v != 0;
 				} else if (n == "msg") {
 					c.msgCollected = v != 0;
 				} else if (n == "unbind") {

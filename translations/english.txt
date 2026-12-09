@@ -175,10 +175,12 @@ set.language.game = The game's ({0})
 set.saved = Saved to ThaneLord.ini as you change it.
 
 # ---------------------------------------------------------------- paying in kind (OStim Standalone)
-set.inKind = Tenants can pay in kind
-set.inKind.hint = A grown-up tenant who's with you can settle their household's taxes with an OStim scene instead of gold: what they owe is forgiven and the next tax day is paid.
-menu.inKind = Pay in kind
-menu.inKind.later = The scene starts once you close this menu.
+# (the line itself, "You can pay your taxes in other ways.", and the answer are in ThaneLord.esp: xTranslator)
+set.inKind = Overdue tenants can pay in kind
+set.inKind.hint = Talk to a grown-up of a household that's overdue: "You can pay your taxes in other ways." starts an OStim scene, and once it's over what they owe is forgiven and the next tax day is paid.
+set.manualScenes = Pick the scenes yourself
+set.manualScenes.hint = The scene runs with OStim's auto mode off: you choose each scene with OStim's own navigation. Off: OStim's own settings decide.
+menu.overdue = Overdue
 menu.prepaid = The next tax day is paid in kind.
 kind.noOstim = OStim Standalone isn't installed
 kind.unwilling = not willing
@@ -188,7 +190,6 @@ kind.busy = another scene is under way
 # {0} someone, {1} why not
 kind.cant = {0} can't pay in kind now: {1}.
 # {0} the house
-kind.nothingDue = {0} owes nothing this week.
+kind.nothingDue = {0} isn't overdue.
 # {0} someone, {1} the house, {2} gold owed
-msg.inKind = {0} paid {1}'s taxes in kind: the next tax day is settled.
 msg.inKind.owed = {0} paid {1}'s taxes in kind: the {2} gold owed is forgiven and the next tax day is settled.

@@ -53,31 +53,6 @@ namespace Menu
 			});
 		}
 
-		// paying in kind starts once this menu's closed and the game runs again (a scene can't start under a menu)
-		void PayInKindLater(RE::FormID a_cell, RE::FormID a_actor)
-		{
-			{
-				std::lock_guard lk(g_noteMx);
-				g_note = Lang::T("menu.inKind.later");
-			}
-			std::thread([a_cell, a_actor] {
-				for (int i = 0; i < 600; ++i) {
-					std::this_thread::sleep_for(100ms);
-					auto* ui = RE::UI::GetSingleton();
-					if (ui && !ui->GameIsPaused()) {
-						std::this_thread::sleep_for(600ms);
-						Houses::Queue([a_cell, a_actor] {
-							std::string why;
-							if (!Houses::PayInKind(a_cell, a_actor, why) && !why.empty()) {
-								Houses::Say(why);
-							}
-						});
-						return;
-					}
-				}
-			}).detach();
-		}
-
 		std::string When(float a_days)
 		{
 			const int hours = static_cast<int>(std::ceil(a_days * 24.0f));
@@ -165,11 +140,9 @@ namespace Menu
 					} else {
 						UI::TextDisabled("%s", r.why.c_str());
 					}
-					if (r.canKind) {
+					if (r.overdue) {
 						UI::SameLine();
-						if (UI::SmallButton(L("menu.inKind"))) {
-							PayInKindLater(cell, id);
-						}
+						UI::TextColored(kBad, "%s", L("menu.overdue"));
 					}
 					UI::PopID();
 				}
@@ -313,6 +286,10 @@ namespace Menu
 			if (InKind::Available()) {
 				c |= UI::Checkbox(W("set.inKind").c_str(), &v.inKind);
 				Hint(Lang::T("set.inKind.hint"));
+				if (v.inKind) {
+					c |= UI::Checkbox(W("set.manualScenes").c_str(), &v.manualScenes);
+					Hint(Lang::T("set.manualScenes.hint"));
+				}
 			}
 
 			UI::SeparatorText(L("set.messages"));
