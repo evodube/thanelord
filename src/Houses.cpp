@@ -1159,7 +1159,7 @@ namespace Houses
 					if (!a) {
 						continue;
 					}
-					const bool want = owe.contains(a->GetFormID()) && !InKind::IsMinor(a);  // (never a child)
+					const bool want = owe.contains(a->GetFormID()) && !InKind::IsMinor(a.get());  // (never a child)
 					const bool in = a->IsInFaction(g_overdueFaction);
 					if (want && !in) {
 						a->AddToFaction(g_overdueFaction, 0);
