@@ -20,7 +20,7 @@ Works with SE 1.5.97, AE 1.6.x and 1.7.x (Steam and GOG) from one DLL. Changes n
 
 ## The rolls
 
-With **Magelight UI** installed, the rolls are a page in Hearthshop's ledger style: your holds down the spine, a hold's houses as cards (tax, what they can pay, who's behind, who's out), a house's page (tax slider, what's owed and Forgive, who lives there with Kick out / Let back in), the account of every tax day, and Settings.
+With **Magelight UI** installed, the rolls are a page in the Dear Diary style (as Hearthsworn's ledger wears it: near-black pages in a bronze frame, warm peach text in Barlow Condensed, capitals on labels, the chosen thing in dark red): your holds down the spine, a hold's houses as cards (tax, what they can pay, who's behind, who's out), a house's page (tax slider, what's owed and Forgive, who lives there with Kick out / Let back in), the account of every tax day, and Settings.
 
 Without Magelight UI, the key gives a word in the corner (who lives there, the tax, what they owe), and everything is in **SKSE Menu Framework > Thane Lord > Holdings** (and **Settings**).
 
@@ -41,4 +41,4 @@ Every word the DLL shows is in `translations/english.txt` (UTF-8, `key = value`;
 
 ## License
 
-GPL-3.0 (LICENSE.txt). Hearthshop's ledger style and fonts (Cormorant Garamond and Inter, SIL OFL, `assets/fonts`).
+GPL-3.0 (LICENSE.txt). Fonts: Barlow Condensed, Cormorant Garamond and Inter (SIL OFL, `assets/fonts`).
