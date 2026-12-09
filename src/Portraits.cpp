@@ -277,8 +277,6 @@ namespace Portraits
 		}
 	}
 
-	}
-
 	void Startup()
 	{
 		Scan(kPeople, g_portraits);
