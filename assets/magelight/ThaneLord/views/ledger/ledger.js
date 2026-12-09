@@ -51,7 +51,7 @@
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
 		"ui.today": "Today", "ui.yesterday": "Yesterday", "ui.daysAgo": "{days} days ago",
-		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.acct.col.day": "Day", "ui.acct.col.house": "House", "ui.acct.col.hold": "Hold", "ui.acct.col.paid": "Paid", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
+		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in your holds.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: these rolls.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open the rolls from Hearthhub (at a door, that house).",
 		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in the rolls is drawn (they still fill the screen).",
@@ -169,8 +169,11 @@
 		const h = U.house ? houseOf(U.house) : null;
 		if (h) {
 			const hl = hold(h.hold);
-			title = '<button class="crumb" data-act="back">' + ico("back") + esc(tf("ui.back", { hold: hl ? hl.title : "" })) + "</button><h1>" + esc(h.name) + "</h1>";
-			sub = [t("ui.kind." + h.kind), hl ? hl.title : "", h.athome === 1 ? t("ui.livesOne") : tf("ui.lives", { count: h.athome })].map(esc).join('<span class="dot"></span>');
+			title = '<button class="crumb" data-act="back">' + ico("back") + esc(tf("ui.back", { hold: hl ? hl.title : "" })) + "</button>" + (U.renaming
+				? '<div class="rename"><input id="renameIn" maxlength="60" value="' + esc(h.name) + '" spellcheck="false"><button class="btn sm gold" data-act="renameSave">' + esc(t("ui.rename.save")) + "</button>" +
+					(h.renamed ? '<button class="btn sm" data-act="renameReset">' + esc(t("ui.rename.reset")) + "</button>" : "") + '<button class="btn sm ghost" data-act="renameCancel">' + esc(t("ui.move.cancel")) + "</button></div>"
+				: '<div class="h1row"><h1>' + esc(h.name) + '</h1><button class="btn sm ghost pen" data-act="rename" title="' + esc(t("ui.rename")) + '">' + esc(t("ui.rename")) + "</button></div>");
+			sub = [t("ui.kind." + h.kind), hl ? hl.title : "", h.athome === 1 ? t("ui.livesOne") : tf("ui.lives", { count: h.athome })].concat(h.renamed && h.orig ? [tf("ui.rename.was", { name: h.orig })] : []).map(esc).join('<span class="dot"></span>');
 		} else if (typeof U.where === "number") {
 			const hl = hold(U.where);
 			title = "<h1>" + esc(hl ? hl.title : "") + "</h1>";
@@ -262,9 +265,12 @@
 				'<div class="why" style="min-height:0;margin-top:6px;justify-content:center;text-align:center">' + esc(homeText(r)) + "</div>");
 			else if (r.can) btn = '<button class="btn sm danger hold" data-hold="evict" data-v="' + r.id + '" title="' + esc(t("ui.evict.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.evict")) + "</span></button>";
 			else btn = '<div class="why">' + esc(r.why.charAt(0).toUpperCase() + r.why.slice(1)) + "</div>";
+			if (!r.ev) btn += '<div class="mvrow">' + (r.mv ? '<button class="btn sm" data-act="sendHome" data-v="' + r.id + '">' + esc(t("ui.sendHome")) + "</button>" : "") +
+				'<button class="btn sm ghost" data-act="move" data-v="' + r.id + '">' + esc(t("ui.move")) + "</button></div>";
+			else btn += '<div class="mvrow"><button class="btn sm ghost" data-act="move" data-v="' + r.id + '">' + esc(t("ui.move")) + "</button></div>";
 			if (r.overdue) btn += '<div class="overdue" title="' + esc(S.cfg.ostim && S.cfg.inKind ? t("ui.overdue.s") : "") + '">' + esc(t("ui.overdue")) + "</div>";
 			return '<div class="person item' + (r.ev ? " out" : "") + '" style="--i:' + k + '"><span class="chip st ' + st[0] + '">' + esc(st[1]) + '</span><div class="ph">' + (r.pic ? '<img src="' + esc(r.pic) + '" alt="">' : SIL[r.c ? "c" : r.f ? "f" : "m"]) +
-				'</div><div class="bd"><div class="nm">' + esc(r.name) + '</div><div class="wg">' + esc(r.role) + (r.c || r.ev ? "" : " · " + esc(tf("ui.inc", { gold: num(r.inc) }))) + "</div>" + btn + "</div></div>";
+				'</div><div class="bd"><div class="nm">' + esc(r.name) + '</div><div class="wg">' + esc(r.role) + (r.c || r.ev ? "" : " · " + esc(tf("ui.inc", { gold: num(r.inc) }))) + "</div>" + (r.mv && r.from ? '<div class="from">' + esc(tf("ui.from", { house: r.from })) + "</div>" : "") + btn + "</div></div>";
 		}).join("");
 		x += '</div><div class="note mt">' + esc(t("ui.evict.s")) + "</div>";
 		if (h.res.filter((r) => r.can).length > 1) {
@@ -274,61 +280,23 @@
 		return x;
 	}
 
-	// The account: every tax day's take. Three looks to choose from (preview: #account&acct=a|b|c); the parchment slip
-	// is the old one (acct=p)
-	const ACCT = (location.hash.match(/acct=(\w)/) || [])[1] || "a";
+	// The account: every tax day's take on the left; on the right, the total and each house's share
 	function payCell(l) {
 		if (l.kind) return '<span class="chip favors">' + esc(t("ui.acct.inKind")) + "</span>";
 		return '<b class="num">' + num(l.paid) + "</b>" + (l.short > 0 ? '<span class="chip bad">' + esc(tf("ui.short", { gold: num(l.short) })) + "</span>" : "");
 	}
 	function pageAccount(holdIx) {
 		const lines = S.account.filter((l) => holdIx == null || l.hold === holdIx);
-		const sum = lines.reduce((a, l) => a + l.paid, 0), total = holdIx == null ? S.collected : sum;
-		const head = '<h2>' + esc(t("ui.account.title")) + '<span class="aside">' + esc(t("ui.account.aside")) + "</span></h2>";
-		const empty = '<div class="empty-note">' + esc(t("ui.account.empty")) + "</div>";
-		const holdName = (i) => { const h = hold(i); return h ? h.title : ""; };
-		if (ACCT === "p") return pageAccountSlip(lines, holdIx);
-		if (ACCT === "b") {
-			// tax days: one card each, its houses inside with what they paid of what was due
-			const days = [];
-			lines.forEach((l) => { let d = days.find((x) => x.ago === l.ago); if (!d) days.push(d = { ago: l.ago, lines: [] }); d.lines.push(l); });
-			let x = '<div><div class="sheet acctb">' + head + (days.length ? "" : empty) + '<div class="days">';
-			x += days.map((d, k) => {
-				const got = d.lines.reduce((a, l) => a + l.paid, 0), fav = d.lines.filter((l) => l.kind).length;
-				return '<div class="day rowin" style="--i:' + k + '"><div class="dh"><span class="dw">' + esc(ago(d.ago)) + '</span><span class="dn">' + esc(d.lines.length === 1 ? t("ui.houses1") : tf("ui.houses", { count: d.lines.length })) +
-					(fav ? " · " + esc(t("ui.acct.inKind")) : "") + '</span><b class="num">' + num(got) + '</b></div>' +
-					d.lines.map((l) => { const due = l.paid + l.short, pct = l.kind ? 100 : due > 0 ? Math.round((100 * l.paid) / due) : 100;
-						return '<div class="dl"><span class="t">' + esc(l.house) + '</span><span class="bar"><i class="' + (l.kind ? "fav" : l.short > 0 ? "short" : "") + '" style="width:' + pct + '%"></i></span><span class="g">' + payCell(l) + "</span></div>"; }).join("") + "</div>";
-			}).join("");
-			return x + "</div>" + (lines.length ? '<div class="total"><span>' + esc(t("ui.collected")) + '</span><b class="num">' + num(total) + "</b></div>" : "") + "</div></div>";
-		}
-		if (ACCT === "c") {
-			// the tally: the entries on the left; on the right, the total and each house's share
-			const per = {};
-			lines.forEach((l) => { const p = per[l.house] || (per[l.house] = { house: l.house, paid: 0, fav: 0, n: 0 }); p.paid += l.paid; p.fav += l.kind ? 1 : 0; p.n++; });
-			const rank = Object.values(per).sort((a, b) => b.paid - a.paid), top = Math.max(1, ...rank.map((r) => r.paid));
-			let x = '<div><div class="acctc"><div class="sheet">' + head + (lines.length ? "" : empty) + '<div class="rows">';
-			x += lines.map((l, k) => '<div class="r rowin" style="--i:' + k + '"><span class="w">' + esc(ago(l.ago)) + '</span><span class="t">' + esc(l.house) + '</span><span class="g">' + payCell(l) + "</span></div>").join("");
-			x += '</div></div><div class="sheet side"><h2>' + esc(t("ui.collected")) + '</h2><div class="big num">' + num(total) + '</div><div class="note">' + esc(tf("ui.acct.days", { count: new Set(lines.map((l) => l.ago)).size })) + "</div>";
-			x += '<h2 class="mt">' + esc(t("ui.acct.byHouse")) + "</h2>" + rank.map((r, k) => '<div class="share rowin" style="--i:' + k + '"><div class="sh"><span class="t">' + esc(r.house) + '</span><b class="num">' + num(r.paid) + '</b></div><div class="load"><i style="width:' + Math.round((100 * r.paid) / top) + '%"></i></div>' +
-				(r.fav ? '<div class="note">' + esc(tf("ui.acct.favTimes", { count: r.fav })) + "</div>" : "") + "</div>").join("");
-			return x + "</div></div></div>";
-		}
-		// a: the ledger table: day, house, hold, paid
-		let x = '<div><div class="sheet accta">' + head;
-		if (!lines.length) return x + empty + "</div></div>";
-		x += '<div class="thead"><span>' + esc(t("ui.acct.col.day")) + "</span><span>" + esc(t("ui.acct.col.house")) + "</span><span>" + esc(t("ui.acct.col.hold")) + '</span><span class="g">' + esc(t("ui.acct.col.paid")) + "</span></div>";
-		x += lines.map((l, k) => '<div class="r rowin" style="--i:' + k + '"><span class="w">' + esc(ago(l.ago)) + '</span><span class="t">' + esc(l.house) + '</span><span class="h">' + esc(holdName(l.hold)) + '</span><span class="g">' + payCell(l) + "</span></div>").join("");
-		return x + '<div class="total"><span>' + esc(t("ui.collected")) + '</span><b class="num">' + num(total) + "</b></div></div></div>";
-	}
-	function pageAccountSlip(lines, holdIx) {
-		let x = '<div><div class="slipwrap"><div class="slip"><h2>' + esc(t("ui.account.title")) + '<span class="aside">' + esc(t("ui.account.aside")) + '</span></h2><ul class="acct">';
-		if (!lines.length) x += '<li class="empty">' + esc(t("ui.account.empty")) + "</li>";
-		x += lines.map((l, k) => '<li style="--i:' + k + '"><span class="w">' + esc(ago(l.ago)) + '</span><span class="t">' + esc(l.house) + (l.short > 0 ? ' <span style="color:#8e2a1a;font-size:16px">(' + esc(tf("ui.short", { gold: num(l.short) })) + ")</span>" : "") +
-			'</span><span class="g in">' + (l.kind ? '<i style="font-weight:500">' + esc(t("ui.acct.inKind")) + "</i>" : num(l.paid)) + "</span></li>").join("");
-		x += "</ul>";
-		const sum = lines.reduce((a, l) => a + l.paid, 0);
-		if (lines.length) x += '<div class="sum"><span></span><span>' + esc(t("ui.collected")) + '</span><span class="g">' + num(holdIx == null ? S.collected : sum) + "</span></div>";
+		const total = holdIx == null ? S.collected : lines.reduce((a, l) => a + l.paid, 0);
+		const per = {};
+		lines.forEach((l) => { const p = per[l.house] || (per[l.house] = { house: l.house, paid: 0, fav: 0 }); p.paid += l.paid; p.fav += l.kind ? 1 : 0; });
+		const rank = Object.values(per).sort((a, b) => b.paid - a.paid), top = Math.max(1, ...rank.map((r) => r.paid));
+		let x = '<div><div class="acctc"><div class="sheet"><h2>' + esc(t("ui.account.title")) + '<span class="aside">' + esc(t("ui.account.aside")) + "</span></h2>";
+		if (!lines.length) x += '<div class="empty-note">' + esc(t("ui.account.empty")) + "</div>";
+		x += '<div class="rows">' + lines.map((l, k) => '<div class="r rowin" style="--i:' + k + '"><span class="w">' + esc(ago(l.ago)) + '</span><span class="t">' + esc(l.house) + '</span><span class="g">' + payCell(l) + "</span></div>").join("");
+		x += '</div></div><div class="sheet side"><h2>' + esc(t("ui.collected")) + '</h2><div class="big num">' + num(total) + '</div><div class="note">' + esc(tf("ui.acct.days", { count: new Set(lines.map((l) => l.ago)).size })) + "</div>";
+		if (rank.length) x += '<h2 class="mt">' + esc(t("ui.acct.byHouse")) + "</h2>" + rank.map((r, k) => '<div class="share rowin" style="--i:' + k + '"><div class="sh"><span class="t">' + esc(r.house) + '</span><b class="num">' + num(r.paid) + '</b></div><div class="load"><i style="width:' + Math.round((100 * r.paid) / top) + '%"></i></div>' +
+			(r.fav ? '<div class="note">' + esc(tf("ui.acct.favTimes", { count: r.fav })) + "</div>" : "") + "</div>").join("");
 		return x + "</div></div></div>";
 	}
 
@@ -387,6 +355,7 @@
 			if (!REDUCED) countUp(pg);
 		}
 		glide();
+		renderModal();
 	}
 
 	// ------------------------------------------------------------ motion (after Hearthsworn's page turns)
@@ -456,6 +425,8 @@
 	}
 
 	function goTo(where, house) {
+		if (U.renaming) { U.renaming = false; escCapture(false); }
+		U.moving = null;
 		U.where = where;
 		U.house = house || null;
 		if (!house && typeof where === "number" && U.leaf !== "account") U.leaf = "houses";
@@ -517,6 +488,21 @@
 			housesIn(U.where).forEach((h) => { h.tax = v; h.set = true; });
 			toast(tf("ui.aWeek", { gold: num(v) }), "gold"); render("keep");
 		},
+		move: (el) => { U.moving = +el.dataset.v; sound("uimenuok"); renderModal(); },
+		moveTo: (el) => {
+			const h = houseOf(U.house), to = houseOf(+el.dataset.v), id = U.moving;
+			U.moving = null; renderModal();
+			if (!h || !to) return;
+			act("move", { house: h.id, id, to: to.id });
+			if (!IN_GAME) { const i = h.res.findIndex((x) => x.id === id); if (i >= 0) { const r = h.res.splice(i, 1)[0]; r.mv = true; r.ev = false; r.from = h.name; to.res.push(r); } }
+			sound("itmnoteclose"); render("keep");
+		},
+		moveCancel: () => { U.moving = null; renderModal(); },
+		sendHome: (el) => { act("home", { id: +el.dataset.v }); sound("itmnoteclose"); },
+		rename: () => { U.renaming = true; escCapture(true); render("keep"); const i = $("renameIn"); if (i) { i.focus(); i.select(); } },
+		renameSave: () => commitRename(),
+		renameReset: () => commitRename(""),
+		renameCancel: () => { U.renaming = false; escCapture(!!U.moving); render("keep"); },
 		letBack: (el) => { act("letBack", { house: U.house, id: +el.dataset.v }); const h = houseOf(U.house); const r = h && h.res.find((x) => x.id === +el.dataset.v); if (r) { r.ev = false; r.can = true; } render("keep"); },
 		bind: () => { act("bind"); S.cfg.binding = true; escCapture(true); render("keep"); },
 		unbind: () => { cfg("unbind", 1); S.cfg.key = 0; render("keep"); },
@@ -537,6 +523,36 @@
 		testThane: (el) => { act("testThane", { v: +el.dataset.v }); },
 		testCollect: () => act("testCollect"),
 	};
+	function commitRename(v) {
+		const h = houseOf(U.house), i = $("renameIn");
+		const name = v != null ? v : i ? i.value.trim() : "";
+		U.renaming = false; escCapture(!!U.moving);
+		if (h) {
+			act("rename", { house: h.id, name });
+			if (!IN_GAME) { if (!h.orig) h.orig = h.name; h.renamed = !!name && name !== h.orig; h.name = name || h.orig; }
+			sound("itmnotepageturn");
+		}
+		render("keep");
+	}
+	// Moving someone: the houses of your holds to pick from, the hold's own first
+	function renderModal() {
+		const m = $("modal");
+		if (!m) return;
+		const h = houseOf(U.house), r = h && U.moving ? h.res.find((x) => x.id === U.moving) : null;
+		if (!r) { m.className = ""; m.innerHTML = ""; escCapture(!!U.renaming); return; }
+		const others = S.houses.filter((x) => x.id !== h.id).sort((a, b) => (a.hold === h.hold ? -1 : 0) - (b.hold === h.hold ? -1 : 0) || a.hold - b.hold || a.name.localeCompare(b.name));
+		let x = '<div class="dlg move"><h3>' + esc(tf("ui.move.title", { name: r.name })) + "</h3><p>" + esc(t("ui.move.s")) + '</p><div class="mvlist">';
+		let last = null;
+		others.forEach((o) => {
+			if (o.hold !== last) { last = o.hold; const hl = hold(o.hold); x += '<div class="mvhold">' + esc(hl ? hl.title : "") + "</div>"; }
+			x += '<button class="mvopt" data-act="moveTo" data-v="' + o.id + '"><span class="hic">' + ico(KIND[o.kind] || "house") + '</span><span class="t">' + esc(o.name) + '</span><span class="k">' + esc(t("ui.kind." + o.kind) + " · " + (o.athome === 1 ? t("ui.livesOne") : tf("ui.lives", { count: o.athome }))) + "</span></button>";
+		});
+		if (!others.length) x += '<div class="note">' + esc(t("ui.move.none")) + "</div>";
+		x += '</div><div class="acts"><button class="btn" data-act="moveCancel">' + esc(t("ui.move.cancel")) + "</button></div></div>";
+		m.innerHTML = x;
+		m.className = "on";
+		escCapture(true);
+	}
 	const HOLD = {
 		forgive: () => { const h = houseOf(U.house); if (!h) return; act("forgive", { house: h.id }); h.arrears = 0; },
 		evict: (el) => { const h = houseOf(U.house); if (!h) return; act("evict", { house: h.id, id: +el.dataset.v }); },
@@ -583,6 +599,12 @@
 
 	document.addEventListener("keydown", (e) => {
 		if (S && S.cfg.binding) { e.preventDefault(); return; }  // (the game reads the key)
+		if (e.target && e.target.id === "renameIn") {
+			if (e.key === "Enter") { commitRename(); e.preventDefault(); }
+			else if (e.key === "Escape") { U.renaming = false; escCapture(!!U.moving); render("keep"); e.preventDefault(); }
+			return;  // (typing: no shortcuts)
+		}
+		if (e.key === "Escape" && U.moving) { U.moving = null; renderModal(); e.preventDefault(); return; }
 		if (e.target.type === "range" && /^Arrow/.test(e.key)) return;
 		if (e.key === "Backspace" && U.house) { goTo(U.where); e.preventDefault(); return; }
 		if (IN_GAME && !e.repeat && S && S.cfg.key && DIK[e.code] === S.cfg.key && (U.keyArmed || Date.now() - (U.openedAt || 0) > 600)) send("ui", { close: 1 });

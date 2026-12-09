@@ -18,6 +18,8 @@ namespace Houses
 		constexpr std::uint32_t kRecAccount = 'ACCT';
 		constexpr std::uint32_t kRecTest = 'TEST';
 		constexpr std::uint32_t kRecKind = 'KIND';  // tax days paid in kind ahead, by house
+		constexpr std::uint32_t kRecName = 'NAME';  // the names you gave houses
+		constexpr std::uint32_t kRecMove = 'MOVE';  // who you moved into another house
 		constexpr std::uint32_t kCosaveVersion = 1;
 		constexpr std::size_t   kAccountLines = 120;
 		constexpr int           kFactionHouseCap = 10;  // a faction owning a house with more members than this isn't a family
@@ -34,6 +36,16 @@ namespace Houses
 			int                  prepaid = 0;   // tax days paid in kind ahead (0 or 1)
 			std::set<RE::FormID> evicted;       // kicked out (and not let back in)
 		};
+
+		// moved into another house: where they lived (their own home) and where they live now. Kept apart from those
+		// kicked out; kicked out of the new house, they're homeless in its town (and let back in, back to the new one)
+		struct Move
+		{
+			RE::FormID from = 0;
+			RE::FormID to = 0;
+		};
+		std::map<RE::FormID, Move>        g_moves;  // by the actor
+		std::map<RE::FormID, std::string> g_names;  // the name you gave a house, by its cell
 
 		std::mutex                            g_mtx;     // g_cached (the menu reads it)
 		std::map<RE::FormID, State>           g_state;   // by the house's cell
@@ -233,8 +245,56 @@ namespace Houses
 			return it == g_byCell.end() ? nullptr : &g_catalog[it->second];
 		}
 
+		// a renamed house's own names, kept to put back (the cell's, and its location's when it's the house's own)
+		std::unordered_map<RE::FormID, std::pair<std::string, std::string>> g_orig;
+
+		std::string OriginalName(const Info& a_i)
+		{
+			if (const auto it = g_orig.find(a_i.cell->GetFormID()); it != g_orig.end()) {
+				return !it->second.first.empty() ? it->second.first : it->second.second;
+			}
+			const char* n = a_i.cell->GetFullName();
+			if (n && *n) {
+				return n;
+			}
+			if (a_i.ownLoc && a_i.loc && a_i.loc->GetFullName() && *a_i.loc->GetFullName()) {
+				return a_i.loc->GetFullName();
+			}
+			return fmt::format("{:08X}", a_i.cell->GetFormID());
+		}
+
+		// the name you gave it, in the game too: the cell's (doors, the map) and its own location's ("Entering ...")
+		void ApplyName(const Info& a_i)
+		{
+			const auto id = a_i.cell->GetFormID();
+			const auto it = g_names.find(id);
+			const auto o = g_orig.find(id);
+			if (it == g_names.end()) {
+				if (o != g_orig.end()) {
+					a_i.cell->fullName = o->second.first.c_str();
+					if (a_i.ownLoc && a_i.loc) {
+						a_i.loc->fullName = o->second.second.c_str();
+					}
+					g_orig.erase(o);
+				}
+				return;
+			}
+			if (o == g_orig.end()) {
+				const char* c = a_i.cell->GetFullName();
+				const char* l = a_i.ownLoc && a_i.loc ? a_i.loc->GetFullName() : nullptr;
+				g_orig[id] = { c ? c : "", l ? l : "" };
+			}
+			a_i.cell->fullName = it->second.c_str();
+			if (a_i.ownLoc && a_i.loc) {
+				a_i.loc->fullName = it->second.c_str();
+			}
+		}
+
 		std::string HouseName(const Info& a_i)
 		{
+			if (const auto it = g_names.find(a_i.cell->GetFormID()); it != g_names.end()) {
+				return it->second;
+			}
 			const char* n = a_i.cell->GetFullName();
 			if (n && *n) {
 				return n;
@@ -370,6 +430,8 @@ namespace Houses
 					RE::FormID home = 0;
 					if (auto it = evictedFrom.find(a->GetFormID()); it != evictedFrom.end()) {
 						home = it->second;
+					} else if (auto im = g_moves.find(a->GetFormID()); im != g_moves.end()) {
+						home = im->second.to;
 					} else if (auto in = byNpc.find(a->GetActorBase()->GetFormID()); in != byNpc.end()) {
 						home = in->second;
 					} else if (auto il = byLoc.find(a->GetEditorLocation()); il != byLoc.end()) {
@@ -617,6 +679,7 @@ namespace Houses
 			RE::FormID cell = 0;
 			RE::FormID actor = 0;
 			int        tries = 0;
+			bool       move = false;  // moving into cell (not kicked out of it)
 		};
 		std::vector<Pending> g_pending;
 
@@ -627,10 +690,14 @@ namespace Houses
 				spdlog::warn("Evict: no street found for {} ({})", a->GetDisplayFullName(), HouseName(a_i));
 				return false;
 			}
+			// rank 0 a grown-up, rank 1 a child: both live on the street (the sandbox runs from rank 0 up), but the lines to
+			// go home again (rank 0 only) are never offered to a child. (Ranks 2 / 3: moved into another house)
+			const int rank = InKind::IsMinor(a) ? 1 : 0;
+			if (a->IsInFaction(g_evictedFaction) && a->GetFactionRank(g_evictedFaction, false) != rank) {
+				a->RemoveFromFaction(g_evictedFaction);
+			}
 			if (!a->IsInFaction(g_evictedFaction)) {
-				// rank 0 a grown-up, rank 1 a child: both live on the street (the sandbox runs from rank 0 up), but the
-				// lines to go home again (rank 0 only) are never offered to a child
-				a->AddToFaction(g_evictedFaction, InKind::IsMinor(a) ? 1 : 0);
+				a->AddToFaction(g_evictedFaction, static_cast<std::int8_t>(rank));
 			}
 			if (!PutInAlias(a)) {
 				return false;  // (tried again in a moment)
@@ -641,6 +708,74 @@ namespace Houses
 			}
 			a->EvaluatePackage(true, false);
 			spdlog::info("Evict: {} ({:08X}) kicked out of {}: homeless round {:08X}", a->GetDisplayFullName(), a->GetFormID(), HouseName(a_i), spot->GetFormID());
+			return true;
+		}
+
+		// a spot inside a house: its door in (a load door: always in memory), else whatever else of the house is
+		std::unordered_map<RE::FormID, RE::FormID> g_inside;
+		RE::TESObjectREFR* InsideSpot(const Info& a_i)
+		{
+			const auto key = a_i.cell->GetFormID();
+			if (const auto it = g_inside.find(key); it != g_inside.end()) {
+				if (auto* r = RE::TESForm::LookupByID<RE::TESObjectREFR>(it->second)) {
+					return r;
+				}
+			}
+			RE::TESObjectREFR* door = nullptr;
+			RE::TESObjectREFR* any = nullptr;
+			{
+				const auto& [map, lock] = RE::TESForm::GetAllForms();
+				RE::BSReadLockGuard guard(lock);
+				if (map) for (auto& [id, form] : *map) {
+					if (!form || form->GetFormType() != RE::FormType::Reference) {
+						continue;
+					}
+					auto* r = form->As<RE::TESObjectREFR>();
+					if (!r || r->GetParentCell() != a_i.cell || r->IsDeleted() || r->IsDisabled()) {
+						continue;
+					}
+					auto* base = r->GetBaseObject();
+					if (base && base->Is(RE::FormType::Door) && r->extraList.HasType<RE::ExtraTeleport>()) {
+						door = r;
+						break;
+					}
+					if (!any && base && (base->Is(RE::FormType::Furniture) || base->Is(RE::FormType::Static) || base->Is(RE::FormType::Container))) {
+						any = r;
+					}
+				}
+			}
+			auto* spot = door ? door : any;
+			if (spot) {
+				g_inside[key] = spot->GetFormID();
+			}
+			return spot;
+		}
+
+		// moved, as far as the game goes: the same sandbox as the homeless (the homeless quest's alias, the faction at
+		// rank 2 a grown-up / 3 a child: no lines), round a spot inside their new house
+		bool ApplyMove(RE::Actor* a, const Info& a_to)
+		{
+			auto* spot = InsideSpot(a_to);
+			if (!spot) {
+				spdlog::warn("Move: no spot found inside {}", HouseName(a_to));
+				return false;
+			}
+			const int rank = InKind::IsMinor(a) ? 3 : 2;
+			if (a->IsInFaction(g_evictedFaction) && a->GetFactionRank(g_evictedFaction, false) != rank) {
+				a->RemoveFromFaction(g_evictedFaction);
+			}
+			if (!a->IsInFaction(g_evictedFaction)) {
+				a->AddToFaction(g_evictedFaction, static_cast<std::int8_t>(rank));
+			}
+			if (!PutInAlias(a)) {
+				return false;
+			}
+			a->extraList.SetLinkedRef(spot, g_link);
+			if (!a->Is3DLoaded()) {
+				a->MoveTo(spot);
+			}
+			a->EvaluatePackage(true, false);
+			spdlog::info("Move: {} ({:08X}) lives in {} now (round {:08X})", a->GetDisplayFullName(), a->GetFormID(), HouseName(a_to), spot->GetFormID());
 			return true;
 		}
 
@@ -660,11 +795,13 @@ namespace Houses
 			for (auto it = g_pending.begin(); it != g_pending.end();) {
 				auto*       a = RE::TESForm::LookupByID<RE::Actor>(it->actor);
 				const auto* i = InfoOf(it->cell);
-				if (!a || !i || !Evicted(it->cell, it->actor)) {
+				const auto mv = g_moves.find(it->actor);
+				const bool still = it->move ? (mv != g_moves.end() && mv->second.to == it->cell && !Evicted(it->cell, it->actor)) : Evicted(it->cell, it->actor);
+				if (!a || !i || !still) {
 					it = g_pending.erase(it);
 					continue;
 				}
-				if (Apply(*i, a) || ++it->tries > 30) {
+				if ((it->move ? ApplyMove(a, *i) : Apply(*i, a)) || ++it->tries > 30) {
 					if (it->tries > 30) {
 						spdlog::warn("Evict: {} couldn't be put in the homeless quest's alias (none free, or the quest didn't start)", a->GetDisplayFullName());
 					}
@@ -689,6 +826,17 @@ namespace Houses
 					if (a && !a->IsDead(false) && (!a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
 						g_pending.push_back({ cell, id, 0 });
 					}
+				}
+			}
+			for (auto& [id, m] : g_moves) {
+				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+				if (a && !a->IsDead(false) && !Evicted(m.to, id) && (!a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
+					g_pending.push_back({ m.to, id, 0, true });
+				}
+			}
+			for (auto& [cell, name] : g_names) {
+				if (const auto* i = InfoOf(cell)) {
+					ApplyName(*i);
 				}
 			}
 		}
@@ -1168,6 +1316,21 @@ namespace Houses
 					a_intfc->WriteRecordData(static_cast<std::uint8_t>(l.kind ? 1 : 0));
 				}
 			}
+			if (a_intfc->OpenRecord(kRecName, kCosaveVersion)) {
+				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_names.size()));
+				for (auto& [cell, name] : g_names) {
+					a_intfc->WriteRecordData(cell);
+					WriteStr(a_intfc, name);
+				}
+			}
+			if (a_intfc->OpenRecord(kRecMove, kCosaveVersion)) {
+				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_moves.size()));
+				for (auto& [id, m] : g_moves) {
+					a_intfc->WriteRecordData(id);
+					a_intfc->WriteRecordData(m.from);
+					a_intfc->WriteRecordData(m.to);
+				}
+			}
 			if (a_intfc->OpenRecord(kRecKind, kCosaveVersion)) {
 				std::uint32_t n = 0;
 				for (auto& [cell, st] : g_state) {
@@ -1186,6 +1349,18 @@ namespace Houses
 		void OnRevert(SKSE::SerializationInterface*)
 		{
 			std::lock_guard lk(g_mtx);
+			// (the houses you renamed get their own names back: the next save may not have them renamed)
+			for (auto& [cell, o] : g_orig) {
+				if (const auto* i = InfoOf(cell)) {
+					i->cell->fullName = o.first.c_str();
+					if (i->ownLoc && i->loc) {
+						i->loc->fullName = o.second.c_str();
+					}
+				}
+			}
+			g_orig.clear();
+			g_names.clear();
+			g_moves.clear();
 			g_state.clear();
 			g_account.clear();
 			g_pending.clear();
@@ -1262,6 +1437,31 @@ namespace Houses
 							l.kind = k != 0;
 						}
 						g_account.push_back(std::move(l));
+					}
+				} else if (type == kRecName) {
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID cell = 0;
+						a_intfc->ReadRecordData(cell);
+						std::string name = ReadStr(a_intfc);
+						if (resolve(cell) && !name.empty()) {
+							g_names[cell] = std::move(name);
+						}
+					}
+				} else if (type == kRecMove) {
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID id = 0;
+						Move       m;
+						a_intfc->ReadRecordData(id);
+						a_intfc->ReadRecordData(m.from);
+						a_intfc->ReadRecordData(m.to);
+						if (resolve(id) && resolve(m.to)) {
+							resolve(m.from);
+							g_moves[id] = m;
+						}
 					}
 				} else if (type == kRecKind) {
 					std::uint32_t n = 0;
@@ -1475,6 +1675,8 @@ namespace Houses
 			h.hold = i.hold;
 			h.kind = i.kind;
 			h.name = HouseName(i);
+			h.orig = OriginalName(i);
+			h.renamed = g_names.contains(i.cell->GetFormID());
 			h.tax = TaxOf(cell);
 			if (const auto it = g_state.find(cell); it != g_state.end()) {
 				h.taxSet = it->second.tax >= 0;
@@ -1514,6 +1716,11 @@ namespace Houses
 				}
 				r.canEvict = !r.evicted && r.why.empty();
 				r.overdue = !r.child && !r.evicted && h.arrears > 0;
+				if (const auto mv = g_moves.find(r.id); mv != g_moves.end() && mv->second.to == cell) {
+					const auto* from = InfoOf(mv->second.from);
+					r.moved = true;
+					r.from = from ? HouseName(*from) : std::string{};
+				}
 				r.back = r.evicted && !r.child ? BackPrice(cell) : 0;  // (a child has no lines: let back in from the rolls; owing nothing, no price)
 				h.residents.push_back(std::move(r));
 			}
@@ -1677,6 +1884,17 @@ namespace Houses
 			return false;
 		}
 		std::erase_if(g_pending, [&](const Pending& p) { return p.actor == a_actor; });
+		if (const auto mv = g_moves.find(a_actor); mv != g_moves.end() && mv->second.to == a_cell) {
+			// (moved here: back in this house, not their old one)
+			if (auto* a = RE::TESForm::LookupByID<RE::Actor>(a_actor); a && !ApplyMove(a, *i)) {
+				g_pending.push_back({ a_cell, a_actor, 0, true });
+			}
+			g_livesDirty = true;
+			if (auto* a = RE::TESForm::LookupByID<RE::Actor>(a_actor)) {
+				a_msg = Lang::F("msg.letBack", a->GetDisplayFullName(), HouseName(*i));
+			}
+			return true;
+		}
 		if (auto* a = RE::TESForm::LookupByID<RE::Actor>(a_actor)) {
 			Unapply(a);
 			a_msg = Lang::F("msg.letBack", a->GetDisplayFullName(), HouseName(*i));
@@ -1863,6 +2081,100 @@ namespace Houses
 				Notify(msg);
 			}
 		}
+	}
+
+	bool MoveTo(RE::FormID a_from, RE::FormID a_actor, RE::FormID a_to, std::string& a_msg)
+	{
+		const auto* to = InfoOf(a_to);
+		auto*       a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
+		if (!to || !a || a_from == a_to) {
+			return false;
+		}
+		const std::string name = a->GetDisplayFullName();
+		if (!g_espOk) {
+			a_msg = Lang::T("msg.noEsp");
+			return false;
+		}
+		if (!g_now[to->hold].thane) {
+			a_msg = Lang::F("why.notThane", Holds::Title(static_cast<std::size_t>(to->hold)));
+			return false;
+		}
+		if (auto busy = Busy(a); !busy.empty()) {
+			a_msg = Lang::F("msg.cantMove", name, busy);
+			return false;
+		}
+		const auto mv = g_moves.find(a_actor);
+		const RE::FormID home = mv != g_moves.end() ? mv->second.from : a_from;
+		if (a_to == home) {
+			return SendHome(a_actor, a_msg);  // (into their own house: home)
+		}
+		const bool inAlias = a->IsInFaction(g_evictedFaction);
+		if (!inAlias && SlotsFree() <= 0) {
+			a_msg = Lang::T("msg.full");
+			return false;
+		}
+		// no longer kicked out of where they were, nor moved anywhere else
+		for (auto& [cell, st] : g_state) {
+			st.evicted.erase(a_actor);
+		}
+		std::erase_if(g_pending, [&](const Pending& p) { return p.actor == a_actor; });
+		g_moves[a_actor] = { home, a_to };
+		if (!ApplyMove(a, *to)) {
+			g_pending.push_back({ a_to, a_actor, 0, true });
+		}
+		g_livesDirty = true;
+		a_msg = Lang::F("msg.moved", name, HouseName(*to));
+		return true;
+	}
+
+	bool SendHome(RE::FormID a_actor, std::string& a_msg)
+	{
+		const auto mv = g_moves.find(a_actor);
+		if (mv == g_moves.end()) {
+			return false;
+		}
+		const auto from = mv->second.from, to = mv->second.to;
+		g_moves.erase(mv);
+		if (auto it = g_state.find(to); it != g_state.end()) {
+			it->second.evicted.erase(a_actor);
+		}
+		std::erase_if(g_pending, [&](const Pending& p) { return p.actor == a_actor; });
+		g_livesDirty = true;
+		if (auto* a = RE::TESForm::LookupByID<RE::Actor>(a_actor)) {
+			Unapply(a);
+			const auto* i = InfoOf(from);
+			a_msg = Lang::F("msg.sentHome", a->GetDisplayFullName(), i ? HouseName(*i) : std::string{});
+			spdlog::info("Move: {} ({:08X}) goes home", a->GetDisplayFullName(), a_actor);
+		}
+		return true;
+	}
+
+	void Rename(RE::FormID a_cell, std::string a_name, std::string& a_msg)
+	{
+		const auto* i = InfoOf(a_cell);
+		if (!i) {
+			return;
+		}
+		while (!a_name.empty() && std::isspace(static_cast<unsigned char>(a_name.back()))) {
+			a_name.pop_back();
+		}
+		while (!a_name.empty() && std::isspace(static_cast<unsigned char>(a_name.front()))) {
+			a_name.erase(a_name.begin());
+		}
+		if (a_name.size() > 60) {
+			a_name.resize(60);
+		}
+		const std::string was = HouseName(*i);
+		if (a_name.empty() || a_name == OriginalName(*i)) {
+			g_names.erase(a_cell);
+			ApplyName(*i);
+			a_msg = Lang::F("msg.renamed", was, HouseName(*i));
+		} else {
+			g_names[a_cell] = a_name;
+			ApplyName(*i);
+			a_msg = Lang::F("msg.renamed", was, a_name);
+		}
+		spdlog::info("Rename: {:08X} is called {} now", a_cell, HouseName(*i));
 	}
 
 	void CollectNow()

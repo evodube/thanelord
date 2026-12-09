@@ -846,34 +846,12 @@ body.dd.open .head .tt h1 { animation: track 0.7s cubic-bezier(0.16, 1, 0.3, 1) 
 }
 
 
-/* ---------------- the account, three looks (ledger.js pageAccount: a the ledger table, b tax days, c the tally) */
+/* ---------------- the account (ledger.js pageAccount): the entries, and the tally with each house's share */
 body.dd .chip.favors { color: var(--dd-text-hi); border-color: var(--dd-red-edge); background: linear-gradient(180deg, rgba(122, 24, 16, 0.55), rgba(78, 14, 9, 0.55)); }
 body.dd .chip { white-space: nowrap; }
-.accta .thead, .accta .r { display: grid; grid-template-columns: 130px minmax(0, 1fr) 200px 230px; gap: 18px; align-items: center; padding: 0 14px; }
-.accta .thead { height: 34px; font: 400 calc(14px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dd-faint); border-bottom: 1px solid #3b2b1f; }
-.accta .r { min-height: 46px; border: 1px solid transparent; border-bottom-color: rgba(160, 118, 84, 0.14); }
-.accta .r:hover { background: rgba(255, 220, 180, 0.03); border-color: rgba(196, 148, 106, 0.7); }
-.accta .w, .accta .h { font: 300 calc(17px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.accta .t, .acctb .t, .acctc .t { font: 400 calc(19px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.05em; text-transform: uppercase; color: var(--dd-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.accta .g, .acctb .g, .acctc .g { display: flex; justify-content: flex-end; align-items: center; gap: 10px; text-align: right; }
-.accta .g b, .acctb .g b, .acctc .g b { font: 400 calc(22px * var(--fs, 1)) var(--dd-font); color: var(--dd-text-hi); }
-.accta .total, .acctb .total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding: 14px 14px 0; border-top: 3px double #8a6446;
-	font: 400 calc(17px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dd-muted); }
-.accta .total b, .acctb .total b { font: 400 calc(34px * var(--fs, 1))/1 var(--dd-font); letter-spacing: 0; color: var(--dd-bright); }
-/* b: tax days */
-.acctb .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); gap: 16px; }
-.acctb .day { border: 1px solid #3b2b1f; border-radius: 2px; background: #0a0909; padding: 14px 18px 10px; }
-.acctb .day:hover { border-color: #c4946a; }
-.acctb .dh { display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid rgba(160, 118, 84, 0.3); }
-.acctb .dw { font: 400 calc(20px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dd-text-hi); }
-.acctb .dn { flex: 1; font: 300 calc(16px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
-.acctb .dh b { font: 400 calc(28px * var(--fs, 1))/1 var(--dd-font); color: var(--dd-bright); }
-.acctb .dl { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: 14px; align-items: center; min-height: 40px; }
-.acctb .bar { height: 4px; background: rgba(160, 118, 84, 0.18); }
-.acctb .bar i { display: block; height: 100%; background: var(--good); opacity: 0.7; }
-.acctb .bar i.short { background: var(--dd-red-hi); opacity: 1; }
-.acctb .bar i.fav { background: repeating-linear-gradient(90deg, #b8281c 0 6px, #5e120c 6px 9px); opacity: 1; }
-.page.enter .acctb .bar i { animation: fill 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both; transform-origin: 0 50%; }
+.acctc .t { font: 400 calc(19px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.05em; text-transform: uppercase; color: var(--dd-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.acctc .g { display: flex; justify-content: flex-end; align-items: center; gap: 10px; text-align: right; }
+.acctc .g b { font: 400 calc(22px * var(--fs, 1)) var(--dd-font); color: var(--dd-text-hi); }
 /* c: the tally */
 .acctc { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px; align-items: start; }
 .acctc .r { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid transparent; border-bottom-color: rgba(160, 118, 84, 0.14); }
@@ -887,3 +865,31 @@ body.dd .chip { white-space: nowrap; }
 .acctc .mt { margin-top: 22px; }
 .page.enter .rowin { animation: rise 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(0.06s + var(--i, 0) * 22ms); }
 .acctc .share { border-left: 0; border-right: 0; }
+
+
+/* ---------------- moving house, renaming (Dear Diary) */
+.mvrow { display: flex; gap: 6px; justify-content: center; margin-top: 6px; }
+body.dd .person .from { margin-top: 2px; font: 300 calc(14px * var(--fs, 1)) var(--dd-font); color: var(--dd-faint); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h1row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.h1row h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h1row .pen { opacity: 0; transition: opacity 0.2s; }
+.head:hover .h1row .pen, .h1row .pen:focus-visible { opacity: 1; }
+.rename { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px; }
+body.dd .rename input { width: 640px; height: 48px; padding: 0 14px; background: #050505; border: 1px solid #c4946a; border-radius: 2px; outline: none;
+	font: 400 calc(34px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.04em; text-transform: uppercase; color: var(--dd-text-hi); }
+body.dd #modal { position: absolute; inset: 0; z-index: 45; display: none; place-items: center; background: rgba(0, 0, 0, 0.62); }
+body.dd #modal.on { display: grid; animation: turnIn 0.18s linear; }
+body.dd .dlg { width: 720px; max-height: 820px; display: flex; flex-direction: column; border-radius: 2px; padding: 26px 30px;
+	background: radial-gradient(ellipse at 50% 30%, #1a1817, #0b0a0a 85%); border: 1px solid var(--dd-bronze-lo);
+	box-shadow: inset 0 0 0 2px #000, inset 0 0 0 3px rgba(160, 118, 84, 0.25), 0 30px 80px rgba(0, 0, 0, 0.8); animation: rise 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+body.dd .dlg h3 { margin: 0 0 6px; text-align: center; font: 400 calc(26px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dd-text-hi); }
+body.dd .dlg p { margin: 0 0 16px; text-align: center; font: 300 calc(17px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
+body.dd .mvlist { flex: 1; overflow-y: auto; padding-right: 6px; }
+body.dd .mvhold { margin: 14px 0 6px; font: 400 calc(14px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dd-faint); }
+body.dd .mvopt { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 46px; padding: 4px 12px; text-align: left; background: none; border: 1px solid transparent; }
+body.dd .mvopt:hover { background: rgba(255, 220, 180, 0.03); border-color: rgba(196, 148, 106, 0.7); }
+body.dd .mvopt .hic svg { width: 22px; height: 22px; stroke: #c4946a; fill: none; }
+body.dd .mvopt .t { font: 400 calc(19px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.05em; text-transform: uppercase; color: var(--dd-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.dd .mvopt:hover .t { color: var(--dd-bright); }
+body.dd .mvopt .k { font: 300 calc(15px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
+body.dd .dlg .acts { display: flex; justify-content: center; margin-top: 18px; }

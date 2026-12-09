@@ -110,7 +110,7 @@ namespace WebUi
 						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income }, { "overdue", r.overdue }, { "back", r.back },
 						{ "pic", h.cell == g_shownHouse ? Portraits::Url(r.id) : std::string{} } });
 				}
-				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "tax", h.tax }, { "set", h.taxSet },
+				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "orig", h.orig }, { "renamed", h.renamed }, { "tax", h.tax }, { "set", h.taxSet },
 					{ "means", h.means }, { "arrears", h.arrears }, { "paid", h.paid }, { "lastPaid", h.lastPaid }, { "lastDue", h.lastDue },
 					{ "athome", h.athome }, { "prepaid", h.prepaid }, { "res", std::move(res) } });
 			}
@@ -176,6 +176,15 @@ namespace WebUi
 				Toast(msg, ok ? "" : "warn");
 			} else if (k == "letBack") {
 				Houses::LetBack(Id(m, "house"), Id(m, "id"), msg);
+				Toast(msg);
+			} else if (k == "move") {
+				const bool ok = Houses::MoveTo(Id(m, "house"), Id(m, "id"), Id(m, "to"), msg);
+				Toast(msg, ok ? "" : "warn");
+			} else if (k == "home") {
+				Houses::SendHome(Id(m, "id"), msg);
+				Toast(msg);
+			} else if (k == "rename") {
+				Houses::Rename(Id(m, "house"), m.value("name", ""), msg);
 				Toast(msg);
 			} else if (k == "evictAll") {
 				Houses::EvictAll(Id(m, "house"), msg);

@@ -38,6 +38,8 @@ namespace Houses
 		int         income = 0; // gold a week toward the household's taxes
 		bool        overdue = false;  // a grown-up of a household that owes back taxes (offered the pay-in-kind line)
 		int         back = 0;   // kicked out: the gold they'd pay you to go home (double what's owed, or the weekly tax)
+		bool        moved = false;  // moved in here by you
+		std::string from;           // moved: the house they came from (their own)
 	};
 
 	struct House
@@ -46,6 +48,8 @@ namespace Houses
 		int                   hold = -1;
 		int                   kind = 0;  // 0 a house, 1 a shop, 2 a farm
 		std::string           name;
+		std::string           orig;             // its own name (renamed: the one the game gave it)
+		bool                  renamed = false;
 		int                   tax = 0;          // gold a week
 		bool                  taxSet = false;   // set by you (false: the default tax)
 		int                   means = 0;        // gold a week they can pay
@@ -105,6 +109,12 @@ namespace Houses
 	bool Evict(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
 	bool LetBack(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
 	int  EvictAll(RE::FormID a_cell, std::string& a_msg);
+	// Someone living in a_from moves into a_to (a house in a hold where you're Thane): they live there from then on, and
+	// pay its taxes. Into their own house again: SendHome
+	bool MoveTo(RE::FormID a_from, RE::FormID a_actor, RE::FormID a_to, std::string& a_msg);
+	bool SendHome(RE::FormID a_actor, std::string& a_msg);  // someone moved goes back to their own house
+	// A house's name (in the rolls, and in the game: its doors, "Entering ..."); empty: its own name again
+	void Rename(RE::FormID a_cell, std::string a_name, std::string& a_msg);
 	// A tenant of an overdue household settles it in kind: an OStim scene with you, and once it's over what they owe
 	// is forgiven and the next tax day is paid. From the dialogue line (ThaneLord.esp's info, said): false (a_msg why)
 	// if it can't start

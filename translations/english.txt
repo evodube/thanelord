@@ -214,3 +214,13 @@ msg.boughtBack = {0} paid you {1} gold and goes home to {2}.
 msg.earnedBack = {0} earned their way back: they go home to {1}.
 menu.back = Home again for {0} gold (talk to them)
 menu.backFavors = Home again for sexual favors (talk to them)
+
+# ---------------------------------------------------------------- moving house, names
+# {0} someone, {1} the house
+msg.moved = {0} moves into {1}.
+# {0} someone, {1} their own house
+msg.sentHome = {0} goes home to {1}.
+# {0} someone, {1} why not
+msg.cantMove = {0} can't move now: {1}.
+# {0} the old name, {1} the new
+msg.renamed = {0} is called {1} now.
