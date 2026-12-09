@@ -1,0 +1,115 @@
+// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
+//
+// The houses of the holds where you're Thane: who lives in each, the weekly tax you set on it, what the household can
+// pay, and what it owes when it can't. On tax day (Loredas by default, from 8 in the morning) every taxed house in a
+// hold where you're Thane pays: as much as it can, the rest written down as arrears, paid off from what's left over in
+// later weeks (or forgiven). You can turn a resident out: they're homeless in their own town from then on (the
+// homeless quest's alias sandbox round the town's centre) until you let them back in.
+//
+//   - A house: an interior cell whose location is a dwelling, a shop or a farm (not an inn, a castle, a temple, a
+//     barracks, a jail, a guild hall, nor a player home), in one of the nine holds, with someone living there.
+//   - Who lives there: whoever owns the cell (an NPC, or a family faction's members), and whoever the game places there
+//     (their editor location is the house's own).
+//   - What a household can pay a week: each grown-up living there earns by what they wear (their outfit's worth) and
+//     more if they keep a shop; children and those turned out earn nothing for it.
+//
+// Everything here runs on the game's thread (an SKSE task), apart from Cached() and Queue().
+#pragma once
+
+namespace Houses
+{
+	void Install();       // at plugin load: the co-save
+	bool OnDataLoaded();  // the forms (ThaneLord.esp's and Skyrim.esm's); false: Thane Lord does nothing
+	void OnGameLoaded();  // a save loaded or a new game started
+	void Tick();          // every couple of seconds: where you're Thane, tax day, evictions waiting on the quest
+
+	struct Resident
+	{
+		RE::FormID  id = 0;
+		std::string name;
+		std::string role;       // "Merchant", "Child", their class ("Citizen")
+		bool        female = false;
+		bool        child = false;
+		bool        evicted = false;  // turned out: homeless in town
+		bool        home = false;     // in the house right now
+		bool        canEvict = false;
+		std::string why;        // why they can't be turned out ("Busy with <quest>", "A child", "Following you")
+		int         income = 0; // gold a week toward the household's taxes
+	};
+
+	struct House
+	{
+		RE::FormID            cell = 0;
+		int                   hold = -1;
+		int                   kind = 0;  // 0 a house, 1 a shop, 2 a farm
+		std::string           name;
+		int                   tax = 0;          // gold a week
+		bool                  taxSet = false;   // set by you (false: the default tax)
+		int                   means = 0;        // gold a week they can pay
+		int                   arrears = 0;      // owed from weeks they couldn't pay
+		int                   paid = 0;         // paid to you so far
+		int                   lastPaid = -1;    // last tax day: paid (-1: no tax day yet)
+		int                   lastDue = 0;      // last tax day: what was due
+		int                   athome = 0;       // grown-ups still living there
+		std::vector<Resident> residents;
+	};
+
+	struct HoldRow
+	{
+		int         i = 0;
+		bool        thane = false;
+		std::string title;
+		std::string jarl;
+	};
+
+	struct Line  // the account: a tax day's take from a house
+	{
+		float       day = 0.0f;  // game days
+		std::string house;
+		int         hold = -1;
+		int         paid = 0;
+		int         shortBy = 0;  // what they couldn't pay
+	};
+
+	struct View
+	{
+		bool                 ready = false;
+		std::vector<HoldRow> holds;
+		std::vector<House>   houses;  // in the holds where you're Thane
+		std::vector<Line>    account; // newest first
+		float                daysToTaxDay = 0.0f;
+		float                now = 0.0f;  // game days
+		int                  collected = 0;  // all the taxes paid you in this playthrough
+		int                  homeless = 0;   // turned out, all told
+		int                  slotsFree = 0;  // more that can be turned out (the homeless quest's aliases)
+	};
+
+	View Snapshot();            // game thread: everything the ledger shows (the residents counted afresh now and then)
+	View Cached();              // any thread: the last snapshot (for the SKSE Menu Framework page)
+	void Refresh();             // game thread: that snapshot made again now
+
+	// A door the player's looking at: the house behind it (or the one it's the way out of). 0, with why (translated), if
+	// it isn't a house Thane Lord keeps, or not in a hold where you're Thane
+	RE::FormID HouseAtDoor(RE::TESObjectREFR* a_door, std::string& a_why);
+
+	// From the ledger (game thread). a_msg: a word for the page or the corner of the screen
+	void SetTax(RE::FormID a_cell, int a_gold);
+	void SetTaxAll(int a_hold, int a_gold);  // every house in the hold
+	void Forgive(RE::FormID a_cell, std::string& a_msg);
+	bool Evict(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
+	bool LetBack(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg);
+	int  EvictAll(RE::FormID a_cell, std::string& a_msg);
+	void CollectNow();          // testing: tax day now (tax days unchanged)
+
+	// From any thread: done on the game's thread
+	void Queue(std::function<void()> a_fn);
+}
+
+// Testing (only in builds made for testing): Thane of every hold at once, by the game's own thane flag for each
+// hold's ruling Jarl (no housecarl, weapon or quest), or (a_on false) those titles taken back. Kept in the co-save.
+namespace Houses::Test
+{
+	void Thane(bool a_on);
+	bool Any();  // some titles are the test's
+}

@@ -1,0 +1,175 @@
+# Thane Lord - English (the source text every translation is made from)
+#
+# HOW TO TRANSLATE
+#   1. Copy this file and name it after your language, as the game names it (sLanguage in Skyrim.ini, lower case):
+#      german.txt, french.txt, spanish.txt, italian.txt, polish.txt, russian.txt, japanese.txt, chinese.txt ...
+#   2. Translate the text after each "=". Keep the keys (before "=") as they are.
+#   3. Save it as UTF-8 (no BOM).
+#
+#   {0} {1} {2} are filled in by the mod (a house, a number of gold...): keep them, in any order your language needs.
+#   %d (menu.taxFormat) is the number on a slider: keep it. \n is a new line. Lines starting with # are notes.
+#   A key left out falls back to the English text.
+#
+# WHERE IT GOES
+#   Data\SKSE\Plugins\ThaneLord\Translations\<language>.txt: the messages and the SKSE Menu Framework pages.
+#   The ledger page (Magelight UI) has its English in Data\Magelight\ThaneLord\views\ledger\ledger.js (the EN table at
+#   the top, keys ui.*): put ui.* lines in your file too, and the page uses them. Its {name} blanks are named, not
+#   numbered: keep them as they are.
+
+language.name = English
+
+# ---------------------------------------------------------------- the holds and their Jarls
+hold.Whiterun.name = Whiterun
+hold.Whiterun.title = Whiterun Hold
+hold.Haafingar.name = Haafingar
+hold.Haafingar.title = Haafingar
+hold.Eastmarch.name = Eastmarch
+hold.Eastmarch.title = Eastmarch
+hold.Rift.name = the Rift
+hold.Rift.title = The Rift
+hold.Reach.name = the Reach
+hold.Reach.title = The Reach
+hold.Falkreath.name = Falkreath
+hold.Falkreath.title = Falkreath Hold
+hold.Hjaalmarch.name = Hjaalmarch
+hold.Hjaalmarch.title = Hjaalmarch
+hold.Pale.name = the Pale
+hold.Pale.title = The Pale
+hold.Winterhold.name = Winterhold
+hold.Winterhold.title = Winterhold
+
+jarl.Balgruuf = Balgruuf the Greater
+jarl.Vignar = Vignar Gray-Mane
+jarl.Elisif = Elisif the Fair
+jarl.Brunwulf = Brunwulf Free-Winter
+jarl.Ulfric = Ulfric Stormcloak
+jarl.Maven = Maven Black-Briar
+jarl.Laila = Laila Law-Giver
+jarl.Igmund = Igmund
+jarl.Thongvor = Thongvor Silver-Blood
+jarl.Siddgeir = Siddgeir
+jarl.Dengeir = Dengeir of Stuhn
+jarl.Idgrod = Idgrod Ravencrone
+jarl.Sorli = Sorli the Builder
+jarl.Brina = Brina Merilis
+jarl.Skald = Skald the Elder
+jarl.Kraldar = Kraldar
+jarl.Korir = Korir
+
+# ---------------------------------------------------------------- messages (the corner of the screen)
+# {0} the hold (as in hold.*.name), {1} gold, {2} how many households couldn't pay it all
+msg.collected = Taxes from {0}: {1} gold.
+msg.collected.behind = Taxes from {0}: {1} gold ({2} households behind).
+msg.lookAtDoor = Look at the door of a house in a hold where you're Thane.
+# {0} the house, {1} who lives there
+msg.whoLives = {0}: {1}.
+# {0} the weekly tax, {1} what they can pay, {2} what they owe
+msg.taxLine = Taxed {0} gold a week; they can pay {1}; they owe {2}. (Magelight UI: the full rolls.)
+# {0} someone, {1} the house
+msg.evicted = {0} is turned out of {1}.
+msg.letBack = {0} is let back into {1}.
+# {0} how many, {1} the house, {2} how many couldn't be
+msg.evictedAll = {0} turned out of {1}.
+msg.evictedAll.some = {0} turned out of {1}; {2} couldn't be.
+# {0} someone, {1} why not (why.*)
+msg.cantEvict = {0} can't be turned out: {1}.
+msg.noStreet = There's nowhere in town to send {0}.
+msg.full = Too many are homeless already: let someone back in first.
+# {0} gold, {1} the house
+msg.forgiven = Forgave the {0} gold {1} owed.
+msg.keyBound = Key: {0}
+msg.testCollected = Tax day: collected.
+
+# ---------------------------------------------------------------- why not
+why.notDoor = That isn't a door to a house.
+why.notHouse = No one keeps house there.
+why.yours = That's your own house.
+why.noHold = That house isn't in any of the nine holds.
+# {0} the hold (hold.*.title)
+why.notThane = You aren't Thane of {0}.
+# {0} the house
+why.empty = No one lives in {0}.
+why.child = a child
+why.follower = following you
+# {0} the quest's name
+why.busy = busy with {0}
+why.aQuest = a quest
+
+# ---------------------------------------------------------------- who they are
+role.child = Child
+role.merchant = Merchant
+role.resident = Resident
+
+# ---------------------------------------------------------------- when
+when.hour = within the hour
+when.hours = in {0} hours
+when.tomorrow = tomorrow
+when.days = in {0} days
+
+# ---------------------------------------------------------------- what a household can pay
+means.poor = poor
+means.modest = modest
+means.comfortable = comfortable
+means.wealthy = wealthy
+
+# ---------------------------------------------------------------- SKSE Menu Framework > Thane Lord
+menu.section = Thane Lord
+menu.holdings = Holdings
+menu.settings = Settings
+menu.load = Load a game to see your holdings.
+menu.openLedger = Open the rolls
+# {0} the key
+menu.openLedger.hint = The rolls open when you close this menu (or press {0} in the game; at a house's door, at that house).
+# {0} the day, {1} when (when.*)
+menu.taxDay = Tax day: {0}, {1}.
+menu.collected = Collected in all: {0} gold.
+menu.noThane = You aren't Thane of any hold yet. Once a Jarl names you Thane, the houses of that hold are yours to tax.
+# {0} houses, {1} gold a week, {2} behind
+menu.holdLine = {0} houses, {1} gold a week, {2} behind
+menu.taxEvery = Every house
+menu.apply = Set every house
+# {0} the tax, {1} grown-ups living there
+menu.houseLine = {0} gold a week, {1} at home
+menu.houseOwes = , owes {0}
+menu.tax = Weekly tax
+menu.taxFormat = %d gold a week
+# {0} gold a week, {1} means.*
+menu.means = They can pay {0} gold a week ({1}).
+menu.tooHigh = More than they have.
+menu.owes = Owes {0} gold.
+menu.forgive = Forgive
+menu.paidSoFar = Paid you {0} gold so far.
+menu.onStreet = On the streets
+menu.evict = Turn out
+menu.letBack = Let back in
+menu.evictAll = Turn out the household
+menu.account = Last tax days
+# {0} the house, {1} gold
+menu.accountLine = {0}: {1} gold
+menu.short = (short {0})
+col.name = Name
+col.role = Who
+col.pays = Pays a week
+gold = {0} gold
+
+set.key = The key
+set.key.label = At a door: that house; anywhere else: the rolls
+set.key.press = Press a key... (Esc: never mind)
+set.key.hint = Look at the door of a house (in reach) and press it: who lives there and its taxes. Without Magelight UI, a word in the corner; the rest is on the Holdings page.
+set.bind = Bind
+set.unbind = Unbind
+key.unbound = Unbound
+set.taxes = Taxes
+set.taxDay = Tax day
+set.taxDay.hint = Taxes are collected from 8 in the morning.
+set.backPay = Weeks of back pay
+set.backPay.hint = Tax days slept, waited or travelled through are collected at once, up to this many.
+set.maxTax = Most tax a house
+set.maxTax.hint = How far the tax slider goes.
+set.defaultTax = Default tax
+set.defaultTax.hint = What a house pays until you set its own tax (0: nothing until you set one).
+set.messages = Messages
+set.language = Language
+# {0} the game's language
+set.language.game = The game's ({0})
+set.saved = Saved to ThaneLord.ini as you change it.

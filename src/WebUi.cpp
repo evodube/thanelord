@@ -1,0 +1,456 @@
+// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
+#include "WebUi.h"
+#include "BuildFlags.h"
+#include "Config.h"
+#include "Holds.h"
+#include "Houses.h"
+#include "Lang.h"
+
+#include "magelight/MagelightUI_API.h"  // Magelight UI's public API (MIT, src/magelight/LICENSE-MagelightUI.txt)
+
+namespace WebUi
+{
+	namespace
+	{
+		namespace ML = MAGELIGHT_API;
+		using json = nlohmann::json;
+
+		const ML::MagelightApi4* g_api = nullptr;
+		ML::ModId                g_mod = 0;
+		ML::ViewId               g_view = 0;
+		std::atomic<bool>        g_dead{ false };
+		std::atomic<bool>        g_open{ false };
+		std::atomic<bool>        g_wantOpen{ false };
+		std::atomic<bool>        g_needState{ true };
+		std::atomic<bool>        g_needLang{ true };
+		std::size_t              g_lastHash = 0;
+		std::chrono::steady_clock::time_point g_lastBuild{};
+		RE::FormID               g_focusHouse = 0;
+		int                      g_focusHold = -1;
+		bool                     g_binding = false;  // waiting for a key to bind (from the Settings page)
+
+		bool Host(std::uint32_t a_version) { return g_api && g_api->hostVersionNumber >= a_version; }
+
+		void Call(const char* a_fn, const std::string& a_arg)
+		{
+			if (g_api && g_view) {
+				g_api->InteropCall(g_view, a_fn, a_arg.c_str());
+			}
+		}
+
+		void Toast(const std::string& a_text, const char* a_kind = "")
+		{
+			if (!a_text.empty() && g_open) {
+				Call("tlToast", json{ { "text", a_text }, { "kind", a_kind } }.dump());
+			}
+		}
+
+		// ---------------------------------------------------------------- what the page shows
+		std::string Serialize()
+		{
+			const auto v = Houses::Snapshot();
+			const auto& c = Config::Get();
+			json        j;
+			j["ready"] = v.ready;
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			j["gold"] = player ? player->GetGoldAmount() : 0;
+			j["now"] = v.now;
+			j["nextIn"] = v.daysToTaxDay;
+			j["collected"] = v.collected;
+			j["homeless"] = v.homeless;
+			j["slotsFree"] = v.slotsFree;
+			json days = json::array();
+			for (int d = 0; d < 7; ++d) {
+				days.push_back(Lang::Day(d));
+			}
+			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
+				{ "backPay", c.backPayWeeks }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
+				{ "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding } };
+			json holds = json::array();
+			for (const auto& h : v.holds) {
+				int n = 0, weekly = 0, behind = 0, out = 0;
+				for (const auto& x : v.houses) {
+					if (x.hold == h.i) {
+						++n;
+						weekly += x.athome > 0 ? x.tax : 0;
+						behind += x.arrears > 0 ? 1 : 0;
+						for (const auto& r : x.residents) {
+							out += r.evicted ? 1 : 0;
+						}
+					}
+				}
+				holds.push_back({ { "i", h.i }, { "key", Holds::kHolds[h.i].key }, { "title", h.title }, { "jarl", h.jarl }, { "thane", h.thane },
+					{ "n", n }, { "weekly", weekly }, { "behind", behind }, { "out", out } });
+			}
+			j["holds"] = std::move(holds);
+			json houses = json::array();
+			for (const auto& h : v.houses) {
+				json res = json::array();
+				for (const auto& r : h.residents) {
+					res.push_back({ { "id", r.id }, { "name", r.name }, { "role", r.role }, { "f", r.female }, { "c", r.child }, { "ev", r.evicted },
+						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income } });
+				}
+				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "tax", h.tax }, { "set", h.taxSet },
+					{ "means", h.means }, { "arrears", h.arrears }, { "paid", h.paid }, { "lastPaid", h.lastPaid }, { "lastDue", h.lastDue },
+					{ "athome", h.athome }, { "res", std::move(res) } });
+			}
+			j["houses"] = std::move(houses);
+			json acct = json::array();
+			for (const auto& l : v.account) {
+				acct.push_back({ { "ago", static_cast<int>(std::floor(v.now) - std::floor(l.day)) }, { "house", l.house }, { "hold", l.hold }, { "paid", l.paid }, { "short", l.shortBy } });
+			}
+			j["account"] = std::move(acct);
+			return j.dump(-1, ' ', false, json::error_handler_t::replace);
+		}
+
+		void PushState(bool a_force)
+		{
+			auto s = Serialize();
+			const auto h = std::hash<std::string>{}(s);
+			if (!a_force && h == g_lastHash) {
+				return;
+			}
+			g_lastHash = h;
+			Call("tlState", s);
+		}
+
+		void PushFocus()
+		{
+			if (g_focusHouse || g_focusHold >= 0) {
+				Call("tlFocus", json{ { "house", g_focusHouse }, { "hold", g_focusHold } }.dump());
+				g_focusHouse = 0;
+				g_focusHold = -1;
+			}
+		}
+
+		void PushLang()
+		{
+			Call("tlLang", Lang::AllJson());
+		}
+
+		// ---------------------------------------------------------------- what the page asks for (game thread)
+		int Int(const json& a_j, const char* a_k, int a_def = 0)
+		{
+			const auto it = a_j.find(a_k);
+			return it != a_j.end() && it->is_number() ? it->get<int>() : a_def;
+		}
+		RE::FormID Id(const json& a_j, const char* a_k)
+		{
+			const auto it = a_j.find(a_k);
+			return it != a_j.end() && it->is_number() ? static_cast<RE::FormID>(it->get<std::int64_t>()) : 0;
+		}
+
+		void DoAct(const json& m)
+		{
+			const std::string k = m.value("k", "");
+			std::string       msg;
+			if (k == "tax") {
+				Houses::SetTax(Id(m, "house"), Int(m, "v"));
+			} else if (k == "taxAll") {
+				Houses::SetTaxAll(Int(m, "hold", -1), Int(m, "v"));
+			} else if (k == "forgive") {
+				Houses::Forgive(Id(m, "house"), msg);
+				Toast(msg, "gold");
+			} else if (k == "evict") {
+				const bool ok = Houses::Evict(Id(m, "house"), Id(m, "id"), msg);
+				Toast(msg, ok ? "" : "warn");
+			} else if (k == "letBack") {
+				Houses::LetBack(Id(m, "house"), Id(m, "id"), msg);
+				Toast(msg);
+			} else if (k == "evictAll") {
+				Houses::EvictAll(Id(m, "house"), msg);
+				Toast(msg);
+			} else if (k == "cfg") {
+				auto&             c = Config::Edit();
+				const std::string n = m.value("n", "");
+				const int         v = Int(m, "v");
+				if (n == "taxDay") {
+					c.taxDay = std::clamp(v, 0, 6);
+				} else if (n == "backPay") {
+					c.backPayWeeks = std::clamp(v, 1, 52);
+				} else if (n == "maxTax") {
+					c.maxTax = std::clamp(v, 10, 5000);
+					c.defaultTax = (std::min)(c.defaultTax, c.maxTax);
+				} else if (n == "defaultTax") {
+					c.defaultTax = std::clamp(v, 0, c.maxTax);
+				} else if (n == "msg") {
+					c.msgCollected = v != 0;
+				} else if (n == "unbind") {
+					c.key = 0;
+				}
+				Config::Save();
+			} else if (k == "bind") {
+				g_binding = true;
+				Config::ResetKeyPoll();
+			} else if (k == "testThane" && TL_TESTING) {
+				Houses::Test::Thane(Int(m, "v") != 0);
+			} else if (k == "testCollect" && TL_TESTING) {
+				Houses::CollectNow();
+				Toast(Lang::T("msg.testCollected"), "gold");
+			}
+			g_needState = true;
+		}
+
+		void DoUi(const json& m)
+		{
+			if (m.contains("close")) {
+				Close();
+			}
+			if (m.contains("ready")) {
+				g_needLang = true;
+				g_needState = true;
+			}
+		}
+
+		void Listener(const char* a_arg, bool a_act)
+		{
+			json m = json::parse(a_arg ? a_arg : "{}", nullptr, false);
+			if (m.is_discarded() || !m.is_object()) {
+				return;
+			}
+			Houses::Queue([m = std::move(m), a_act] {
+				if (a_act) {
+					DoAct(m);
+				} else {
+					DoUi(m);
+				}
+			});
+		}
+		void OnAct(ML::ViewId, const char* a_arg, void*) { Listener(a_arg, true); }
+		void OnUi(ML::ViewId, const char* a_arg, void*) { Listener(a_arg, false); }
+
+		void Shown(bool a_on)
+		{
+			if (!g_api || !g_view) {
+				return;
+			}
+			g_api->ShowView(g_view, a_on);
+			Call("tlOpen", a_on ? "1" : "0");
+		}
+
+		void OnEvent(const ML::EventData* a_ev, void*)
+		{
+			if (!a_ev || (a_ev->view && a_ev->view != g_view)) {
+				return;
+			}
+			switch (a_ev->type) {
+			case ML::Event::ViewDomReady:
+			case ML::Event::ViewReloaded:
+				g_needLang = true;
+				g_needState = true;
+				break;
+			case ML::Event::ViewLoadFailed:
+				spdlog::error("Ledger page: couldn't load ({})", a_ev->detail ? a_ev->detail : "");
+				g_dead = true;
+				break;
+			case ML::Event::RenderDead:
+				spdlog::error("Ledger page: Magelight UI turned its overlay off");
+				g_dead = true;
+				g_open = false;
+				g_wantOpen = false;
+				break;
+			case ML::Event::UIModeEntered:
+				g_open = true;
+				g_wantOpen = false;
+				g_needState = true;
+				Shown(true);
+				break;
+			case ML::Event::UIModeExited:
+			case ML::Event::UIModeRefused:
+				if (a_ev->type == ML::Event::UIModeRefused) {
+					spdlog::info("Ledger page: Magelight didn't open it ({})", a_ev->detail ? a_ev->detail : "");
+				}
+				g_open = false;
+				g_wantOpen = false;
+				g_binding = false;
+				Shown(false);
+				break;
+			case ML::Event::ConsoleMessage:
+				if (a_ev->x >= 1) {
+					spdlog::warn("Ledger page{} line {}: {}", a_ev->x >= 2 ? " error" : "", a_ev->y, a_ev->detail ? a_ev->detail : "");
+				}
+				break;
+			default:
+				break;
+			}
+		}
+
+		void OnLog(int a_level, const char* a_msg, void*)
+		{
+			if (a_level >= 1) {
+				spdlog::warn("Magelight: {}", a_msg ? a_msg : "");
+			}
+		}
+
+		std::string PagePath()
+		{
+			wchar_t buf[MAX_PATH]{};
+			GetModuleFileNameW(nullptr, buf, MAX_PATH);
+			const auto p = std::filesystem::path(buf).parent_path() / L"Data" / L"Magelight" / L"ThaneLord" / L"views" / L"ledger" / L"index.html";
+			std::error_code ec;
+			if (!std::filesystem::exists(p, ec)) {
+				return {};
+			}
+			const auto u = p.u8string();
+			return std::string(reinterpret_cast<const char*>(u.data()), u.size());
+		}
+
+		// a while back the game thread's tick, while the page is open (or opening)
+		void Loop()
+		{
+			static std::atomic<bool> queued{ false };
+			for (;;) {
+				std::this_thread::sleep_for(60ms);
+				if ((!g_open && !g_wantOpen && !g_binding) || queued.exchange(true)) {
+					continue;
+				}
+				SKSE::GetTaskInterface()->AddTask([] {
+					queued = false;
+					Tick();
+				});
+			}
+		}
+	}
+
+	void Startup()
+	{
+		g_api = ML::RequestApi4();
+		if (!g_api) {
+			spdlog::info("Magelight UI isn't installed: the ledger is in SKSE Menu Framework");
+			return;
+		}
+		const std::string page = PagePath();
+		if (page.empty()) {
+			spdlog::warn("Magelight UI {} is there, but Data\\Magelight\\ThaneLord\\views\\ledger\\index.html isn't", g_api->hostVersion);
+			g_api = nullptr;
+			return;
+		}
+		ML::ModDesc d{};
+		d.size = sizeof(d);
+		d.modId = "ThaneLord";
+		d.displayName = "Thane Lord";
+		d.modVersion = 0;
+		d.minHostVersion = ML::PackVersion(1, 5, 0);
+		d.callbackThread = ML::CallbackThread::GameThread;
+		d.onEvent = &OnEvent;
+		d.onLog = &OnLog;
+		d.user = nullptr;
+		d.sessionName = nullptr;
+		if (const auto r = g_api->RegisterMod(&d, &g_mod); r != ML::Result::Ok) {
+			spdlog::warn("Magelight UI {}: Thane Lord couldn't register (result {}; it needs 1.5.0 or newer)", g_api->hostVersion, static_cast<int>(r));
+			g_api = nullptr;
+			return;
+		}
+		ML::ViewDesc vd{};
+		vd.size = sizeof(vd);
+		vd.name = "ledger";
+		vd.htmlPath = page.c_str();
+		vd.anchor = ML::Anchor::TopLeft;
+		vd.fullscreen = true;
+		vd.clickThrough = false;
+		vd.startVisible = false;
+		vd.layer = ML::Layer::Panel;
+		vd.uiScale = 0.0f;
+		vd.onDomReady = nullptr;
+		if (g_api->CreateViewEx(g_mod, &vd, &g_view) != ML::Result::Ok || !g_view) {
+			spdlog::warn("Magelight UI: the ledger page wasn't made ({})", g_api->GetLastErrorMessage(g_mod));
+			g_view = 0;
+			return;
+		}
+		g_api->RegisterJSListenerEx(g_view, "act", &OnAct, nullptr);
+		g_api->RegisterJSListenerEx(g_view, "ui", &OnUi, nullptr);
+		if (Host(3111)) {
+			g_api->SetViewPrepaint(g_view, true);
+		}
+		if (Host(2900)) {
+			g_api->SetViewSounds(g_view, "UIJournalOpen", "UIJournalClose");
+		}
+		if (Host(3101)) {
+			// Hearthshop's pointer: a pale arrow with a dark rim (img/cursor.png, drawn 4x: its tip at 6,6)
+			for (const auto state : { ML::kCursorArrow, ML::kCursorPointer }) {
+				ML::CursorDesc cd{};
+				cd.size = sizeof(cd);
+				cd.state = state;
+				cd.imagePath = "img/cursor.png";
+				cd.hotspotX = 6.0f;
+				cd.hotspotY = 6.0f;
+				cd.height = 28.0f;
+				cd.pressShrink = true;
+				if (g_api->SetViewCursor(g_view, &cd) != ML::Result::Ok) {
+					break;
+				}
+			}
+		}
+		std::thread(Loop).detach();
+		spdlog::info("Magelight UI {}: the ledger is its page", g_api->hostVersion);
+	}
+
+	bool Available() { return g_api && g_view && !g_dead; }
+	bool IsOpen() { return g_open || g_wantOpen; }
+
+	void Open(RE::FormID a_house, int a_hold)
+	{
+		if (!Available() || IsOpen()) {
+			return;
+		}
+		g_focusHouse = a_house;
+		g_focusHold = a_hold;
+		g_needState = true;
+		std::uint32_t flags = ML::kUIModeFlagPause;
+		if (Host(10100)) {
+			flags |= ML::kUIModeFlagReclaim;
+		}
+		g_wantOpen = true;
+		if (const auto r = g_api->RequestUIMode(g_view, flags); r != ML::Result::Ok) {
+			g_wantOpen = false;
+			spdlog::info("Ledger page: UI mode refused ({}: {})", static_cast<int>(r), g_api->GetLastErrorMessage(g_mod));
+		}
+	}
+
+	void Close()
+	{
+		if (!g_api || !g_mod || !IsOpen()) {
+			return;
+		}
+		if (!g_open && Host(10100) && g_api->CancelUIModeRequest(g_mod) == ML::Result::Ok) {
+			g_wantOpen = false;
+			return;
+		}
+		g_api->ReleaseUIMode(g_mod);
+	}
+
+	void Tick()
+	{
+		if (!g_api || !g_view) {
+			return;
+		}
+		if (g_binding) {
+			const int code = Config::PollKeyPress();
+			if (code == 0x01) {
+				g_binding = false;
+				g_needState = true;
+			} else if (code > 0) {
+				Config::Edit().key = code;
+				Config::Save();
+				g_binding = false;
+				g_needState = true;
+				Toast(Lang::F("msg.keyBound", Config::KeyName(code)));
+			}
+		}
+		if (!g_open) {
+			return;
+		}
+		if (g_needLang.exchange(false)) {
+			PushLang();
+		}
+		const auto now = std::chrono::steady_clock::now();
+		const bool force = g_needState.exchange(false);
+		if (!force && now - g_lastBuild < 1s) {
+			return;
+		}
+		g_lastBuild = now;
+		PushState(force);
+		PushFocus();
+	}
+}
