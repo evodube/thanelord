@@ -2108,6 +2108,11 @@ namespace Houses
 		if (a_to == home) {
 			return SendHome(a_actor, a_msg);  // (into their own house: home)
 		}
+		// only within the hold they're from (a Whiterun family doesn't move to Eastmarch)
+		if (const auto* own = InfoOf(home); own && own->hold != to->hold) {
+			a_msg = Lang::F("msg.otherHold", name, Holds::Title(static_cast<std::size_t>(own->hold)));
+			return false;
+		}
 		const bool inAlias = a->IsInFaction(g_evictedFaction);
 		if (!inAlias && SlotsFree() <= 0) {
 			a_msg = Lang::T("msg.full");

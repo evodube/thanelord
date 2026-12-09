@@ -222,5 +222,7 @@ msg.moved = {0} moves into {1}.
 msg.sentHome = {0} goes home to {1}.
 # {0} someone, {1} why not
 msg.cantMove = {0} can't move now: {1}.
+# {0} someone, {1} their hold
+msg.otherHold = {0} can only move to another house in {1}.
 # {0} the old name, {1} the new
 msg.renamed = {0} is called {1} now.

@@ -51,7 +51,7 @@
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
 		"ui.today": "Today", "ui.yesterday": "Yesterday", "ui.daysAgo": "{days} days ago",
-		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in your holds.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
+		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: these rolls.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open the rolls from Hearthhub (at a door, that house).",
 		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in the rolls is drawn (they still fill the screen).",
@@ -534,13 +534,13 @@
 		}
 		render("keep");
 	}
-	// Moving someone: the houses of your holds to pick from, the hold's own first
+	// Moving someone: the other houses of the same hold to pick from
 	function renderModal() {
 		const m = $("modal");
 		if (!m) return;
 		const h = houseOf(U.house), r = h && U.moving ? h.res.find((x) => x.id === U.moving) : null;
 		if (!r) { m.className = ""; m.innerHTML = ""; escCapture(!!U.renaming); return; }
-		const others = S.houses.filter((x) => x.id !== h.id).sort((a, b) => (a.hold === h.hold ? -1 : 0) - (b.hold === h.hold ? -1 : 0) || a.hold - b.hold || a.name.localeCompare(b.name));
+		const others = S.houses.filter((x) => x.id !== h.id && x.hold === h.hold).sort((a, b) => a.name.localeCompare(b.name));  // (only within their own hold)
 		let x = '<div class="dlg move"><h3>' + esc(tf("ui.move.title", { name: r.name })) + "</h3><p>" + esc(t("ui.move.s")) + '</p><div class="mvlist">';
 		let last = null;
 		others.forEach((o) => {
