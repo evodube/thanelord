@@ -145,13 +145,16 @@ def build():
         # on the one spoken to: GetInFaction (71) / GetFactionRank (73) / GetGlobalValue (74)
         return ("CTDA", struct.pack("<B3sfHHIIIIi", op << 5, b"\0\0\0", float(value), func, 0, param, 0, 0, 0, -1))
 
+    # IsChild (365) == 0 on every line: never offered to a child, whatever the factions say (the DLL also never puts a
+    # child in TLOverdueFaction or at rank 0 of TLEvictedFaction, and refuses any OStim scene with one)
+    adult = ctda(365, 0, 0)
     conds = {
         # overdue: in TLOverdueFaction (the DLL keeps them there)
-        "TLPayInKind": [ctda(71, OWN | OVERDUE, 1)],
-        # kicked out, a grown-up: rank 0 in TLEvictedFaction (a child is rank 1: never offered these)
-        "TLBuyBack": [ctda(73, OWN | FACTION, 0)],
+        "TLPayInKind": [ctda(71, OWN | OVERDUE, 1), adult],
+        # kicked out, a grown-up: rank 0 in TLEvictedFaction (a child is rank 1)
+        "TLBuyBack": [ctda(73, OWN | FACTION, 0), adult],
         # kicked out, and paying in kind offered
-        "TLEarnBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | INKIND_ON, 1)],
+        "TLEarnBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | INKIND_ON, 1), adult],
     }
     branches, dials = [], b""
     for edid, br, tp, inf, prompt, answer in LINES:

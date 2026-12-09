@@ -46,6 +46,21 @@ namespace InKind
 			return ok;
 		}
 
+		// a child, by every measure the game has: the actor's own, its race's child flag, its base's race
+		bool IsMinor(RE::Actor* a)
+		{
+			if (!a || a->IsChild()) {
+				return true;
+			}
+			auto* race = a->GetRace();
+			if (race && race->data.flags.any(RE::RACE_DATA::Flag::kChild)) {
+				return true;
+			}
+			auto* base = a->GetActorBase();
+			auto* baseRace = base ? base->GetRace() : nullptr;
+			return baseRace && baseRace->data.flags.any(RE::RACE_DATA::Flag::kChild);
+		}
+
 		int Int(const RE::BSScript::Variable& v) { return v.IsInt() ? v.GetSInt() : -1; }
 		bool Bool(const RE::BSScript::Variable& v) { return v.IsBool() && v.GetBool(); }
 
@@ -122,7 +137,7 @@ namespace InKind
 		if (!g_ostim || !a || !player) {
 			return Lang::T("kind.noOstim");
 		}
-		if (a->IsChild()) {
+		if (IsMinor(a)) {
 			return Lang::T("why.child");
 		}
 		if (a->IsDead(false) || a->IsHostileToActor(player)) {
@@ -145,6 +160,11 @@ namespace InKind
 
 	bool Start(RE::Actor* a, std::function<void()> a_done, std::string& a_msg)
 	{
+		// never with a child: refused here, before anything reaches OStim, whatever called it
+		if (IsMinor(a)) {
+			spdlog::warn("In kind: refused, {} is a child", a ? a->GetDisplayFullName() : "(none)");
+			return false;
+		}
 		if (auto why = Why(a); !why.empty()) {
 			a_msg = Lang::F("kind.cant", a ? a->GetDisplayFullName() : "", why);
 			return false;

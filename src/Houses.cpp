@@ -803,7 +803,7 @@ namespace Houses
 					if (!a) {
 						continue;
 					}
-					const bool want = owe.contains(a->GetFormID());
+					const bool want = owe.contains(a->GetFormID()) && !a->IsChild();  // (never a child)
 					const bool in = a->IsInFaction(g_overdueFaction);
 					if (want && !in) {
 						a->AddToFaction(g_overdueFaction, 0);
