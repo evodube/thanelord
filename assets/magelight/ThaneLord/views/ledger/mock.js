@@ -14,6 +14,7 @@
 		H(0x165a9, 0, 0, "Uthgerd's House", 40, true, [R(11, "Uthgerd the Unbroken", "Warrior", true, false, 26, { can: false, why: "Following you", overdue: true })], { arrears: 70, paid: 52, lastPaid: 26, lastDue: 40 }),
 		H(0x165aa, 0, 2, "Pelagia Farm", 0, false, [R(12, "Severio Pelagia", "Farmer", false, false, 17), R(13, "Hrongar's man", "Citizen", false, false, 16, { can: false, why: "Busy with The Golden Claw" })]),
 		H(0x165ab, 0, 0, "Ysolda's House", 20, true, [R(14, "Ysolda", "Merchant", true, false, 64)], { paid: 100 }),
+		H(0x165ad, 0, 1, "Arcadia's Cauldron", 0, false, [R(20, "Arcadia", "Merchant", true, false, 70), R(21, "Cassia", "Citizen", true, false, 20), R(22, "Elva Pure-Spring (D)", "Citizen", true, false, 20), R(23, "Penelope", "Citizen", true, false, 20), R(24, "Someone Else", "Citizen", false, false, 20)]),
 		H(0x165ac, 0, 0, "Heimskr's House", 15, true, [R(15, "Heimskr", "Priest", false, false, 19)], { paid: 60 }),
 		H(0x170a1, 2, 0, "House of Clan Shatter-Shield", 80, true, [R(16, "Torbjorn Shatter-Shield", "Merchant", false, false, 96), R(17, "Tova Shatter-Shield", "Citizen", true, false, 52)]),
 	];
@@ -24,7 +25,7 @@
 		});
 	const S = {
 		ready: true, gold: 2215, now: 210.4, nextIn: 2.6, collected: 1302, homeless: 1, slotsFree: 63,
-		cfg: { key: 64, keyName: "F6", taxDay: 6, days: ["Sundas", "Morndas", "Tirdas", "Middas", "Turdas", "Fredas", "Loredas"], backPay: 4, maxTax: 300, defaultTax: 0, msg: true, inKind: true, manualScenes: true, ostim: true, testing: true, testThane: false, binding: false },
+		cfg: { key: 64, keyName: "F6", taxDay: 6, days: ["Sundas", "Morndas", "Tirdas", "Middas", "Turdas", "Fredas", "Loredas"], backPay: 4, maxTax: 300, defaultTax: 0, msg: true, inKind: true, manualScenes: true, ostim: true, testing: true, uiScale: 90, fontScale: 80, testThane: false, binding: false },
 		holds, houses,
 		account: [[1, "House of Clan Battle-Born", 0, 120, 0], [1, "Carlotta Valentia's House", 0, 25, 0], [1, "Belethor's General Goods", 0, 60, 0], [1, "Uthgerd's House", 0, 26, 14], [3, "Ysolda's House", 0, 0, 0, true], [8, "House of Clan Battle-Born", 0, 120, 0], [8, "Belethor's General Goods", 0, 39, 21], [8, "Uthgerd's House", 0, 26, 14]]
 			.map(([ago, house, hold, paid, short, kind]) => ({ ago, house, hold, paid, short, kind: !!kind })),

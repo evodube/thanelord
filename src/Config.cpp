@@ -58,6 +58,8 @@ namespace Config
 		g_s.defaultTax = std::clamp(ReadInt("Taxes", "DefaultTax", d.defaultTax), 0, g_s.maxTax);
 		g_s.inKind = ReadInt("Taxes", "InKind", d.inKind ? 1 : 0) != 0;
 		g_s.manualScenes = ReadInt("Taxes", "ManualScenes", d.manualScenes ? 1 : 0) != 0;
+		g_s.uiScale = std::clamp(ReadInt("Interface", "UiScale", d.uiScale), 70, 130);
+		g_s.fontScale = std::clamp(ReadInt("Interface", "FontScale", d.fontScale), 60, 150);
 		g_s.msgCollected = ReadInt("Messages", "Collected", d.msgCollected ? 1 : 0) != 0;
 		spdlog::info("Settings: key {}, taxes collected each {} (up to {} weeks of back pay), at most {} gold a week a house, {} until set",
 			KeyName(g_s.key), kDays[g_s.taxDay], g_s.backPayWeeks, g_s.maxTax, g_s.defaultTax);
@@ -74,6 +76,8 @@ namespace Config
 		Write("Taxes", "DefaultTax", std::to_string(g_s.defaultTax));
 		Write("Taxes", "InKind", g_s.inKind ? "1" : "0");
 		Write("Taxes", "ManualScenes", g_s.manualScenes ? "1" : "0");
+		Write("Interface", "UiScale", std::to_string(g_s.uiScale));
+		Write("Interface", "FontScale", std::to_string(g_s.fontScale));
 		Write("Messages", "Collected", g_s.msgCollected ? "1" : "0");
 	}
 

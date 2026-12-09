@@ -19,6 +19,9 @@ namespace Config
 		int  defaultTax = 0;      // a house's weekly tax until you set one (0: untaxed until you set it)
 		bool inKind = true;       // overdue tenants can pay in kind (an OStim scene with you, from a line in dialogue), with OStim Standalone
 		bool manualScenes = true; // in-kind scenes run with OStim's auto mode off: you pick the scenes yourself
+		// [Interface]
+		int  uiScale = 90;        // the rolls' size, percent of the screen they'd fill (70-130)
+		int  fontScale = 80;      // the rolls' text size, percent (60-150)
 		// [Messages]
 		bool msgCollected = true; // "Taxes from Whiterun: 140 gold (2 households behind)."
 	};

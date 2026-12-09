@@ -171,6 +171,10 @@ set.maxTax = Most tax a house
 set.maxTax.hint = How far the tax slider goes.
 set.defaultTax = Default tax
 set.defaultTax.hint = What a house pays until you set its own tax (0: nothing until you set one).
+set.interface = The rolls (Magelight UI)
+set.uiScale = Size
+set.fontScale = Text size
+set.interface.hint = Size: how big everything in the rolls is drawn (they still fill the screen). Text size: their words and figures. Also on the rolls' own Settings page.
 set.messages = Messages
 set.language = Language
 # {0} the game's language

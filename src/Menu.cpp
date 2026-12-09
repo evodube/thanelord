@@ -300,6 +300,11 @@ namespace Menu
 				}
 			}
 
+			UI::SeparatorText(L("set.interface"));
+			c |= UI::SliderInt(W("set.uiScale").c_str(), &v.uiScale, 70, 130, "%d%%");
+			c |= UI::SliderInt(W("set.fontScale").c_str(), &v.fontScale, 60, 150, "%d%%");
+			Hint(Lang::T("set.interface.hint"));
+
 			UI::SeparatorText(L("set.messages"));
 			c |= UI::Checkbox(fmt::format("\"{}\"##msg", Lang::F("msg.collected.behind", Lang::T("hold.Whiterun.name"), 140, 2)).c_str(), &v.msgCollected);
 

@@ -81,7 +81,8 @@ namespace WebUi
 			}
 			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
 				{ "backPay", c.backPayWeeks }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
-				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding }, { "hub", !Hub::OwnKeyOn() } };
+				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding }, { "hub", !Hub::OwnKeyOn() },
+				{ "uiScale", c.uiScale }, { "fontScale", c.fontScale } };
 			json holds = json::array();
 			for (const auto& h : v.holds) {
 				int n = 0, weekly = 0, behind = 0, out = 0;
@@ -191,6 +192,10 @@ namespace WebUi
 					c.defaultTax = std::clamp(v, 0, c.maxTax);
 				} else if (n == "inKind") {
 					c.inKind = v != 0;
+				} else if (n == "uiScale") {
+					c.uiScale = std::clamp(v, 70, 130);
+				} else if (n == "fontScale") {
+					c.fontScale = std::clamp(v, 60, 150);
 				} else if (n == "manualScenes") {
 					c.manualScenes = v != 0;
 				} else if (n == "msg") {

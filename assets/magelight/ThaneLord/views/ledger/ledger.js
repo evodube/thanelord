@@ -16,7 +16,7 @@
 		"ui.brand": "Thane Lord", "ui.brand.sub": "The steward's rolls",
 		"ui.purse": "gold on you",
 		"ui.yourHolds": "Your holds", "ui.otherHolds": "Not yet yours",
-		"ui.houses": "{count} houses", "ui.houses1": "1 house", "ui.perWeek": "a week", "ui.aWeek": "{gold} a week",
+		"ui.houses": "{count} houses", "ui.houses1": "1 house", "ui.perWeek": "a week", "ui.andMore": "+{count} more", "ui.goldWeek": "gold a week", "ui.aWeek": "{gold} a week",
 		"ui.account": "Account", "ui.settings": "Settings",
 		"ui.keys.close": "close", "ui.keys.back": "back",
 		"ui.taxDay": "Tax day", "ui.taxDay.in": "{day}, {when}",
@@ -54,6 +54,8 @@
 		"ui.collected": "Collected in all", "ui.short": "short {gold}",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: these rolls.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open the rolls from Hearthhub (at a door, that house).",
+		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in the rolls is drawn (they still fill the screen).",
+		"ui.set.fontScale": "Text size", "ui.set.fontScale.s": "Every word and figure in the rolls.",
 		"ui.set.bind": "Bind", "ui.set.unbind": "Unbind", "ui.set.press": "Press a key (Esc: never mind)", "ui.set.unbound": "Unbound",
 		"ui.set.taxDay": "Tax day", "ui.set.taxDay.s": "Taxes are collected from 8 in the morning.",
 		"ui.set.backPay": "Back pay", "ui.set.backPay.s": "Tax days slept or travelled through are collected at once, up to this many.",
@@ -173,7 +175,8 @@
 		} else {
 			title = "<h1>" + esc(t("ui.settings")) + "</h1>";
 		}
-		$("head").innerHTML = '<div class="tt">' + title + '<div class="sub">' + sub + "</div></div>" + seal();
+		$("head").innerHTML = '<div class="tt">' + title + '<div class="sub">' + sub + "</div></div>" + seal() +
+			'<button class="gear' + (U.where === "settings" ? " on" : "") + '" data-act="where" data-v="settings" title="' + esc(t("ui.settings")) + '">' + ico("settings") + "</button>";
 	}
 
 	function renderLeaves() {
@@ -187,7 +190,7 @@
 		const c = [];
 		const out = h.res.filter((r) => r.ev).length;
 		if (h.athome === 0) c.push(["dim", t("ui.chip.empty")]);
-		else if (h.tax <= 0) c.push(["dim", t("ui.chip.untaxed")]);
+		else if (h.tax <= 0) { /* (untaxed: said at the card's foot) */ }
 		else if (h.tax > h.means) c.push(["warn", t("ui.chip.cantPay")]);
 		else c.push(["good", t("ui.chip.paying")]);
 		if (h.arrears > 0) c.push(["bad", t("ui.overdue")]);
@@ -213,11 +216,16 @@
 			'<div class="stepper"><button data-act="every" data-v="-5">−</button><b class="num">' + all + '</b><button data-act="every" data-v="5">+</button></div>' +
 			'<button class="btn" data-act="everyGo" data-ml-sound="itmgolddownsd">' + esc(t("ui.every.go")) + "</button></div></div>";
 		x += '<div class="houses">' + hs.map((h, k) => {
-			const names = h.res.filter((r) => !r.ev).map((r) => r.name).join(", ");
+			// (at most three names, then how many more: a big household's names ran off the card)
+			const home = h.res.filter((r) => !r.ev).map((r) => r.name);
+			const names = home.length > 3 ? home.slice(0, 3).join(", ") + " " + tf("ui.andMore", { count: home.length - 3 }) : home.join(", ");
 			const w = h.means > 0 ? Math.min(100, (h.tax / Math.max(h.means, 1)) * 100) : (h.tax > 0 ? 100 : 0);
+			// (the tax at the foot of the card, beside the chips: a number with "a week" stacked beside the name wrapped
+			// and crowded it in game)
+			const tax = h.tax > 0 ? '<span class="tx"><b>' + num(h.tax) + "</b> " + esc(t("ui.goldWeek")) + "</span>" : '<span class="tx none">' + esc(t("ui.chip.untaxed")) + "</span>";
 			return '<button class="house item" style="--i:' + k + '" data-act="house" data-v="' + h.id + '" data-hover><div class="top"><span class="hic">' + ico(KIND[h.kind] || "house") +
-				'</span><div style="min-width:0"><div class="nm">' + esc(h.name) + '</div><div class="k">' + esc(t("ui.kind." + h.kind)) + " · " + esc(h.athome === 1 ? t("ui.livesOne") : tf("ui.lives", { count: h.athome })) +
-				'</div></div><div class="tx"><b>' + num(h.tax) + "</b><span>" + esc(t("ui.perWeek")) + '</span></div></div><div class="who">' + esc(names) + '</div><div class="load"><i class="' + (h.tax > h.means ? "over" : "") + '" style="width:' + w + '%"></i></div>' + chipsFor(h) + "</button>";
+				'</span><div class="ttl"><div class="nm">' + esc(h.name) + '</div><div class="k">' + esc(t("ui.kind." + h.kind)) + " · " + esc(h.athome === 1 ? t("ui.livesOne") : tf("ui.lives", { count: h.athome })) +
+				'</div></div></div><div class="who">' + esc(names) + '</div><div class="load"><i class="' + (h.tax > h.means ? "over" : "") + '" style="width:' + w + '%"></i></div><div class="foot">' + chipsFor(h) + tax + "</div></button>";
 		}).join("") + "</div></div>";
 		return x;
 	}
@@ -287,6 +295,8 @@
 		x += '</div><div class="sheet">';
 		x += row(t("ui.set.maxTax"), t("ui.set.maxTax.s"), step("maxTax", c.maxTax, tf("ui.set.gold", { gold: num(c.maxTax) })));
 		x += row(t("ui.set.defaultTax"), t("ui.set.defaultTax.s"), step("defaultTax", c.defaultTax, tf("ui.set.gold", { gold: num(c.defaultTax) })));
+		x += row(t("ui.set.uiScale"), t("ui.set.uiScale.s"), step("uiScale", c.uiScale, c.uiScale + "%"));
+		x += row(t("ui.set.fontScale"), t("ui.set.fontScale.s"), step("fontScale", c.fontScale, c.fontScale + "%"));
 		x += "</div></div>";
 		if (c.testing) {
 			x += '<div class="sheet testing mt"><h2>' + esc(t("ui.test")) + '<span class="aside">' + esc(t("ui.test.s")) + '</span></h2><div class="row">' +
@@ -316,7 +326,7 @@
 		else body = pageSettings();
 		if (S.esp === false) body = '<div class="alert" style="margin-bottom:18px"><svg viewBox="0 0 24 24">' + ICON.warn + "</svg><span>" + esc(t("ui.noEsp")) + "</span></div>" + body;
 		pg.innerHTML = body;
-		if (keep) pg.scrollTop = top;
+		if (keep) { pg.classList.remove("enter"); pg.scrollTop = top; }  // (drawn again in place: nothing slides in again)
 		else { pg.scrollTop = 0; pg.classList.remove("enter"); void pg.offsetWidth; pg.classList.add("enter"); }
 	}
 
@@ -341,13 +351,27 @@
 	}
 
 	// ------------------------------------------------------------ input
+	// the tax shown where it is (number, slider, marker on the means bar, verdict): the page isn't drawn again for it
+	function paintTax(h, v) {
+		const scale = Math.max(S.cfg.maxTax, h.means, 10);
+		const r = $("taxr");
+		if (r) { r.value = v; r.style.setProperty("--p", (v / +r.max) * 100 + "%"); }
+		if ($("taxv")) $("taxv").textContent = num(v);
+		const tt = $("taxt"); if (tt) { tt.style.left = Math.min(100, (v / scale) * 100) + "%"; tt.classList.toggle("over", v > h.means); }
+		const spare = h.means - v, vd = $("verdict");
+		if (vd) {
+			vd.className = "verdict " + (h.athome === 0 || v <= 0 ? "dim" : spare >= 0 ? "good" : "bad");
+			vd.textContent = h.athome === 0 ? t("ui.verdict.nobody") : v <= 0 ? t("ui.verdict.free") : spare >= 0 ? tf("ui.verdict.ok", { gold: num(spare) }) : tf("ui.verdict.over", { gold: num(-spare) });
+		}
+	}
 	function setTax(v) {
 		const h = houseOf(U.house);
 		if (!h) return;
 		v = Math.max(0, Math.min(S.cfg.maxTax, Math.round(v / 5) * 5));
 		h.tax = v; h.set = true; U.drag = null;
+		U.quietUntil = Date.now() + 1500;  // (the game's copy coming back with this tax isn't drawn over it)
+		paintTax(h, v);
 		act("tax", { house: h.id, v });
-		render("keep");
 	}
 	function cfg(n, v) { act("cfg", { n, v }); }
 	const H = {
@@ -357,7 +381,11 @@
 		house: (el) => goTo(U.where, +el.dataset.v),
 		back: () => goTo(U.where),
 		step: (el) => { const h = houseOf(U.house); if (h) { setTax(h.tax + +el.dataset.v); sound("uimenufocus"); } },
-		every: (el) => { U.every = Math.max(0, Math.min(S.cfg.maxTax, (U.every != null ? U.every : S.cfg.defaultTax) + +el.dataset.v)); sound("uimenufocus"); render("keep"); },
+		every: (el) => {
+			U.every = Math.max(0, Math.min(S.cfg.maxTax, (U.every != null ? U.every : S.cfg.defaultTax) + +el.dataset.v));
+			const b = el.parentElement.querySelector("b"); if (b) b.textContent = U.every;  // (just the number: the page isn't drawn again)
+			sound("uimenufocus");
+		},
 		everyGo: () => {
 			const v = U.every != null ? U.every : S.cfg.defaultTax;
 			act("taxAll", { hold: U.where, v });
@@ -370,11 +398,13 @@
 		taxDay: (el) => { const v = +el.dataset.v; cfg("taxDay", v); S.cfg.taxDay = v; sound("uimenufocus"); render("keep"); },
 		cfgStep: (el) => {
 			const n = el.dataset.n, d = +el.dataset.v, c = S.cfg;
-			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax] };
+			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax], uiScale: ["uiScale", 5, 70, 130], fontScale: ["fontScale", 5, 60, 150] };
 			const m = map[n]; if (!m) return;
 			c[m[0]] = Math.max(m[2], Math.min(m[3], c[m[0]] + d * m[1]));
 			if (n === "maxTax") c.defaultTax = Math.min(c.defaultTax, c.maxTax);
-			cfg(n, c[m[0]]); sound("uimenufocus"); render("keep");
+			cfg(n, c[m[0]]); sound("uimenufocus");
+			if (n === "uiScale" || n === "fontScale") fit();
+			render("keep");
 		},
 		msg: () => { S.cfg.msg = !S.cfg.msg; cfg("msg", S.cfg.msg ? 1 : 0); render("keep"); },
 		inKindCfg: () => { S.cfg.inKind = !S.cfg.inKind; cfg("inKind", S.cfg.inKind ? 1 : 0); render("keep"); },
@@ -421,14 +451,8 @@
 		const el = e.target;
 		if (el.id !== "taxr") return;
 		const h = houseOf(U.house); if (!h) return;
-		const v = +el.value, scale = Math.max(S.cfg.maxTax, h.means, 10);
-		U.drag = v;
-		el.style.setProperty("--p", (v / +el.max) * 100 + "%");
-		$("taxv").textContent = num(v);
-		const tt = $("taxt"); tt.style.left = Math.min(100, (v / scale) * 100) + "%"; tt.classList.toggle("over", v > h.means);
-		const spare = h.means - v, vd = $("verdict");
-		vd.className = "verdict " + (h.athome === 0 || v <= 0 ? "dim" : spare >= 0 ? "good" : "bad");
-		vd.textContent = h.athome === 0 ? t("ui.verdict.nobody") : v <= 0 ? t("ui.verdict.free") : spare >= 0 ? tf("ui.verdict.ok", { gold: num(spare) }) : tf("ui.verdict.over", { gold: num(-spare) });
+		U.drag = +el.value;
+		paintTax(h, U.drag);
 	});
 	document.addEventListener("change", (e) => { if (e.target.id === "taxr") { setTax(+e.target.value); sound("itmgolddownsd"); } });
 
@@ -442,11 +466,20 @@
 	const DIK = { Digit1: 2, Digit2: 3, Digit3: 4, Digit4: 5, Digit5: 6, Digit6: 7, Digit7: 8, Digit8: 9, Digit9: 10, Digit0: 11, KeyQ: 16, KeyW: 17, KeyE: 18, KeyR: 19, KeyT: 20, KeyY: 21, KeyU: 22, KeyI: 23, KeyO: 24, KeyP: 25, KeyA: 30, KeyS: 31, KeyD: 32, KeyF: 33, KeyG: 34, KeyH: 35, KeyJ: 36, KeyK: 37, KeyL: 38, KeyZ: 44, KeyX: 45, KeyC: 46, KeyV: 47, KeyB: 48, KeyN: 49, KeyM: 50, F1: 59, F2: 60, F3: 61, F4: 62, F5: 63, F6: 64, F7: 65, F8: 66, F9: 67, F10: 68, F11: 87, F12: 88, Home: 199, End: 207, Insert: 210, Delete: 211, PageUp: 201, PageDown: 209 };
 
 	// ------------------------------------------------------------ scale to the window
+	// the Size setting: the rolls drawn bigger or smaller, laid out on a stage that much smaller or bigger, so they still
+	// fill their part of the screen; Text size: every font (the CSS sizes are calc(N * var(--fs)))
+	const uiSize = () => Math.min(1.3, Math.max(0.7, S && S.cfg ? (+S.cfg.uiScale || 90) / 100 : 0.9));
+	const fontSize = () => Math.min(1.5, Math.max(0.6, S && S.cfg ? (+S.cfg.fontScale || 80) / 100 : 0.8));
+	let fitted = "";
 	function fit() {
-		const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080), st = $("stage");
+		const u = uiSize(), k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080) * u, st = $("stage");
+		fitted = u + "/" + fontSize();
+		document.documentElement.style.setProperty("--fs", fontSize());
 		st.style.setProperty("--k", k);
-		st.style.left = Math.max(0, (window.innerWidth - 1920 * k) / 2) + "px";
-		st.style.top = Math.max(0, (window.innerHeight - 1080 * k) / 2) + "px";
+		st.style.width = 1920 / u + "px";
+		st.style.height = 1080 / u + "px";
+		st.style.left = Math.max(0, (window.innerWidth - (1920 / u) * k) / 2) + "px";
+		st.style.top = Math.max(0, (window.innerHeight - (1080 / u) * k) / 2) + "px";
 		const cv = $("motes"); cv.width = window.innerWidth; cv.height = window.innerHeight;
 	}
 	window.addEventListener("resize", fit);
@@ -478,8 +511,10 @@
 		const first = !S;
 		const wasBinding = S && S.cfg.binding;
 		S = n;
+		if (fitted !== uiSize() + "/" + fontSize()) fit();
 		if (wasBinding && !S.cfg.binding) { escCapture(false); toast(tf("ui.keyBound", { key: S.cfg.key > 0 ? S.cfg.keyName : t("ui.set.unbound") })); }
 		if (U.drag != null || (!first && U.pressing && Date.now() - U.pressAt < 2000)) { U.drawAfter = true; return; }
+		if (!first && U.house && Date.now() < (U.quietUntil || 0)) { renderSpine(); return; }  // (a tax just set: shown already)
 		render(first ? undefined : "keep");
 	};
 	window.tlFocus = function (json) {
