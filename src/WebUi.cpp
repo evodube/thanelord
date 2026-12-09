@@ -7,6 +7,7 @@
 #include "Houses.h"
 #include "Hub.h"
 #include "InKind.h"
+#include "Portraits.h"
 #include "Lang.h"
 
 #include "magelight/MagelightUI_API.h"  // Magelight UI's public API (MIT, src/magelight/LICENSE-MagelightUI.txt)
@@ -31,6 +32,7 @@ namespace WebUi
 		RE::FormID               g_focusHouse = 0;
 		int                      g_focusHold = -1;
 		bool                     g_binding = false;  // waiting for a key to bind (from the Settings page)
+		std::atomic<RE::FormID>  g_shownHouse{ 0 };  // the house the page shows (its tenants' portraits asked for)
 		std::string              g_note;             // a word for the page once it's open (why not the door looked at)
 
 		bool Host(std::uint32_t a_version) { return g_api && g_api->hostVersionNumber >= a_version; }
@@ -105,7 +107,8 @@ namespace WebUi
 				json res = json::array();
 				for (const auto& r : h.residents) {
 					res.push_back({ { "id", r.id }, { "name", r.name }, { "role", r.role }, { "f", r.female }, { "c", r.child }, { "ev", r.evicted },
-						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income }, { "overdue", r.overdue }, { "back", r.back } });
+						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income }, { "overdue", r.overdue }, { "back", r.back },
+						{ "pic", h.cell == g_shownHouse ? Portraits::Url(r.id) : std::string{} } });
 				}
 				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "tax", h.tax }, { "set", h.taxSet },
 					{ "means", h.means }, { "arrears", h.arrears }, { "paid", h.paid }, { "lastPaid", h.lastPaid }, { "lastDue", h.lastDue },
@@ -223,6 +226,11 @@ namespace WebUi
 		{
 			if (m.contains("close")) {
 				Close();
+			}
+			if (m.contains("house")) {
+				const auto it = m.find("house");
+				g_shownHouse = it->is_number() ? static_cast<RE::FormID>(it->get<std::int64_t>()) : 0;
+				g_needState = true;
 			}
 			if (m.contains("ready")) {
 				g_needLang = true;
@@ -424,6 +432,9 @@ namespace WebUi
 		g_focusHouse = a_house;
 		g_focusHold = a_hold;
 		g_note = a_note;
+		if (a_house) {
+			g_shownHouse = a_house;
+		}
 		g_needState = true;
 		std::uint32_t flags = ML::kUIModeFlagPause;
 		if (Host(10100)) {
@@ -470,6 +481,7 @@ namespace WebUi
 		if (!g_open) {
 			return;
 		}
+		Portraits::Tick();
 		if (g_needLang.exchange(false)) {
 			PushLang();
 		}

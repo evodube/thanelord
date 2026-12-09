@@ -5,6 +5,7 @@
 #include "EspIds.h"
 #include "Holds.h"
 #include "InKind.h"
+#include "Portraits.h"
 #include "Lang.h"
 
 namespace Houses
@@ -854,6 +855,45 @@ namespace Houses
 			}
 		}
 
+		// Talking to someone kicked out or overdue: what Thane Lord's lines would need, in the log (why a line isn't
+		// offered: their faction ranks, TLInKindOn, and each line's own conditions as the game reads them)
+		void LogTalk(RE::Actor* a)
+		{
+			if (!a || !g_evictedFaction) {
+				return;
+			}
+			const bool kicked = a->IsInFaction(g_evictedFaction);
+			const bool overdue = g_overdueFaction && a->IsInFaction(g_overdueFaction);
+			if (!kicked && !overdue) {
+				return;
+			}
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			std::string lines;
+			for (const auto& [name, id] : { std::pair{ "pay in kind", g_payInKindInfo }, std::pair{ "buy back", g_buyBackInfo }, std::pair{ "earn back", g_earnBackInfo } }) {
+				auto* info = id ? RE::TESForm::LookupByID<RE::TESTopicInfo>(id) : nullptr;
+				lines += fmt::format("; {} {:08X}: {}", name, id, !info ? "not loaded" : info->objConditions.IsTrue(a, player) ? "offered" : "conditions say no");
+			}
+			spdlog::info("Talk: {} ({:08X}) kicked out {} (rank {}), overdue {}, child {}, TLInKindOn {}, quest {}{}", a->GetDisplayFullName(),
+				a->GetFormID(), kicked, a->GetFactionRank(g_evictedFaction, false), overdue, a->IsChild(), g_inKindOn ? g_inKindOn->value : -1.0f,
+				g_quest && g_quest->IsRunning() ? "running" : "NOT running", lines);
+		}
+
+		class DialogueSink final : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
+		{
+		public:
+			RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_e, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
+			{
+				if (a_e && a_e->opening && a_e->menuName == RE::DialogueMenu::MENU_NAME) {
+					Queue([] {
+						auto* mtm = RE::MenuTopicManager::GetSingleton();
+						auto  who = mtm ? mtm->speaker.get() : RE::NiPointer<RE::TESObjectREFR>{};
+						LogTalk(who ? who->As<RE::Actor>() : nullptr);
+					});
+				}
+				return RE::BSEventNotifyControl::kContinue;
+			}
+		};
+
 		// An answer to one of the lines said (each a goodbye): what follows, once the dialogue's closed
 		enum class Said { kPayInKind, kBuyBack, kEarnBack };
 
@@ -1108,6 +1148,10 @@ namespace Houses
 			static CrosshairSink s_crosshair;
 			src->AddEventSink(&s_crosshair);
 		}
+		if (auto* ui = RE::UI::GetSingleton()) {
+			static DialogueSink s_dialogue;
+			ui->AddEventSink<RE::MenuOpenCloseEvent>(&s_dialogue);
+		}
 		if (auto* src = RE::ScriptEventSourceHolder::GetSingleton()) {
 			static TopicSink s_topics;
 			src->AddEventSink<RE::TESTopicInfoEvent>(&s_topics);
@@ -1190,6 +1234,7 @@ namespace Houses
 		g_now = Holds::Check();
 		PendingTick();
 		SyncOverdue();
+		Portraits::Tick();
 		if (g_inKindOn) {
 			g_inKindOn->value = Config::Get().inKind && InKind::Available() ? 1.0f : 0.0f;
 		}

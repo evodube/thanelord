@@ -17,12 +17,12 @@ find_package(nlohmann_json CONFIG REQUIRED)
 add_commonlibsse_plugin(${PROJECT_NAME}
     AUTHOR "evodube"
     USE_ADDRESS_LIBRARY
-    SOURCES src/main.cpp src/Config.cpp src/Lang.cpp src/Holds.cpp src/Houses.cpp src/WebUi.cpp src/InKind.cpp src/Menu.cpp src/Hub.cpp)
+    SOURCES src/main.cpp src/Config.cpp src/Lang.cpp src/Holds.cpp src/Houses.cpp src/WebUi.cpp src/InKind.cpp src/Menu.cpp src/Hub.cpp src/Portraits.cpp)
 
 target_include_directories(${PROJECT_NAME} PRIVATE src extern/SKSEMenuFramework)
 target_precompile_headers(${PROJECT_NAME} PRIVATE src/PCH.h)
 target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
-target_link_libraries(${PROJECT_NAME} PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(${PROJECT_NAME} PRIVATE nlohmann_json::nlohmann_json ole32 windowscodecs)
 
 if (MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /utf-8 /permissive- /Zc:preprocessor)

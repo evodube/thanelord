@@ -7,6 +7,7 @@
 #include "InKind.h"
 #include "Lang.h"
 #include "Menu.h"
+#include "Portraits.h"
 #include "WebUi.h"
 
 namespace
@@ -79,6 +80,7 @@ namespace
 			Lang::Load(Config::Get().language);  // (the game's language is surely known by now)
 			if (Houses::OnDataLoaded()) {
 				InKind::Install();
+				Portraits::Startup();
 				WebUi::Startup();
 				static KeySink keys;
 				if (auto* mgr = RE::BSInputDeviceManager::GetSingleton()) {

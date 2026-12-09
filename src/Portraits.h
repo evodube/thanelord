@@ -1,0 +1,17 @@
+// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
+//
+// Portraits of the tenants for the rolls, drawn by Phantasm (an optional SKSE plugin, Phantasm.dll) as Hearthshop draws
+// its hired hands: each one standing, cut out on a transparent ground, saved once as a PNG in
+// Data\Magelight\ThaneLord\people (named by their plugin and form id, kept between games), drawn when they're near
+// (loaded) the first time the rolls show them. Without Phantasm the rolls draw silhouettes.
+#pragma once
+
+namespace Portraits
+{
+	void          Startup();                        // kDataLoaded: the portraits already made, and Phantasm
+	void          Tick();                           // game thread: the next portrait asked for
+	bool          Available();                      // Phantasm is installed
+	std::string   Url(RE::FormID a_actor);          // "../../people/<file>", or "" (asked for: drawn when they're near)
+	std::uint32_t Stamp();                          // counts up with each new portrait
+}

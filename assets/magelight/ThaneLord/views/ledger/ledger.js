@@ -257,7 +257,7 @@
 			else if (r.can) btn = '<button class="btn sm danger hold" data-hold="evict" data-v="' + r.id + '" title="' + esc(t("ui.evict.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.evict")) + "</span></button>";
 			else btn = '<div class="why">' + esc(r.why.charAt(0).toUpperCase() + r.why.slice(1)) + "</div>";
 			if (r.overdue) btn += '<div class="overdue" title="' + esc(S.cfg.ostim && S.cfg.inKind ? t("ui.overdue.s") : "") + '">' + esc(t("ui.overdue")) + "</div>";
-			return '<div class="person item' + (r.ev ? " out" : "") + '" style="--i:' + k + '"><span class="chip st ' + st[0] + '">' + esc(st[1]) + '</span><div class="ph">' + SIL[r.c ? "c" : r.f ? "f" : "m"] +
+			return '<div class="person item' + (r.ev ? " out" : "") + '" style="--i:' + k + '"><span class="chip st ' + st[0] + '">' + esc(st[1]) + '</span><div class="ph">' + (r.pic ? '<img src="' + esc(r.pic) + '" alt="">' : SIL[r.c ? "c" : r.f ? "f" : "m"]) +
 				'</div><div class="bd"><div class="nm">' + esc(r.name) + '</div><div class="wg">' + esc(r.role) + (r.c || r.ev ? "" : " · " + esc(tf("ui.inc", { gold: num(r.inc) }))) + "</div>" + btn + "</div></div>";
 		}).join("");
 		x += '</div><div class="note mt">' + esc(t("ui.evict.s")) + "</div>";
@@ -320,6 +320,7 @@
 		renderLeaves();
 		const pg = $("page"), top = pg.scrollTop;
 		let body;
+		if (U.house !== U.toldHouse && IN_GAME) { U.toldHouse = U.house; send("ui", { house: U.house || 0 }); }
 		if (U.house) body = pageHouse(houseOf(U.house));
 		else if (typeof U.where === "number") body = !S.holds.some((h) => h.thane) ? '<div class="empty-note">' + esc(t("ui.noThane")) + "</div>" : pageHold(U.where);
 		else if (U.where === "account") body = pageAccount(null);
