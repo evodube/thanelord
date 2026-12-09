@@ -423,7 +423,7 @@ namespace WebUi
 				cd.state = state;
 				cd.imagePath = !own ? "img/cursor.png" : state == ML::kCursorPointer ? gc.pointer.c_str() : gc.arrow.c_str();
 				if (const auto r = g_api->SetViewCursor(g_view, &cd); r != ML::Result::Ok) {
-					spdlog::info("The rolls: the game's cursor wasn't taken ({}): Magelight's arrow", g_api->GetLastErrorMessage(g_mod));
+					spdlog::info("Tenants page: the game's cursor wasn't taken ({}): Magelight's arrow", g_api->GetLastErrorMessage(g_mod));
 					break;
 				}
 			}

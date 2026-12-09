@@ -64,7 +64,7 @@ msg.lookAtDoor = Look at the door of a house in a hold where you're Thane.
 # {0} the house, {1} who lives there
 msg.whoLives = {0}: {1}.
 # {0} the weekly tax, {1} what they can pay, {2} what they owe
-msg.taxLine = Taxed {0} gold a week; they can pay {1}; they owe {2}. (Magelight UI: the full rolls.)
+msg.taxLine = Taxed {0} gold a week; they can pay {1}; they owe {2}. (Magelight UI: the full Tenants page.)
 # {0} someone, {1} the house
 msg.evicted = {0} is kicked out of {1}.
 msg.letBack = {0} is let back into {1}.
@@ -119,9 +119,9 @@ menu.section = Thane Lord
 menu.holdings = Holdings
 menu.settings = Settings
 menu.load = Load a game to see your holdings.
-menu.openLedger = Open the rolls
+menu.openLedger = Open Tenants
 # {0} the key
-menu.openLedger.hint = The rolls open when you close this menu (or press {0} in the game; at a house's door, at that house).
+menu.openLedger.hint = Tenants opens when you close this menu (or press {0} in the game; at a house's door, at that house).
 # {0} the day, {1} when (when.*)
 menu.taxDay = Tax day: {0}, {1}.
 menu.collected = Collected in all: {0} gold.
@@ -155,10 +155,10 @@ col.pays = Pays a week
 gold = {0} gold
 
 set.key = The key
-set.key.label = At a door: that house; anywhere else: the rolls
+set.key.label = At a door: that house; anywhere else: Tenants
 set.key.press = Press a key... (Esc: never mind)
 set.key.hint = Look at the door of a house (in reach) and press it: who lives there and its taxes. Without Magelight UI, a word in the corner; the rest is on the Holdings page.
-set.key.hub = Thane Lord is in Hearthhub's launcher, so this key is off: open the rolls from Hearthhub (at a door, that house). Take it out of the launcher in Hearthhub's settings and this key works again.
+set.key.hub = Thane Lord is in Hearthhub's launcher, so this key is off: open Tenants from Hearthhub (at a door, that house). Take it out of the launcher in Hearthhub's settings and this key works again.
 set.bind = Bind
 set.unbind = Unbind
 key.unbound = Unbound
@@ -171,10 +171,10 @@ set.maxTax = Most tax a house
 set.maxTax.hint = How far the tax slider goes.
 set.defaultTax = Default tax
 set.defaultTax.hint = What a house pays until you set its own tax (0: nothing until you set one).
-set.interface = The rolls (Magelight UI)
+set.interface = Tenants (Magelight UI)
 set.uiScale = Size
 set.fontScale = Text size
-set.interface.hint = Size: how big everything in the rolls is drawn (they still fill the screen). Text size: their words and figures. Also on the rolls' own Settings page.
+set.interface.hint = Size: how big everything in Tenants is drawn (it still fills the screen). Text size: their words and figures. Also on Tenants' own Settings page.
 set.messages = Messages
 set.language = Language
 # {0} the game's language

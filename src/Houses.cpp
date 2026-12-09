@@ -1566,7 +1566,7 @@ namespace Houses
 		const bool loaded = dh && dh->LookupModByName(EspIds::kPlugin);
 		g_espOk = missing.empty();
 		if (!g_espOk) {
-			spdlog::critical("{} {}: kicking out and the dialogue lines are off ({} not found). The rolls and the taxes still work.",
+			spdlog::critical("{} {}: kicking out and the dialogue lines are off ({} not found). Tenants and the taxes still work.",
 				EspIds::kPlugin, loaded ? "is out of date" : "isn't enabled in the load order", missing);
 		}
 		if (!holds || !g_gold) {

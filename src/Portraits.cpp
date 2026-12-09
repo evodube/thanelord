@@ -284,7 +284,7 @@ namespace Portraits
 		auto*       get = mod ? reinterpret_cast<PA::RequestPluginAPIFn>(GetProcAddress(mod, "RequestPluginAPI")) : nullptr;
 		const auto* api = get ? static_cast<const PA::Interface1*>(get(PA::kInterface1)) : nullptr;
 		if (!api) {
-			spdlog::info("Portraits: Phantasm isn't installed: silhouettes in the rolls ({} portraits kept from earlier)", g_portraits.size());
+			spdlog::info("Portraits: Phantasm isn't installed: silhouettes in Tenants ({} portraits kept from earlier)", g_portraits.size());
 			return;
 		}
 		if (api->RegisterClient("thanelord", &OnEvent, nullptr, &g_client) != PA::Result::Ok) {
