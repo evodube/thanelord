@@ -1,6 +1,7 @@
 // Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include "WebUi.h"
+#include "GameCursor.h"
 #include "BuildFlags.h"
 #include "Config.h"
 #include "Holds.h"
@@ -406,6 +407,26 @@ namespace WebUi
 		g_api->RegisterJSListenerEx(g_view, "ui", &OnUi, nullptr);
 		if (Host(3111)) {
 			g_api->SetViewPrepaint(g_view, true);
+		}
+		// The cursor the game shows (its Interface\cursormenu.swf: a cursor mod's, read on the spot), as in Hearthsworn's
+		// ledger, instead of Magelight's arrow; without one, the page's own (img/cursor.png). The I-beam stays over text
+		if (Host(3100) && g_api->QueryCapability("cursor") == 1) {
+			GameCursor::Found gc;
+			const bool        own = GameCursor::Read(gc);
+			ML::CursorDesc    cd{};
+			cd.size = sizeof(cd);
+			cd.hotspotX = own ? gc.hotX : 1.0f;
+			cd.hotspotY = own ? gc.hotY : 1.0f;
+			cd.height = own ? gc.height : 58.0f;  // (vanilla: 42 px in a 640x480 movie, placed at 0.62)
+			cd.pressShrink = true;
+			for (const auto state : { ML::kCursorArrow, ML::kCursorPointer }) {
+				cd.state = state;
+				cd.imagePath = !own ? "img/cursor.png" : state == ML::kCursorPointer ? gc.pointer.c_str() : gc.arrow.c_str();
+				if (const auto r = g_api->SetViewCursor(g_view, &cd); r != ML::Result::Ok) {
+					spdlog::info("The rolls: the game's cursor wasn't taken ({}): Magelight's arrow", g_api->GetLastErrorMessage(g_mod));
+					break;
+				}
+			}
 		}
 		if (Host(2900)) {
 			g_api->SetViewSounds(g_view, "UIJournalOpen", "UIJournalClose");
