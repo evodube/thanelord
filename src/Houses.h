@@ -92,6 +92,7 @@ namespace Houses
 	View Snapshot();            // game thread: everything the ledger shows (the residents counted afresh now and then)
 	View Cached();              // any thread: the last snapshot (for the SKSE Menu Framework page)
 	void Refresh();             // game thread: that snapshot made again now
+	bool EspOk();               // ThaneLord.esp is enabled and up to date (else no kicking out, no dialogue lines)
 
 	// A door the player's looking at: the house behind it (or the one it's the way out of). 0, with why (translated), if
 	// it isn't a house Thane Lord keeps, or not in a hold where you're Thane

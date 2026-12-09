@@ -66,6 +66,7 @@
 		"ui.test.thane": "Make me Thane of every hold", "ui.test.untake": "Take back the test titles", "ui.test.collect": "Tax day now",
 		"ui.loading": "The rolls are being read...", "ui.noThane": "You aren't Thane of any hold yet. Once a Jarl names you Thane, the houses of that hold are yours to tax.",
 		"ui.keyBound": "Key: {key}",
+		"ui.noEsp": "ThaneLord.esp isn't enabled in your load order: taxes work, but kicking out and the dialogue lines are off. Tick it in your mod manager's plugin list.",
 		"ui.back": "Home again for {gold} gold, or in kind: talk to them", "ui.back.gold": "Home again for {gold} gold: talk to them",
 		"ui.overdue": "Overdue", "ui.overdue.s": "Talk to them in person: \"You can pay your taxes in other ways.\"",
 		"ui.chip.inKind": "Paid in kind", "ui.prepaid": "The next tax day is already paid in kind.", "ui.acct.inKind": "in kind",
@@ -313,6 +314,7 @@
 		else if (typeof U.where === "number") body = !S.holds.some((h) => h.thane) ? '<div class="empty-note">' + esc(t("ui.noThane")) + "</div>" : pageHold(U.where);
 		else if (U.where === "account") body = pageAccount(null);
 		else body = pageSettings();
+		if (S.esp === false) body = '<div class="alert" style="margin-bottom:18px"><svg viewBox="0 0 24 24">' + ICON.warn + "</svg><span>" + esc(t("ui.noEsp")) + "</span></div>" + body;
 		pg.innerHTML = body;
 		if (keep) pg.scrollTop = top;
 		else { pg.scrollTop = 0; pg.classList.remove("enter"); void pg.offsetWidth; pg.classList.add("enter"); }

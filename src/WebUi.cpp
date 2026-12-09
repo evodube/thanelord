@@ -67,6 +67,7 @@ namespace WebUi
 			const auto& c = Config::Get();
 			json        j;
 			j["ready"] = v.ready;
+			j["esp"] = Houses::EspOk();
 			auto* player = RE::PlayerCharacter::GetSingleton();
 			j["gold"] = player ? player->GetGoldAmount() : 0;
 			j["now"] = v.now;

@@ -78,6 +78,7 @@ msg.full = Too many are homeless already: let someone back in first.
 # {0} gold, {1} the house
 msg.forgiven = Forgave the {0} gold {1} owed.
 msg.keyBound = Key: {0}
+msg.noEsp = ThaneLord.esp isn't enabled in your load order: tick it in your mod manager's plugin list to kick tenants out.
 msg.testCollected = Tax day: collected.
 
 # ---------------------------------------------------------------- why not
@@ -90,6 +91,7 @@ why.notThane = You aren't Thane of {0}.
 # {0} the house
 why.empty = No one lives in {0}.
 why.child = a child
+why.noEsp = ThaneLord.esp isn't enabled
 why.follower = following you
 # {0} the quest's name
 why.busy = busy with {0}

@@ -45,6 +45,7 @@ namespace Houses
 		std::atomic<std::int64_t>             g_cacheAsked{ 0 };  // when the menu last read g_cached (steady clock)
 		std::atomic<bool>                     g_inGame{ false };
 		bool                                  g_ready = false;
+		bool                                  g_espOk = false;  // ThaneLord.esp's forms were all found
 
 		// ---------------------------------------------------------------- the forms
 		RE::TESBoundObject*        g_gold = nullptr;
@@ -603,7 +604,7 @@ namespace Houses
 			if (g_evictedFaction && a->IsInFaction(g_evictedFaction)) {
 				a->RemoveFromFaction(g_evictedFaction);
 			}
-			if (a->extraList.GetLinkedRef(g_link)) {
+			if (g_link && a->extraList.GetLinkedRef(g_link)) {  // (never the actor's own, unkeyworded linked ref)
 				a->extraList.SetLinkedRef(nullptr, g_link);
 			}
 			a->EvaluatePackage(true, false);  // (their own packages again: home)
@@ -633,6 +634,9 @@ namespace Houses
 		// installing an update, an alias lost), and nobody else is in the faction
 		void Reapply()
 		{
+			if (!g_espOk) {
+				return;
+			}
 			Catalogue();
 			for (auto& [cell, s] : g_state) {
 				for (auto id : s.evicted) {
@@ -1084,10 +1088,23 @@ namespace Houses
 			"LocTypeGuild", "LocTypeDungeon", "LocTypeMine", "LocTypeShip", "LocTypeOrcStronghold", "LocTypeMilitaryFort",
 			"LocTypeMilitaryCamp", "LocTypeStewardsDwelling", "LocTypeJarlsDwelling" });
 		const bool holds = Holds::Init();
-		if (!g_link || !g_evictedFaction || !g_quest || !g_overdueFaction || !g_payInKindInfo || !g_buyBackInfo || !g_earnBackInfo ||
-			!g_returnPrice || !g_inKindOn) {
-			spdlog::critical("{} is missing or out of date: Thane Lord does nothing (enable it in your load order)", EspIds::kPlugin);
-			return false;
+		// ThaneLord.esp: without it the rolls and the taxes still work; kicking out and the dialogue lines don't
+		const std::pair<const char*, bool> forms[]{ { "TLHomelessLink", g_link != nullptr }, { "TLEvictedFaction", g_evictedFaction != nullptr },
+			{ "TLHomelessQuest", g_quest != nullptr }, { "TLOverdueFaction", g_overdueFaction != nullptr }, { "the pay-in-kind line", g_payInKindInfo != 0 },
+			{ "the buy-back line", g_buyBackInfo != 0 }, { "the earn-back line", g_earnBackInfo != 0 }, { "TLReturnPrice", g_returnPrice != nullptr },
+			{ "TLInKindOn", g_inKindOn != nullptr } };
+		std::string missing;
+		for (const auto& [name, ok] : forms) {
+			if (!ok) {
+				missing += fmt::format("{}{}", missing.empty() ? "" : ", ", name);
+			}
+		}
+		auto* dh = RE::TESDataHandler::GetSingleton();
+		const bool loaded = dh && dh->LookupModByName(EspIds::kPlugin);
+		g_espOk = missing.empty();
+		if (!g_espOk) {
+			spdlog::critical("{} {}: kicking out and the dialogue lines are off ({} not found). The rolls and the taxes still work.",
+				EspIds::kPlugin, loaded ? "is out of date" : "isn't enabled in the load order", missing);
 		}
 		if (!holds || !g_gold) {
 			spdlog::critical("Skyrim.esm forms not found (FavorJarlsMakeFriends, GovRuling, Gold): Thane Lord does nothing");
@@ -1227,6 +1244,9 @@ namespace Houses
 				if (!r.evicted) {
 					r.why = Busy(a);
 				}
+				if (!r.evicted && r.why.empty() && !g_espOk) {
+					r.why = Lang::T("why.noEsp");
+				}
 				r.canEvict = !r.evicted && r.why.empty();
 				r.overdue = !r.child && !r.evicted && h.arrears > 0;
 				r.back = r.evicted && !r.child ? ReturnPrice(cell) : 0;  // (a child has no lines: let back in from the rolls)
@@ -1247,6 +1267,8 @@ namespace Houses
 		std::lock_guard lk(g_mtx);
 		g_cached = std::move(v);
 	}
+
+	bool EspOk() { return g_espOk; }
 
 	View Cached()
 	{
@@ -1352,6 +1374,10 @@ namespace Houses
 		}
 		const char* name = a->GetDisplayFullName();
 		if (Evicted(a_cell, a_actor)) {
+			return false;
+		}
+		if (!g_espOk) {
+			a_msg = Lang::T("msg.noEsp");
 			return false;
 		}
 		if (auto busy = Busy(a); !busy.empty()) {
