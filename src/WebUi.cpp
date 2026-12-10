@@ -83,7 +83,7 @@ namespace WebUi
 				days.push_back(Lang::Day(d));
 			}
 			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
-				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
+				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "ownedShare", c.ownedJarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
 				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding }, { "hub", !Hub::OwnKeyOn() },
 				{ "uiScale", c.uiScale }, { "fontScale", c.fontScale } };
 			json holds = json::array();
@@ -206,6 +206,8 @@ namespace WebUi
 					c.backPayWeeks = std::clamp(v, 1, 52);
 				} else if (n == "jarlShare") {
 					c.jarlShare = std::clamp(v, 0, 100);
+				} else if (n == "ownedShare") {
+					c.ownedJarlShare = std::clamp(v, 0, 100);
 				} else if (n == "jailWeeks") {
 					c.jailWeeks = std::clamp(v, 0, 52);
 				} else if (n == "jailDays") {

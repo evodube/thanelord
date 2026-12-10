@@ -291,6 +291,8 @@ namespace Menu
 			Hint(Lang::T("set.backPay.hint"));
 			c |= UI::SliderInt(W("set.jarlShare").c_str(), &v.jarlShare, 0, 100, "%d%%");
 			Hint(Lang::T("set.jarlShare.hint"));
+			c |= UI::SliderInt(W("set.ownedShare").c_str(), &v.ownedJarlShare, 0, 100, "%d%%");
+			Hint(Lang::T("set.ownedShare.hint"));
 			c |= UI::SliderInt(W("set.jailWeeks").c_str(), &v.jailWeeks, 0, 12);
 			Hint(Lang::T("set.jailWeeks.hint"));
 			c |= UI::SliderInt(W("set.jailDays").c_str(), &v.jailDays, 1, 30);

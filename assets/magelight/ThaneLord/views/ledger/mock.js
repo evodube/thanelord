@@ -25,7 +25,7 @@
 		});
 	const S = {
 		ready: true, gold: 2215, now: 210.4, nextIn: 2.6, collected: 1302, homeless: 1, slotsFree: 63,
-		cfg: { key: 64, keyName: "F6", taxDay: 6, days: ["Sundas", "Morndas", "Tirdas", "Middas", "Turdas", "Fredas", "Loredas"], backPay: 4, jarlShare: 75, jailWeeks: 4, jailDays: 3, finePct: 50, maxTax: 300, defaultTax: 0, msg: true, inKind: true, manualScenes: true, ostim: true, testing: true, uiScale: 90, fontScale: 80, testThane: false, binding: false },
+		cfg: { key: 64, keyName: "F6", taxDay: 6, days: ["Sundas", "Morndas", "Tirdas", "Middas", "Turdas", "Fredas", "Loredas"], backPay: 4, jarlShare: 75, ownedShare: 25, jailWeeks: 4, jailDays: 3, finePct: 50, maxTax: 300, defaultTax: 0, msg: true, inKind: true, manualScenes: true, ostim: true, testing: true, uiScale: 90, fontScale: 80, testThane: false, binding: false },
 		holds, houses,
 		account: [[1, "House of Clan Battle-Born", 0, 30, 0, false, 90], [1, "Heimskr's House", 0, 0, 60, false, 0, 2], [1, "Uthgerd's House", 0, 26, 0, false, 79, 1], [1, "Carlotta Valentia's House", 0, 25, 0], [1, "Belethor's General Goods", 0, 60, 0], [1, "Uthgerd's House", 0, 26, 14], [3, "Ysolda's House", 0, 0, 0, true], [8, "House of Clan Battle-Born", 0, 120, 0], [8, "Belethor's General Goods", 0, 39, 21], [8, "Uthgerd's House", 0, 26, 14]]
 			.map(([ago, house, hold, paid, short, kind, jarl, note]) => ({ ago, house, hold, paid, short, kind: !!kind, jarl: jarl || 0, note: note || 0 })),

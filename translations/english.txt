@@ -230,7 +230,7 @@ msg.renamed = {0} is called {1} now.
 
 # ---------------------------------------------------------------- buying houses
 # {0} the house, {1} its price
-msg.bought = {0} is yours, for {1} gold: all its taxes go to you now.
+msg.bought = {0} is yours, for {1} gold: you keep {2}% of its taxes now.
 # {0} the house, {1} its price, {2} the gold you have
 msg.cantAfford = {0} costs {1} gold; you have {2}.
 
@@ -244,7 +244,9 @@ msg.released = {0} is out of jail and home at {1}.
 msg.letOut = You let {0} out of jail: home at {1}.
 
 set.jarlShare = The Jarl's share
-set.jarlShare.hint = Of a house's taxes, the Jarl keeps this percent until you buy the house; then all of it is yours.
+set.jarlShare.hint = Of a house's taxes, the Jarl keeps this percent until you buy the house.
+set.ownedShare = The Jarl's share of houses you own
+set.ownedShare.hint = Once you've bought a house, the Jarl keeps only this percent of its taxes.
 set.jailWeeks = Jail after (tax days behind)
 set.jailWeeks.hint = A household this many tax days behind goes to jail: its grown-ups, for the days below, the debt served. Anyone of them on a quest or following you: a fine instead. 0: never.
 set.jailDays = Days in jail

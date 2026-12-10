@@ -51,7 +51,7 @@
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
 		"ui.today": "Today", "ui.yesterday": "Yesterday", "ui.daysAgo": "{days} days ago",
-		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.own": "Ownership", "ui.own.yours": "Yours", "ui.own.yours.s": "You own this house: all its taxes are yours.", "ui.own.jarl": "The Jarl's", "ui.own.jarl.s": "Until you buy it, the Jarl keeps {jarl}% of its taxes; you get {you}%.", "ui.own.buy": "Buy for {gold} gold", "ui.own.buy.hold": "Hold to buy", "ui.own.poor": "You have {gold} gold.", "ui.chip.owned": "Yours", "ui.youGet": "you get {gold}", "ui.jail": "In jail", "ui.jail.left": "{n} days left", "ui.jail.today": "out today", "ui.letOut": "Let out", "ui.behind": "{n} of {max} tax days behind: then jail (or a fine)", "ui.behind.next": "{n} tax days behind: jail on the next tax day if it isn't paid", "ui.acct.fine": "Fine", "ui.acct.jailed": "Jailed", "ui.acct.jarl": "Jarl {gold}", "ui.set.jarlShare": "The Jarl's share", "ui.set.jarlShare.s": "Of a house's taxes, the Jarl keeps this much until you buy the house.", "ui.set.jailWeeks": "Jail after", "ui.set.jailWeeks.s": "Tax days behind before the grown-ups go to the hold's jail, the debt served. On a quest or following you: a fine instead.", "ui.set.off": "Never", "ui.set.jailDays": "Days in jail", "ui.set.jailDays.s": "Then home again, the debt served.", "ui.set.days": "{count} days", "ui.set.finePct": "Fine", "ui.set.finePct.s": "For those who can't be jailed: what they owe, and this much of it on top.", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
+		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.own": "Ownership", "ui.own.yours": "Yours", "ui.own.yours.s": "You own this house: the Jarl keeps {jarl}% of its taxes; you get {you}%.", "ui.own.jarl": "The Jarl's", "ui.own.jarl.s": "Until you buy it, the Jarl keeps {jarl}% of its taxes; you get {you}%. Bought, you get {owned}%.", "ui.own.buy": "Buy for {gold} gold", "ui.own.buy.hold": "Hold to buy", "ui.own.poor": "You have {gold} gold.", "ui.chip.owned": "Yours", "ui.youGet": "you get {gold}", "ui.jail": "In jail", "ui.jail.left": "{n} days left", "ui.jail.today": "out today", "ui.letOut": "Let out", "ui.behind": "{n} of {max} tax days behind: then jail (or a fine)", "ui.behind.next": "{n} tax days behind: jail on the next tax day if it isn't paid", "ui.acct.fine": "Fine", "ui.acct.jailed": "Jailed", "ui.acct.jarl": "Jarl {gold}", "ui.set.jarlShare": "The Jarl's share", "ui.set.jarlShare.s": "Of a house's taxes, the Jarl keeps this much until you buy the house.", "ui.set.ownedShare": "The Jarl's share, owned", "ui.set.ownedShare.s": "Of the taxes of a house you've bought, the Jarl keeps only this much.", "ui.set.jailWeeks": "Jail after", "ui.set.jailWeeks.s": "Tax days behind before the grown-ups go to the hold's jail, the debt served. On a quest or following you: a fine instead.", "ui.set.off": "Never", "ui.set.jailDays": "Days in jail", "ui.set.jailDays.s": "Then home again, the debt served.", "ui.set.days": "{count} days", "ui.set.finePct": "Fine", "ui.set.finePct.s": "For those who can't be jailed: what they owe, and this much of it on top.", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: Tenants.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open Tenants from Hearthhub (at a door, that house).",
 		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in Tenants is drawn (it still fills the screen).",
@@ -241,6 +241,7 @@
 		return x;
 	}
 
+	const youGet = (h, tax) => Math.round((tax * (100 - (h.owned ? S.cfg.ownedShare : S.cfg.jarlShare))) / 100);
 	function pageHouse(h) {
 		const max = S.cfg.maxTax, tax = U.drag != null ? U.drag : h.tax;
 		const spare = h.means - tax;
@@ -248,7 +249,7 @@
 		const scale = Math.max(max, h.means, 10);
 		let x = '<div><div class="house-grid"><div class="col">';
 		x += '<div class="sheet"><h2>' + esc(t("ui.tax")) + (h.set ? "" : '<span class="aside">' + esc(t("ui.chip.default")) + "</span>") + "</h2>" +
-			'<div class="taxbig"><b class="num" id="taxv">' + num(tax) + "</b><span>" + esc(t("ui.tax.unit")) + (h.owned || tax <= 0 ? "" : ' · <span id="taxyou">' + esc(tf("ui.youGet", { gold: num(Math.round((tax * (100 - S.cfg.jarlShare)) / 100)) })) + "</span>") + "</span></div>" +
+			'<div class="taxbig"><b class="num" id="taxv">' + num(tax) + "</b><span>" + esc(t("ui.tax.unit")) + (tax <= 0 ? "" : ' · <span id="taxyou">' + esc(tf("ui.youGet", { gold: num(youGet(h, tax)) })) + "</span>") + "</span></div>" +
 			'<div class="taxrow"><div class="stepper"><button data-act="step" data-v="-5">−</button></div><input class="range" id="taxr" type="range" min="0" max="' + max + '" step="5" value="' + tax + '" style="--p:' + (tax / max) * 100 + '%"><div class="stepper"><button data-act="step" data-v="5">+</button></div></div>' +
 			'<div class="meansbar"><div class="m" style="width:' + Math.min(100, (h.means / scale) * 100) + '%"></div><div class="t' + (tax > h.means ? " over" : "") + '" id="taxt" style="left:' + Math.min(100, (tax / scale) * 100) + '%"></div></div>' +
 			'<div class="legend"><span>' + esc(t("ui.means")) + ": " + esc(tf("ui.means.s", { gold: num(h.means), word: meansWord(h.means) })) + "</span></div>" +
@@ -257,8 +258,8 @@
 			(h.prepaid > 0 ? '<div class="verdict good" style="text-align:left;margin-top:8px">' + esc(t("ui.prepaid")) + "</div>" : "") + "</div>";
 		const jarl = S.cfg.jarlShare;
 		x += '<div class="sheet"><h2>' + esc(t("ui.own")) + '<span class="aside">' + esc(h.owned ? t("ui.own.yours") : t("ui.own.jarl")) + "</span></h2>" + (h.owned
-			? '<div class="verdict good" style="text-align:left">' + esc(t("ui.own.yours.s")) + "</div>"
-			: '<div class="note">' + esc(tf("ui.own.jarl.s", { jarl, you: 100 - jarl })) + '</div><div class="row mt"><button class="btn gold hold" data-hold="buy" title="' + esc(t("ui.own.buy.hold")) + '"' + (S.gold < h.price ? " disabled" : "") + '><i class="fill"></i><span>' + esc(tf("ui.own.buy", { gold: num(h.price) })) + "</span></button>" +
+			? '<div class="verdict good" style="text-align:left">' + esc(tf("ui.own.yours.s", { jarl: S.cfg.ownedShare, you: 100 - S.cfg.ownedShare })) + "</div>"
+			: '<div class="note">' + esc(tf("ui.own.jarl.s", { jarl, you: 100 - jarl, owned: 100 - S.cfg.ownedShare })) + '</div><div class="row mt"><button class="btn gold hold" data-hold="buy" title="' + esc(t("ui.own.buy.hold")) + '"' + (S.gold < h.price ? " disabled" : "") + '><i class="fill"></i><span>' + esc(tf("ui.own.buy", { gold: num(h.price) })) + "</span></button>" +
 				(S.gold < h.price ? '<span class="note" style="margin-left:12px">' + esc(tf("ui.own.poor", { gold: num(S.gold) })) + "</span>" : "") + "</div>") + "</div>";
 		x += '<div class="sheet"><h2>' + esc(t("ui.owed")) + "</h2>" + (h.arrears > 0
 			? '<div class="row"><div class="owed num grow">' + num(h.arrears) + '</div><button class="btn hold" data-hold="forgive" title="' + esc(t("ui.forgive.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.forgive")) + "</span></button></div>"
@@ -325,6 +326,7 @@
 		x += row(t("ui.set.taxDay"), t("ui.set.taxDay.s"), '<div class="seg">' + c.days.map((d, i) => '<button class="' + (i === c.taxDay ? "on" : "") + '" data-act="taxDay" data-v="' + i + '">' + esc(d.slice(0, 3)) + "</button>").join("") + "</div>");
 		x += row(t("ui.set.backPay"), t("ui.set.backPay.s"), step("backPay", c.backPay, tf("ui.set.weeks", { count: c.backPay })));
 		x += row(t("ui.set.jarlShare"), t("ui.set.jarlShare.s"), step("jarlShare", c.jarlShare, c.jarlShare + "%"));
+		x += row(t("ui.set.ownedShare"), t("ui.set.ownedShare.s"), step("ownedShare", c.ownedShare, c.ownedShare + "%"));
 		x += row(t("ui.set.jailWeeks"), t("ui.set.jailWeeks.s"), step("jailWeeks", c.jailWeeks, c.jailWeeks > 0 ? tf("ui.set.weeks", { count: c.jailWeeks }) : t("ui.set.off")));
 		if (c.jailWeeks > 0) {
 			x += row(t("ui.set.jailDays"), t("ui.set.jailDays.s"), step("jailDays", c.jailDays, tf("ui.set.days", { count: c.jailDays })));
@@ -474,7 +476,7 @@
 		const r = $("taxr");
 		if (r) { r.value = v; r.style.setProperty("--p", (v / +r.max) * 100 + "%"); }
 		if ($("taxv")) $("taxv").textContent = num(v);
-		if ($("taxyou")) $("taxyou").textContent = tf("ui.youGet", { gold: num(Math.round((v * (100 - S.cfg.jarlShare)) / 100)) });
+		if ($("taxyou")) $("taxyou").textContent = tf("ui.youGet", { gold: num(youGet(h, v)) });
 		const tt = $("taxt"); if (tt) { tt.style.left = Math.min(100, (v / scale) * 100) + "%"; tt.classList.toggle("over", v > h.means); }
 		const spare = h.means - v, vd = $("verdict");
 		if (vd) {
@@ -532,7 +534,7 @@
 		taxDay: (el) => { const v = +el.dataset.v; cfg("taxDay", v); S.cfg.taxDay = v; sound("uimenufocus"); render("keep"); },
 		cfgStep: (el) => {
 			const n = el.dataset.n, d = +el.dataset.v, c = S.cfg;
-			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax], uiScale: ["uiScale", 5, 70, 130], fontScale: ["fontScale", 5, 60, 150], jarlShare: ["jarlShare", 5, 0, 100], jailWeeks: ["jailWeeks", 1, 0, 12], jailDays: ["jailDays", 1, 1, 30], finePct: ["finePct", 10, 0, 300] };
+			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax], uiScale: ["uiScale", 5, 70, 130], fontScale: ["fontScale", 5, 60, 150], jarlShare: ["jarlShare", 5, 0, 100], ownedShare: ["ownedShare", 5, 0, 100], jailWeeks: ["jailWeeks", 1, 0, 12], jailDays: ["jailDays", 1, 1, 30], finePct: ["finePct", 10, 0, 300] };
 			const m = map[n]; if (!m) return;
 			c[m[0]] = Math.max(m[2], Math.min(m[3], c[m[0]] + d * m[1]));
 			if (n === "maxTax") c.defaultTax = Math.min(c.defaultTax, c.maxTax);

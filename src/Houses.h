@@ -61,7 +61,7 @@ namespace Houses
 		int                   lastDue = 0;      // last tax day: what was due
 		int                   athome = 0;       // grown-ups still living there
 		int                   prepaid = 0;      // tax days already paid in kind (the next one is free)
-		bool                  owned = false;    // bought: all its taxes are yours
+		bool                  owned = false;    // bought: the Jarl keeps less of its taxes
 		int                   price = 0;        // what it costs to buy
 		int                   behind = 0;       // tax days in a row they've ended owing
 		std::vector<Resident> residents;
@@ -120,7 +120,7 @@ namespace Houses
 	// pay its taxes. Into their own house again: SendHome
 	bool MoveTo(RE::FormID a_from, RE::FormID a_actor, RE::FormID a_to, std::string& a_msg);
 	bool SendHome(RE::FormID a_actor, std::string& a_msg);  // someone moved goes back to their own house
-	bool Buy(RE::FormID a_cell, std::string& a_msg);        // buy the house: its taxes all yours from then on
+	bool Buy(RE::FormID a_cell, std::string& a_msg);        // buy the house: more of its taxes yours from then on
 	bool LetOut(RE::FormID a_actor, std::string& a_msg);    // out of jail early (home again, the debt still served)
 	// A house's name (in the rolls, and in the game: its doors, "Entering ..."); empty: its own name again
 	void Rename(RE::FormID a_cell, std::string a_name, std::string& a_msg);

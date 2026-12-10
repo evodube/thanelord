@@ -41,7 +41,7 @@ namespace Houses
 			int                  behind = 0;    // tax days in a row they've ended owing something
 		};
 
-		std::set<RE::FormID> g_owned;  // the houses you bought: all their taxes are yours (else the Jarl keeps a share)
+		std::set<RE::FormID> g_owned;  // the houses you bought: the Jarl keeps less of their taxes
 
 		// in the hold's jail for the household's debts, until a game day
 		struct Jail
@@ -922,13 +922,14 @@ namespace Houses
 			}
 		}
 
-		// your share of what a house pays: all of it once you've bought it, else what the Jarl leaves you
+		// your share of what a house pays: what the Jarl leaves you (75% his until you buy the house, 25% once you have)
 		int Yours(RE::FormID a_cell, int a_gold)
 		{
-			if (g_owned.contains(a_cell) || a_gold <= 0) {
+			if (a_gold <= 0) {
 				return a_gold;
 			}
-			return static_cast<int>(std::lround(a_gold * (100 - Config::Get().jarlShare) / 100.0));
+			const int jarl = g_owned.contains(a_cell) ? Config::Get().ownedJarlShare : Config::Get().jarlShare;
+			return static_cast<int>(std::lround(a_gold * (100 - jarl) / 100.0));
 		}
 
 		// what a house costs to buy: a home 2000, a farm 3000, a shop 3500, and 25 gold more for each gold a week the
@@ -2484,7 +2485,7 @@ namespace Houses
 		player->RemoveItem(g_gold, price, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
 		g_owned.insert(a_cell);
 		spdlog::info("Bought: {} for {} gold", HouseName(*i), price);
-		a_msg = Lang::F("msg.bought", HouseName(*i), price);
+		a_msg = Lang::F("msg.bought", HouseName(*i), price, 100 - Config::Get().ownedJarlShare);
 		return true;
 	}
 

@@ -59,6 +59,7 @@ namespace Config
 		g_s.inKind = ReadInt("Taxes", "InKind", d.inKind ? 1 : 0) != 0;
 		g_s.manualScenes = ReadInt("Taxes", "ManualScenes", d.manualScenes ? 1 : 0) != 0;
 		g_s.jarlShare = std::clamp(ReadInt("Taxes", "JarlShare", d.jarlShare), 0, 100);
+		g_s.ownedJarlShare = std::clamp(ReadInt("Taxes", "OwnedJarlShare", d.ownedJarlShare), 0, 100);
 		g_s.buyPrice = std::clamp(ReadInt("Taxes", "BuyPrice", d.buyPrice), 10, 1000);
 		g_s.jailWeeks = std::clamp(ReadInt("Debts", "JailWeeks", d.jailWeeks), 0, 52);
 		g_s.jailDays = std::clamp(ReadInt("Debts", "JailDays", d.jailDays), 1, 30);
@@ -82,6 +83,7 @@ namespace Config
 		Write("Taxes", "InKind", g_s.inKind ? "1" : "0");
 		Write("Taxes", "ManualScenes", g_s.manualScenes ? "1" : "0");
 		Write("Taxes", "JarlShare", std::to_string(g_s.jarlShare));
+		Write("Taxes", "OwnedJarlShare", std::to_string(g_s.ownedJarlShare));
 		Write("Taxes", "BuyPrice", std::to_string(g_s.buyPrice));
 		Write("Debts", "JailWeeks", std::to_string(g_s.jailWeeks));
 		Write("Debts", "JailDays", std::to_string(g_s.jailDays));
