@@ -904,3 +904,21 @@ body.dd .findbar input:focus { border-color: #c4946a; }
 body.dd .findbar input::placeholder { color: var(--dd-faint); }
 body.dd .findbar .seg button .n { margin-left: 4px; color: var(--dd-faint); }
 body.dd .findbar .seg button.on .n { color: var(--dd-text); }
+
+/* ---------------- standing, moods */
+body.dd .meter { position: relative; height: 8px; background: rgba(160, 118, 84, 0.16); margin: 6px 0 2px; }
+body.dd .meter .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #8a6446; }
+body.dd .meter b { display: none; }
+body.dd .meter .fill { position: absolute; top: 0; bottom: 0; }
+body.dd .meter .fill.pos { background: linear-gradient(90deg, rgba(76, 187, 76, 0.45), rgba(76, 187, 76, 0.85)); }
+body.dd .meter .fill.neg { background: linear-gradient(90deg, #b8281c, rgba(184, 40, 28, 0.55)); }
+body.dd .page.enter .meter .fill { animation: fill 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+body.dd .page.enter .meter .fill.pos { transform-origin: 0 50%; }
+body.dd .page.enter .meter .fill.neg { transform-origin: 100% 50%; }
+body.dd .standrow { padding: 10px 0; border-bottom: 1px solid rgba(160, 118, 84, 0.14); }
+body.dd .standrow:last-child { border-bottom: 0; }
+body.dd .standrow .who { display: flex; align-items: baseline; gap: 12px; }
+body.dd .standrow .t { flex: 1; font: 400 calc(19px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.05em; text-transform: uppercase; color: var(--dd-text); }
+body.dd .standrow .b { font: 400 calc(14px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dd-muted); }
+body.dd .standrow .eff { margin-top: 6px; font: 300 calc(16px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
+body.dd .sheet.stand h2 .aside { max-width: 60%; text-align: right; }

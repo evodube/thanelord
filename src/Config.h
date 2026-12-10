@@ -28,6 +28,7 @@ namespace Config
 		int  finePercent = 50;    // the fine on top of the debt, for those who can't be jailed (on a quest, following you)
 		int  collectorSqueeze = 50; // a housecarl collecting: a household behind gives up this percent of a week's means more
 		int  collectorCut = 10;     // ... and the housecarl keeps this percent of it
+		bool standing = true;       // rewards and consequences: the Jarl's standing, the towns' opinion, the households' moods
 		int  innBeds = 4;           // those kicked out spend evenings and nights at their town's inn, this many an inn (0: the street)
 		// [Interface]
 		int  uiScale = 90;        // the rolls' size, percent of the screen they'd fill (70-130)

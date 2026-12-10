@@ -52,7 +52,7 @@
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
 		"ui.today": "Today", "ui.yesterday": "Yesterday", "ui.daysAgo": "{days} days ago",
-		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.own": "Ownership", "ui.own.yours": "Yours", "ui.own.yours.s": "You own this house: the Jarl keeps {jarl}% of its taxes; you get {you}%.", "ui.own.jarl": "The Jarl's", "ui.own.jarl.s": "Until you buy it, the Jarl keeps {jarl}% of its taxes; you get {you}%. Bought, you get {owned}%.", "ui.own.buy": "Buy for {gold} gold", "ui.own.buy.hold": "Hold to buy", "ui.own.poor": "You have {gold} gold.", "ui.chip.owned": "Yours", "ui.youGet": "you get {gold}", "ui.jail": "In jail", "ui.jail.left": "{n} days left", "ui.jail.today": "out today", "ui.letOut": "Let out", "ui.behind": "{n} of {max} tax days behind: then jail (or a fine)", "ui.behind.next": "{n} tax days behind: jail on the next tax day if it isn't paid", "ui.acct.fine": "Fine", "ui.acct.jailed": "Jailed", "ui.acct.jarl": "Jarl {gold}", "ui.set.jarlShare": "The Jarl's share", "ui.set.jarlShare.s": "Of a house's taxes, the Jarl keeps this much until you buy the house.", "ui.set.ownedShare": "The Jarl's share, owned", "ui.set.ownedShare.s": "Of the taxes of a house you've bought, the Jarl keeps only this much.", "ui.set.jailWeeks": "Jail after", "ui.set.jailWeeks.s": "Tax days behind before the grown-ups go to the hold's jail, the debt served. On a quest or following you: a fine instead.", "ui.set.off": "Never", "ui.set.jailDays": "Days in jail", "ui.set.jailDays.s": "Then home again, the debt served.", "ui.set.days": "{count} days", "ui.set.finePct": "Fine", "ui.set.finePct.s": "For those who can't be jailed: what they owe, and this much of it on top.", "ui.carl": "Debt collector", "ui.carl.none": "{hold} has no housecarl to collect for you.", "ui.carl.dead": "{name}, your housecarl here, is dead.", "ui.carl.s": "On tax days {name} goes round the households that are behind: each gives up {pct}% of a week's means more toward its debt. {name} keeps {cut}% of it.", "ui.carl.following": "{name} is following you: no rounds while that lasts.", "ui.carl.on": "Collecting", "ui.carl.off": "Not collecting", "ui.carl.assign": "Send on rounds", "ui.carl.dismiss": "Call off", "ui.tenant.find": "Find a tenant", "ui.tenant.title": "A tenant for {house}", "ui.tenant.s": "They'll live here from now on and pay its taxes: their days as before, their evenings and nights here, a bed of their own.", "ui.tenant.out": "Kicked out", "ui.tenant.homeless": "No house of their own", "ui.tenant.inn": "Living at the inn", "ui.tenant.follower": "Followers here", "ui.tenant.none": "No one in {hold} needs a house.", "ui.tenant.reading": "Asking around...", "ui.tenant.fromHouse": "Once of {house}", "ui.childRole": "Child", "ui.set.innBeds": "Nights at the inn", "ui.set.innBeds.s": "Those kicked out spend their evenings and nights at their town's inn, this many an inn at most; the rest stay on the street.", "ui.set.innBeds.v": "{count} an inn", "ui.atInn": "Nights at {inn}", "ui.find": "Find a house or a name", "ui.filter.all": "All", "ui.filter.owed": "Overdue", "ui.filter.owned": "Yours", "ui.filter.empty": "Empty", "ui.filter.out": "Kicked out", "ui.filter.jail": "In jail", "ui.filter.untaxed": "Untaxed", "ui.filter.none": "No house matches.", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
+		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.own": "Ownership", "ui.own.yours": "Yours", "ui.own.yours.s": "You own this house: the Jarl keeps {jarl}% of its taxes; you get {you}%.", "ui.own.jarl": "The Jarl's", "ui.own.jarl.s": "Until you buy it, the Jarl keeps {jarl}% of its taxes; you get {you}%. Bought, you get {owned}%.", "ui.own.buy": "Buy for {gold} gold", "ui.own.buy.hold": "Hold to buy", "ui.own.poor": "You have {gold} gold.", "ui.chip.owned": "Yours", "ui.youGet": "you get {gold}", "ui.jail": "In jail", "ui.jail.left": "{n} days left", "ui.jail.today": "out today", "ui.letOut": "Let out", "ui.behind": "{n} of {max} tax days behind: then jail (or a fine)", "ui.behind.next": "{n} tax days behind: jail on the next tax day if it isn't paid", "ui.acct.fine": "Fine", "ui.acct.jailed": "Jailed", "ui.acct.jarl": "Jarl {gold}", "ui.set.jarlShare": "The Jarl's share", "ui.set.jarlShare.s": "Of a house's taxes, the Jarl keeps this much until you buy the house.", "ui.set.ownedShare": "The Jarl's share, owned", "ui.set.ownedShare.s": "Of the taxes of a house you've bought, the Jarl keeps only this much.", "ui.set.jailWeeks": "Jail after", "ui.set.jailWeeks.s": "Tax days behind before the grown-ups go to the hold's jail, the debt served. On a quest or following you: a fine instead.", "ui.set.off": "Never", "ui.set.jailDays": "Days in jail", "ui.set.jailDays.s": "Then home again, the debt served.", "ui.set.days": "{count} days", "ui.set.finePct": "Fine", "ui.set.finePct.s": "For those who can't be jailed: what they owe, and this much of it on top.", "ui.carl": "Debt collector", "ui.carl.none": "{hold} has no housecarl to collect for you.", "ui.carl.dead": "{name}, your housecarl here, is dead.", "ui.carl.s": "On tax days {name} goes round the households that are behind: each gives up {pct}% of a week's means more toward its debt. {name} keeps {cut}% of it.", "ui.carl.following": "{name} is following you: no rounds while that lasts.", "ui.carl.on": "Collecting", "ui.carl.off": "Not collecting", "ui.carl.assign": "Send on rounds", "ui.carl.dismiss": "Call off", "ui.tenant.find": "Find a tenant", "ui.tenant.title": "A tenant for {house}", "ui.tenant.s": "They'll live here from now on and pay its taxes: their days as before, their evenings and nights here, a bed of their own.", "ui.tenant.out": "Kicked out", "ui.tenant.homeless": "No house of their own", "ui.tenant.inn": "Living at the inn", "ui.tenant.follower": "Followers here", "ui.tenant.none": "No one in {hold} needs a house.", "ui.tenant.reading": "Asking around...", "ui.tenant.fromHouse": "Once of {house}", "ui.childRole": "Child", "ui.set.innBeds": "Nights at the inn", "ui.set.innBeds.s": "Those kicked out spend their evenings and nights at their town's inn, this many an inn at most; the rest stay on the street.", "ui.set.innBeds.v": "{count} an inn", "ui.atInn": "Nights at {inn}", "ui.find": "Find a house or a name", "ui.filter.all": "All", "ui.filter.owed": "Overdue", "ui.filter.owned": "Yours", "ui.filter.empty": "Empty", "ui.filter.out": "Kicked out", "ui.filter.jail": "In jail", "ui.filter.untaxed": "Untaxed", "ui.filter.none": "No house matches.", "ui.stand": "Standing", "ui.stand.jarl": "The Jarl", "ui.stand.towns": "The townsfolk", "ui.band.5": "Honoured", "ui.band.4": "Favoured", "ui.band.3": "Neutral", "ui.band.2": "Disliked", "ui.band.1": "Despised", "ui.stand.share": "The Jarl keeps {share}% of the taxes ({owned}% of houses you own).", "ui.stand.better": "He favours you: he keeps less than usual.", "ui.stand.worse": "He keeps more than usual.", "ui.stand.gift": "He sends gold every four tax days.", "ui.stand.warned": "His steward has warned you. Below -80 he takes back your right to tax the hold.", "ui.stand.revoked": "Your right to tax {hold} is taken back: its taxes go to the Jarl, and you can't kick anyone out, buy houses or raise taxes here until his opinion is -40 or better again. Forgiving debts and letting people back in mends it.", "ui.stand.s": "Fair taxes, forgiving debts and letting people back in raise it; kicking people out (children above all), jail and heavy taxes lower it. The towns' opinion reaches the Jarl every tax day.", "ui.mood": "The household", "ui.mood.5": "Content", "ui.mood.4": "Pleased", "ui.mood.3": "Steady", "ui.mood.2": "Grumbling", "ui.mood.1": "Resentful", "ui.mood.s": "Content households now and then pay a week ahead or send a gift. A tax they can easily pay, forgiving debts and letting people back in please them; kicking people out, jail and a tax they can't pay don't.", "ui.chip.ahead": "Paid ahead", "ui.acct.ahead": "Ahead", "ui.acct.gift": "Gift", "ui.set.standing": "Rewards and consequences", "ui.set.standing.s": "How you treat a hold's people moves the Jarl's standing, the towns' opinion and each household's mood.", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: Tenants.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open Tenants from Hearthhub (at a door, that house).",
 		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in Tenants is drawn (it still fills the screen).",
@@ -208,6 +208,9 @@
 		if (!h.set && h.tax > 0) c.push(["dim", t("ui.chip.default")]);
 		if (h.prepaid > 0) c.push(["good", t("ui.chip.inKind")]);
 		if (h.owned) c.unshift(["owned", t("ui.chip.owned")]);
+		if (h.ahead > 0) c.push(["good", t("ui.chip.ahead")]);
+		if (S.cfg.standing && (h.mood || 0) >= 60) c.push(["good", t("ui.mood.5")]);
+		if (S.cfg.standing && (h.mood || 0) <= -60) c.push(["bad", t("ui.mood.1")]);
 		if (h.res.some((r) => r.jail != null && r.jail >= 0)) c.push(["bad", t("ui.jail")]);
 		return '<div class="chips">' + c.map((x) => '<span class="chip ' + x[0] + '">' + esc(x[1]) + "</span>").join("") + "</div>";
 	}
@@ -227,6 +230,15 @@
 		x += '<div class="sheet" style="margin-bottom:20px"><div class="row"><div class="grow"><h2 style="margin:0">' + esc(t("ui.every")) + '</h2><div class="note">' + esc(tf("ui.every.s", { hold: hl.title })) + "</div></div>" +
 			'<div class="stepper"><button data-act="every" data-v="-5">−</button><b class="num">' + all + '</b><button data-act="every" data-v="5">+</button></div>' +
 			'<button class="btn" data-act="everyGo" data-ml-sound="itmgolddownsd">' + esc(t("ui.every.go")) + "</button></div></div>";
+		const st = hl.stand;
+		if (S.cfg.standing && st) {
+			x += '<div class="sheet stand" style="margin-bottom:20px"><h2>' + esc(t("ui.stand")) + "</h2>" + '<div class="note" style="margin:-4px 0 8px">' + esc(t("ui.stand.s")) + "</div>" +
+				(st.revoked ? '<div class="alert" style="margin-bottom:12px">' + esc(tf("ui.stand.revoked", { hold: hl.title })) + "</div>" : "") +
+				'<div class="standrow"><div class="who"><span class="t">' + esc(hl.jarl || t("ui.stand.jarl")) + '</span><span class="b">' + esc(t("ui.band." + band(st.jarl))) + "</span></div>" + meter(st.jarl) +
+				'<div class="eff">' + esc(tf("ui.stand.share", { share: st.share, owned: st.shareOwned }) + (st.share < S.cfg.jarlShare ? " " + t("ui.stand.better") : st.share > S.cfg.jarlShare ? " " + t("ui.stand.worse") : "") +
+					(st.jarl >= 60 ? " " + t("ui.stand.gift") : "") + (st.warned && !st.revoked ? " " + t("ui.stand.warned") : "")) + "</div></div>" +
+				(st.towns || []).map((tw) => '<div class="standrow"><div class="who"><span class="t">' + esc(tw.name) + '</span><span class="b">' + esc(t("ui.band." + band(tw.o))) + "</span></div>" + meter(tw.o) + "</div>").join("") + "</div>";
+		}
 		const carl = hl.carl || { state: 0 };
 		x += '<div class="sheet carl" style="margin-bottom:20px"><div class="row"><div class="grow"><h2 style="margin:0">' + esc(t("ui.carl")) + (carl.state ? '<span class="aside">' + esc(carl.name) + "</span>" : "") + "</h2>";
 		if (!carl.state) x += '<div class="note">' + esc(tf("ui.carl.none", { hold: hl.title })) + "</div></div></div></div>";
@@ -263,7 +275,14 @@
 		return x;
 	}
 
-	const youGet = (h, tax) => Math.round((tax * (100 - (h.owned ? S.cfg.ownedShare : S.cfg.jarlShare))) / 100);
+	const shareOf = (h) => { const hl = hold(h.hold), st = hl && hl.stand; return st ? (h.owned ? st.shareOwned : st.share) : h.owned ? S.cfg.ownedShare : S.cfg.jarlShare; };
+	const youGet = (h, tax) => Math.round((tax * (100 - shareOf(h))) / 100);
+	const band = (v) => (v >= 60 ? 5 : v >= 20 ? 4 : v > -20 ? 3 : v > -60 ? 2 : 1);
+	function meter(v) {
+		const pct = (v + 100) / 2;
+		return '<div class="meter"><i class="mid"></i><b style="left:' + Math.min(Math.max(v, 0), 100) / 2 + 50 + "%;width:0\"></b><span class=\"fill " + (v >= 0 ? "pos" : "neg") + '" style="' +
+			(v >= 0 ? "left:50%;width:" + v / 2 + "%" : "left:" + pct + "%;width:" + -v / 2 + "%") + '"></span></div>';
+	}
 	function pageHouse(h) {
 		const max = S.cfg.maxTax, tax = U.drag != null ? U.drag : h.tax;
 		const spare = h.means - tax;
@@ -278,10 +297,11 @@
 			'<div class="verdict ' + verdict[0] + '" id="verdict" style="text-align:left;margin-top:12px">' + esc(verdict[1]) + "</div>" +
 			(h.set ? "" : '<div class="note mt">' + esc(t("ui.tax.default")) + "</div>") +
 			(h.prepaid > 0 ? '<div class="verdict good" style="text-align:left;margin-top:8px">' + esc(t("ui.prepaid")) + "</div>" : "") + "</div>";
-		const jarl = S.cfg.jarlShare;
+		const jarl = shareOf(h);
+		if (S.cfg.standing) x += '<div class="sheet"><h2>' + esc(t("ui.mood")) + '<span class="aside">' + esc(t("ui.mood." + band(h.mood || 0))) + "</span></h2>" + meter(h.mood || 0) + '<div class="note mt">' + esc(t("ui.mood.s")) + "</div></div>";
 		x += '<div class="sheet"><h2>' + esc(t("ui.own")) + '<span class="aside">' + esc(h.owned ? t("ui.own.yours") : t("ui.own.jarl")) + "</span></h2>" + (h.owned
-			? '<div class="verdict good" style="text-align:left">' + esc(tf("ui.own.yours.s", { jarl: S.cfg.ownedShare, you: 100 - S.cfg.ownedShare })) + "</div>"
-			: '<div class="note">' + esc(tf("ui.own.jarl.s", { jarl, you: 100 - jarl, owned: 100 - S.cfg.ownedShare })) + '</div><div class="row mt"><button class="btn gold hold" data-hold="buy" title="' + esc(t("ui.own.buy.hold")) + '"' + (S.gold < h.price ? " disabled" : "") + '><i class="fill"></i><span>' + esc(tf("ui.own.buy", { gold: num(h.price) })) + "</span></button>" +
+			? '<div class="verdict good" style="text-align:left">' + esc(tf("ui.own.yours.s", { jarl: shareOf(h), you: 100 - shareOf(h) })) + "</div>"
+			: '<div class="note">' + esc(tf("ui.own.jarl.s", { jarl, you: 100 - jarl, owned: 100 - shareOf(Object.assign({}, h, { owned: true })) })) + '</div><div class="row mt"><button class="btn gold hold" data-hold="buy" title="' + esc(t("ui.own.buy.hold")) + '"' + (S.gold < h.price ? " disabled" : "") + '><i class="fill"></i><span>' + esc(tf("ui.own.buy", { gold: num(h.price) })) + "</span></button>" +
 				(S.gold < h.price ? '<span class="note" style="margin-left:12px">' + esc(tf("ui.own.poor", { gold: num(S.gold) })) + "</span>" : "") + "</div>") + "</div>";
 		x += '<div class="sheet"><h2>' + esc(t("ui.owed")) + "</h2>" + (h.arrears > 0
 			? '<div class="row"><div class="owed num grow">' + num(h.arrears) + '</div><button class="btn hold" data-hold="forgive" title="' + esc(t("ui.forgive.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.forgive")) + "</span></button></div>"
@@ -321,6 +341,8 @@
 	// The account: every tax day's take on the left; on the right, the total and each house's share
 	function payCell(l) {
 		if (l.kind) return '<span class="chip favors">' + esc(t("ui.acct.inKind")) + "</span>";
+		if (l.note === 4) return '<span class="chip good">' + esc(t("ui.acct.ahead")) + '</span><b class="num">' + num(l.paid) + "</b>";
+		if (l.note === 5) return '<span class="chip good">' + esc(t("ui.acct.gift")) + '</span><b class="num">' + num(l.paid) + "</b>";
 		if (l.note === 2) return '<span class="chip bad">' + esc(t("ui.acct.jailed")) + '</span><span class="chip dim">' + esc(tf("ui.short", { gold: num(l.short) })) + "</span>";
 		return (l.jarl > 0 ? '<span class="jarl">' + esc(tf("ui.acct.jarl", { gold: num(l.jarl) })) + "</span>" : "") + (l.note === 1 ? '<span class="chip warn">' + esc(t("ui.acct.fine")) + "</span>" : "") +
 			'<b class="num">' + num(l.paid) + "</b>" + (l.short > 0 ? '<span class="chip bad">' + esc(tf("ui.short", { gold: num(l.short) })) + "</span>" : "");
@@ -358,6 +380,7 @@
 			x += row(t("ui.set.finePct"), t("ui.set.finePct.s"), step("finePct", c.finePct, c.finePct + "%"));
 		}
 		x += row(t("ui.set.msg"), t("ui.set.msg.s"), '<button class="switch' + (c.msg ? " on" : "") + '" data-act="msg"></button>');
+		x += row(t("ui.set.standing"), t("ui.set.standing.s"), '<button class="switch' + (c.standing ? " on" : "") + '" data-act="standingCfg"></button>');
 		if (c.ostim) x += row(t("ui.set.inKind"), t("ui.set.inKind.s"), '<button class="switch' + (c.inKind ? " on" : "") + '" data-act="inKindCfg"></button>');
 		if (c.ostim && c.inKind) x += row(t("ui.set.manual"), t("ui.set.manual.s"), '<button class="switch' + (c.manualScenes ? " on" : "") + '" data-act="manualCfg"></button>');
 		x += '</div><div class="sheet">';
@@ -582,6 +605,7 @@
 			render("keep");
 		},
 		msg: () => { S.cfg.msg = !S.cfg.msg; cfg("msg", S.cfg.msg ? 1 : 0); render("keep"); },
+		standingCfg: () => { S.cfg.standing = !S.cfg.standing; cfg("standing", S.cfg.standing ? 1 : 0); render("keep"); },
 		inKindCfg: () => { S.cfg.inKind = !S.cfg.inKind; cfg("inKind", S.cfg.inKind ? 1 : 0); render("keep"); },
 		manualCfg: () => { S.cfg.manualScenes = !S.cfg.manualScenes; cfg("manualScenes", S.cfg.manualScenes ? 1 : 0); render("keep"); },
 		testThane: (el) => { act("testThane", { v: +el.dataset.v }); },

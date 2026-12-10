@@ -264,3 +264,16 @@ msg.carlOn = {0} will collect back taxes in {1} on tax days (while not following
 msg.carlOff = {0} no longer collects back taxes in {1}.
 # {0} someone
 msg.jailDeal = {0} kept their side of the deal: out of jail, the debt served.
+
+# ---------------------------------------------------------------- standing: rewards and consequences
+# {0} the house, {1} gold
+msg.gift = {0} sent you {1} gold with their thanks.
+# {0} the Jarl, {1} gold, {2} the hold
+msg.jarlGift = {0} sends you {1} gold for how you look after {2}'s people.
+# {0} the hold, {1} the Jarl
+msg.warned = The steward of {0} warns you: {1} is losing patience with how you treat his people.
+# {0} the Jarl, {1} the hold
+msg.revoked = {0} has taken back your right to tax the houses of {1}. Treat its people better to earn it back.
+msg.restored = {0} restores your right to tax the houses of {1}.
+# {0} the hold
+msg.revokedNo = You've lost the right to do that in {0} until the Jarl thinks better of you.

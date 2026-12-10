@@ -65,6 +65,8 @@ namespace Houses
 		bool                  owned = false;    // bought: the Jarl keeps less of its taxes
 		int                   price = 0;        // what it costs to buy
 		int                   behind = 0;       // tax days in a row they've ended owing
+		int                   mood = 0;         // the household's mood toward you (-100 to 100)
+		int                   ahead = 0;        // tax days paid ahead in gold
 		std::vector<Resident> residents;
 	};
 
@@ -85,7 +87,7 @@ namespace Houses
 		int         shortBy = 0;  // what they couldn't pay
 		bool        kind = false; // paid in kind (no gold)
 		int         jarl = 0;     // the Jarl's share of it (a house you haven't bought)
-		int         note = 0;     // 0 taxes, 1 a fine (paid what was owed and a fine), 2 jailed (owed: shortBy)
+		int         note = 0;     // 0 taxes, 1 a fine, 2 jailed (owed: shortBy), 3 the housecarl's rounds, 4 paid ahead, 5 a gift
 	};
 
 	struct View
@@ -110,6 +112,16 @@ namespace Houses
 		int         kind = 0;    // 0 kicked out (of `from`), 1 townsfolk with no house of their own, 2 living at an inn, 3 a follower (from: where)
 		std::string from;
 		RE::FormID  fromCell = 0;
+	};
+
+	struct Standing  // how a hold sees you
+	{
+		int  jarl = 0;           // the Jarl's standing, -100 to 100
+		bool warned = false;     // the steward has warned you
+		bool revoked = false;    // your right to tax the hold taken back (until it's 40 or more again)
+		int  share = 75;         // the Jarl's share now (a house you haven't bought)
+		int  shareOwned = 25;    // ... and one you have
+		std::vector<std::pair<std::string, int>> towns;  // each town's opinion
 	};
 
 	struct Collector  // a hold's debt collector: its housecarl
@@ -146,6 +158,7 @@ namespace Houses
 	std::vector<Candidate> Tenants(RE::FormID a_cell);      // who could move into it (its hold's kicked out and homeless)
 	bool      SetCollector(int a_hold, bool a_on, std::string& a_msg);
 	Collector CollectorOf(int a_hold);
+	Standing  StandingOf(int a_hold);
 	// A house's name (in the rolls, and in the game: its doors, "Entering ..."); empty: its own name again
 	void Rename(RE::FormID a_cell, std::string a_name, std::string& a_msg);
 	// A tenant of an overdue household settles it in kind: an OStim scene with you, and once it's over what they owe

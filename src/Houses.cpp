@@ -1,5 +1,6 @@
 // Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
+#include <random>
 #include "Houses.h"
 #include "Config.h"
 #include "EspIds.h"
@@ -25,6 +26,8 @@ namespace Houses
 		constexpr std::uint32_t kRecJail = 'JAIL';  // who's in jail for their household's debts
 		constexpr std::uint32_t kRecClaims = 'CLAM';// beds and doors given to those moved in (and what they had before)
 		constexpr std::uint32_t kRecCollect = 'COLL';// the holds whose housecarl collects back taxes
+		constexpr std::uint32_t kRecMood = 'MOOD';  // each household's mood, and tax days paid ahead
+		constexpr std::uint32_t kRecRepute = 'REPU';// the Jarls' standing, warnings and revoked rights, the towns' opinions
 		constexpr std::uint32_t kCosaveVersion = 1;
 		constexpr std::size_t   kAccountLines = 120;
 		constexpr int           kFactionHouseCap = 10;  // a faction owning a house with more members than this isn't a family
@@ -41,6 +44,8 @@ namespace Houses
 			int                  prepaid = 0;   // tax days paid in kind ahead (0 or 1)
 			std::set<RE::FormID> evicted;       // kicked out (and not let back in)
 			int                  behind = 0;    // tax days in a row they've ended owing something
+			int                  mood = 0;      // the household's mood toward you, -100 (resentful) to 100 (content)
+			int                  ahead = 0;     // tax days already paid in gold, ahead (a content household)
 		};
 
 		std::set<RE::FormID> g_owned;  // the houses you bought: the Jarl keeps less of their taxes
@@ -986,13 +991,69 @@ namespace Houses
 			}
 		}
 
+		// ---------------------------------------------------------------- standing: the Jarl, the towns, each household
+		// Each from -100 to 100. The Jarl's (per hold) sets his share of the taxes (10 / 15 points less when he favours
+		// you, more when he doesn't), his gifts, his warnings and at worst a revoked right to tax the hold; the towns'
+		// (per town) reach the Jarl; a household's mood decides whether it pays ahead or sends a gift
+		std::array<int, Holds::kCount> g_jarlStanding{};
+		std::array<int, Holds::kCount> g_standFlags{};  // 1 warned, 2 revoked
+		std::array<int, Holds::kCount> g_giftWait{};    // tax days since the Jarl's last gift
+		std::map<RE::FormID, int>      g_townOpinion;   // by the town's location
+
+		RE::BGSLocation* TownOf(RE::BGSLocation* a_loc);
+		RE::FormID       TownKey(const Info& a_i)
+		{
+			auto* t = TownOf(a_i.loc);
+			return t ? t->GetFormID() : 0;
+		}
+		bool StandingOn() { return Config::Get().standing; }
+		void Nudge(int& a_v, int a_d) { a_v = std::clamp(a_v + a_d, -100, 100); }
+
+		// something you did, as the household, its town and the Jarl see it
+		void Affect(const Info& a_i, int a_mood, int a_town, int a_jarl, const char* a_why)
+		{
+			if (!StandingOn()) {
+				return;
+			}
+			if (a_mood) {
+				Nudge(g_state[a_i.cell->GetFormID()].mood, a_mood);
+			}
+			if (a_town) {
+				if (const auto k = TownKey(a_i)) {
+					Nudge(g_townOpinion[k], a_town);
+				}
+			}
+			if (a_jarl && a_i.hold >= 0) {
+				Nudge(g_jarlStanding[static_cast<std::size_t>(a_i.hold)], a_jarl);
+			}
+			spdlog::info("Standing: {} ({}): household {:+}, town {:+}, Jarl {:+}", HouseName(a_i), a_why, a_mood, a_town, a_jarl);
+		}
+
+		bool Revoked(int a_hold) { return StandingOn() && a_hold >= 0 && (g_standFlags[static_cast<std::size_t>(a_hold)] & 2) != 0; }
+
+		// the Jarl's share in a hold: his base share, less when he favours you, more when he doesn't; all of it, revoked
+		int JarlShare(int a_hold, bool a_owned)
+		{
+			if (Revoked(a_hold)) {
+				return 100;
+			}
+			const int base = a_owned ? Config::Get().ownedJarlShare : Config::Get().jarlShare;
+			int       adj = 0;
+			if (StandingOn() && a_hold >= 0) {
+				const int st = g_jarlStanding[static_cast<std::size_t>(a_hold)];
+				adj = st >= 80 ? -15 : st >= 50 ? -10 : st <= -70 ? 15 : st <= -40 ? 10 : 0;
+			}
+			return std::clamp(base + adj, 0, 100);
+		}
+
 		// your share of what a house pays: what the Jarl leaves you (75% his until you buy the house, 25% once you have)
 		int Yours(RE::FormID a_cell, int a_gold)
 		{
 			if (a_gold <= 0) {
 				return a_gold;
 			}
-			const int jarl = g_owned.contains(a_cell) ? Config::Get().ownedJarlShare : Config::Get().jarlShare;
+			const auto* i = InfoOf(a_cell);
+			const int   jarl = JarlShare(i ? i->hold : -1, g_owned.contains(a_cell));
 			return static_cast<int>(std::lround(a_gold * (100 - jarl) / 100.0));
 		}
 
@@ -1043,6 +1104,7 @@ namespace Houses
 				a_gold += mine;
 				s.paid += mine;
 				AddLine(a_now, a_i, mine, 0, false, total - mine, 1);
+				Affect(a_i, -10, -1, 0, "fined");
 				spdlog::info("Fine: {} paid {} gold owed and a {} gold fine ({}; {} yours)", house, owed, fine, busy.empty() ? "no jail" : busy, mine);
 				Notify(Lang::F("msg.fined", house, owed, fine));
 				return;
@@ -1061,8 +1123,110 @@ namespace Houses
 			}
 			g_livesDirty = true;
 			AddLine(a_now, a_i, 0, owed, false, 0, 2);
+			Affect(a_i, -20, -4 * static_cast<int>(adults.size()), -static_cast<int>(adults.size()), "jailed");
 			spdlog::info("Jail: {} ({}) jailed for {} gold owed, {} days", house, names, owed, Config::Get().jailDays);
 			Notify(Lang::F("msg.jailed", names, house, owed, Config::Get().jailDays));
+		}
+
+		bool Chance(int a_pct)
+		{
+			static std::mt19937 rng{ std::random_device{}() };
+			return std::uniform_int_distribution<int>(0, 99)(rng) < a_pct;
+		}
+
+		// Once a tax day: each town's opinion drifts toward how its households feel; each Jarl hears how the hold's houses
+		// paid and what its towns say; then his warnings, a revoked right (and its return), and his favour
+		void Weekly(int a_weeks)
+		{
+			std::map<RE::FormID, std::pair<int, int>>           townMood;  // sum, count
+			std::array<int, Holds::kCount>                      taxed{}, full{}, late{};
+			std::array<std::vector<RE::FormID>, Holds::kCount> towns;
+			for (const auto& i : g_catalog) {
+				if (!g_now[i.hold].thane) {
+					continue;
+				}
+				const auto cell = i.cell->GetFormID();
+				if (LivesIn(cell).empty()) {
+					continue;
+				}
+				const auto& st = g_state[cell];
+				if (const auto k = TownKey(i)) {
+					auto& t = townMood[k];
+					t.first += st.mood;
+					t.second += 1;
+					if (std::ranges::find(towns[i.hold], k) == towns[i.hold].end()) {
+						towns[i.hold].push_back(k);
+					}
+				}
+				if (TaxOf(cell) > 0 && AtHome(cell) > 0) {
+					++taxed[i.hold];
+					full[i.hold] += st.arrears == 0 ? 1 : 0;
+					late[i.hold] += st.arrears > 0 ? 1 : 0;
+				}
+			}
+			for (auto& [k, t] : townMood) {
+				int&      o = g_townOpinion[k];
+				const int avg = t.second ? t.first / t.second : 0;
+				Nudge(o, static_cast<int>(std::lround((avg - o) * 0.15 * a_weeks)));
+			}
+			for (std::size_t h = 0; h < Holds::kCount; ++h) {
+				if (!g_now[h].thane) {
+					continue;
+				}
+				int& st = g_jarlStanding[h];
+				int  d = 0;
+				if (taxed[h] > 0) {
+					d += full[h] * 4 >= taxed[h] * 3 ? 2 : late[h] * 2 >= taxed[h] ? -2 : 0;
+				}
+				int sum = 0;
+				for (auto k : towns[h]) {
+					sum += g_townOpinion[k];
+				}
+				if (!towns[h].empty()) {
+					d += static_cast<int>(std::lround(sum / static_cast<double>(towns[h].size()) / 25.0));
+				}
+				if (g_standFlags[h] & 2) {
+					d += 3;  // (revoked: mending, slowly)
+				}
+				Nudge(st, d * a_weeks);
+				const auto jarl = Holds::JarlName(h, g_now[h].side);
+				if (st <= -50 && !(g_standFlags[h] & 1)) {
+					g_standFlags[h] |= 1;
+					Notify(Lang::F("msg.warned", Holds::Title(h), jarl));
+				} else if (st > -40) {
+					g_standFlags[h] &= ~1;
+				}
+				if (st <= -80 && !(g_standFlags[h] & 2)) {
+					g_standFlags[h] |= 2;
+					spdlog::info("Standing: {} revoked your right to tax ({})", Holds::kHolds[h].title, st);
+					Notify(Lang::F("msg.revoked", jarl, Holds::Title(h)));
+				} else if ((g_standFlags[h] & 2) && st >= -40) {
+					g_standFlags[h] &= ~2;
+					spdlog::info("Standing: {} restored your right to tax ({})", Holds::kHolds[h].title, st);
+					Notify(Lang::F("msg.restored", jarl, Holds::Title(h)));
+				}
+				g_giftWait[h] += a_weeks;
+			}
+		}
+
+		// a Jarl who thinks well of you (60 and up) sends gold every 4 tax days: 50, and 3 more for each point
+		int JarlGifts()
+		{
+			int total = 0;
+			if (!StandingOn()) {
+				return 0;
+			}
+			for (std::size_t h = 0; h < Holds::kCount; ++h) {
+				if (!g_now[h].thane || g_jarlStanding[h] < 60 || g_giftWait[h] < 4) {
+					continue;
+				}
+				g_giftWait[h] = 0;
+				const int g = 50 + 3 * g_jarlStanding[h];
+				total += g;
+				Notify(Lang::F("msg.jarlGift", Holds::JarlName(h, g_now[h].side), g, Holds::Name(h)));
+				spdlog::info("Standing: the Jarl of {} sent {} gold", Holds::kHolds[h].title, g);
+			}
+			return total;
 		}
 
 		// a_weeks of taxes from every taxed house in the holds where you're Thane: what each can pay, the rest owed
@@ -1070,22 +1234,34 @@ namespace Houses
 		{
 			CountResidents(true);
 			std::array<int, Holds::kCount> gold{}, behind{}, houses{}, carlGot{}, carlCut{};
+			int                            gifts = 0;
 			for (const auto& i : g_catalog) {
 				if (!g_now[i.hold].thane) {
 					continue;
 				}
 				const auto cell = i.cell->GetFormID();
 				const int  tax = TaxOf(cell);
-				if (tax <= 0 || AtHome(cell) == 0) {
-					continue;  // (untaxed, or no one left living there)
+				if (AtHome(cell) == 0) {
+					continue;  // (no one left living there)
+				}
+				if (tax <= 0) {
+					if (StandingOn()) {
+						Nudge(g_state[cell].mood, 2 * a_weeks);  // (untaxed: grateful)
+					}
+					continue;
 				}
 				auto&     s = g_state[cell];
 				const int means = Means(cell);
-				int       paid = 0, due = 0, kind = 0;
+				int       paid = 0, due = 0, kind = 0, aheadUsed = 0;
 				for (int w = 0; w < a_weeks; ++w) {
 					if (s.prepaid > 0) {
 						--s.prepaid;  // (paid in kind ahead)
 						++kind;
+						continue;
+					}
+					if (s.ahead > 0) {
+						--s.ahead;  // (paid in gold ahead, last tax day)
+						++aheadUsed;
 						continue;
 					}
 					due += tax;
@@ -1096,7 +1272,7 @@ namespace Houses
 				// the housecarl, on their rounds: a household behind gives up more toward its debt, CollectorSqueeze percent
 				// of a week's means (their cut, CollectorCut percent, before the shares)
 				int got = 0;
-				if (g_collect[static_cast<std::size_t>(i.hold)] && s.arrears > 0 && CarlState(i.hold) == 1) {
+				if (g_collect[static_cast<std::size_t>(i.hold)] && s.arrears > 0 && CarlState(i.hold) == 1 && !Revoked(i.hold)) {
 					got = (std::min)(s.arrears, (std::max)(1, static_cast<int>(std::lround(means * Config::Get().collectorSqueeze / 100.0))));
 					s.arrears -= got;
 					carlGot[i.hold] += got;
@@ -1108,7 +1284,7 @@ namespace Houses
 				gold[i.hold] += mine;
 				houses[i.hold] += 1;
 				behind[i.hold] += s.arrears > 0 ? 1 : 0;
-				s.behind = s.arrears > 0 ? s.behind + (a_weeks - kind) : 0;
+				s.behind = s.arrears > 0 ? s.behind + (a_weeks - kind - aheadUsed) : 0;
 				if (kind > 0) {
 					AddLine(a_now, i, 0, 0, true);
 				}
@@ -1123,9 +1299,35 @@ namespace Houses
 					carlCut[i.hold] += cut;
 					AddLine(a_now, i, gm, 0, false, got - cut - gm, 3);
 				}
-				if (Config::Get().jailWeeks > 0 && s.behind >= Config::Get().jailWeeks && s.arrears > 0) {
+				if (Config::Get().jailWeeks > 0 && s.behind >= Config::Get().jailWeeks && s.arrears > 0 && !Revoked(i.hold)) {
 					Punish(i, a_now, gold[i.hold]);
 				}
+				if (StandingOn()) {
+					// the household's week: what the tax is to what they can pay (and the housecarl at the door)
+					const double burden = means > 0 ? static_cast<double>(tax) / means : 9.0;
+					int          d = burden <= 0.5 ? 3 : burden <= 0.8 ? 1 : burden <= 1.0 ? -1 : -4;
+					d -= got > 0 ? 3 : 0;
+					Nudge(s.mood, d * a_weeks);
+					Nudge(s.mood, s.mood > 0 ? -1 : s.mood < 0 ? 1 : 0);  // (it fades)
+					// content: now and then a week paid ahead, or a gift
+					if (s.mood >= 20 && s.arrears == 0 && s.ahead == 0 && means >= 2 * tax && Chance(s.mood >= 60 ? 30 : 15)) {
+						const int mine2 = Yours(cell, tax);
+						s.ahead = 1;
+						s.paid += mine2;
+						gold[i.hold] += mine2;
+						AddLine(a_now, i, mine2, 0, false, tax - mine2, 4);
+						spdlog::info("Ahead: {} paid next week's {} gold ahead", HouseName(i), tax);
+					}
+					if (s.mood >= 60 && Chance(10)) {
+						const int g = 5 + means / 10;
+						gifts += g;
+						AddLine(a_now, i, g, 0, false, 0, 5);
+						Notify(Lang::F("msg.gift", HouseName(i), g));
+					}
+				}
+			}
+			if (StandingOn()) {
+				Weekly(a_weeks);
 			}
 			auto* player = RE::PlayerCharacter::GetSingleton();
 			int   total = 0;
@@ -1146,6 +1348,7 @@ namespace Houses
 				}
 			}
 			g_collected += total;
+			total += gifts + JarlGifts();
 			if (total > 0 && player && g_gold) {
 				player->AddObjectToContainer(g_gold, nullptr, total, nullptr);
 			}
@@ -2015,6 +2218,32 @@ namespace Houses
 				}
 				a_intfc->WriteRecordData(mask);
 			}
+			if (a_intfc->OpenRecord(kRecMood, kCosaveVersion)) {
+				std::uint32_t n = 0;
+				for (auto& [cell, st] : g_state) {
+					n += (st.mood != 0 || st.ahead != 0) ? 1 : 0;
+				}
+				a_intfc->WriteRecordData(n);
+				for (auto& [cell, st] : g_state) {
+					if (st.mood != 0 || st.ahead != 0) {
+						a_intfc->WriteRecordData(cell);
+						a_intfc->WriteRecordData(st.mood);
+						a_intfc->WriteRecordData(st.ahead);
+					}
+				}
+			}
+			if (a_intfc->OpenRecord(kRecRepute, kCosaveVersion)) {
+				for (std::size_t h = 0; h < Holds::kCount; ++h) {
+					a_intfc->WriteRecordData(g_jarlStanding[h]);
+					a_intfc->WriteRecordData(g_standFlags[h]);
+					a_intfc->WriteRecordData(g_giftWait[h]);
+				}
+				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_townOpinion.size()));
+				for (auto& [k, o] : g_townOpinion) {
+					a_intfc->WriteRecordData(k);
+					a_intfc->WriteRecordData(o);
+				}
+			}
 			if (a_intfc->OpenRecord(kRecAccount, 3)) {
 				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_account.size()));
 				for (auto& l : g_account) {
@@ -2078,6 +2307,10 @@ namespace Houses
 			g_claims.clear();
 			g_collect = {};
 			g_atInn.clear();
+			g_jarlStanding = {};
+			g_standFlags = {};
+			g_giftWait = {};
+			g_townOpinion.clear();
 			g_state.clear();
 			g_account.clear();
 			g_pending.clear();
@@ -2160,6 +2393,37 @@ namespace Houses
 							l.note = note;
 						}
 						g_account.push_back(std::move(l));
+					}
+				} else if (type == kRecMood) {
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID cell = 0;
+						int        mood = 0, ahead = 0;
+						a_intfc->ReadRecordData(cell);
+						a_intfc->ReadRecordData(mood);
+						a_intfc->ReadRecordData(ahead);
+						if (resolve(cell)) {
+							g_state[cell].mood = mood;
+							g_state[cell].ahead = ahead;
+						}
+					}
+				} else if (type == kRecRepute) {
+					for (std::size_t h = 0; h < Holds::kCount; ++h) {
+						a_intfc->ReadRecordData(g_jarlStanding[h]);
+						a_intfc->ReadRecordData(g_standFlags[h]);
+						a_intfc->ReadRecordData(g_giftWait[h]);
+					}
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID key = 0;
+						int        o = 0;
+						a_intfc->ReadRecordData(key);
+						a_intfc->ReadRecordData(o);
+						if (resolve(key)) {
+							g_townOpinion[key] = o;
+						}
 					}
 				} else if (type == kRecClaims) {
 					std::uint32_t n = 0;
@@ -2485,6 +2749,8 @@ namespace Houses
 				h.lastDue = it->second.lastDue;
 				h.prepaid = it->second.prepaid;
 				h.behind = it->second.behind;
+				h.mood = it->second.mood;
+				h.ahead = it->second.ahead;
 			}
 			h.owned = g_owned.contains(cell);
 			h.price = h.owned ? 0 : BuyPrice(i);
@@ -2614,6 +2880,9 @@ namespace Houses
 		if (!InfoOf(a_cell)) {
 			return;
 		}
+		if (const auto* i = InfoOf(a_cell); i && Revoked(i->hold) && a_gold > TaxOf(a_cell)) {
+			return;  // (revoked: no raising taxes there)
+		}
 		g_state[a_cell].tax = std::clamp(a_gold, 0, Config::Get().maxTax);
 		spdlog::info("Tax: {:08X} set to {} gold a week", a_cell, g_state[a_cell].tax);
 	}
@@ -2641,6 +2910,8 @@ namespace Houses
 		a_msg = Lang::F("msg.forgiven", it->second.arrears, HouseName(*i));
 		spdlog::info("Forgiven: {} gold owed by {}", it->second.arrears, HouseName(*i));
 		it->second.arrears = 0;
+		it->second.behind = 0;
+		Affect(*i, 15, 3, 2, "forgiven");
 	}
 
 	bool Evict(RE::FormID a_cell, RE::FormID a_actor, std::string& a_msg)
@@ -2671,6 +2942,10 @@ namespace Houses
 			a_msg = Lang::F("why.notThane", Holds::Title(static_cast<std::size_t>(i->hold)));
 			return false;
 		}
+		if (Revoked(i->hold)) {
+			a_msg = Lang::F("msg.revokedNo", Holds::Title(static_cast<std::size_t>(i->hold)));
+			return false;
+		}
 		if (SlotsFree() <= 0) {
 			a_msg = Lang::T("msg.full");
 			return false;
@@ -2684,6 +2959,8 @@ namespace Houses
 			g_pending.push_back({ a_cell, a_actor, 0 });
 		}
 		a_msg = Lang::F("msg.evicted", name, HouseName(*i));
+		const bool child = InKind::IsMinor(a);
+		Affect(*i, -25, child ? -10 : -5, child ? -6 : -3, "kicked out");
 		return true;
 	}
 
@@ -2711,6 +2988,7 @@ namespace Houses
 			a_msg = Lang::F("msg.letBack", a->GetDisplayFullName(), HouseName(*i));
 			spdlog::info("Let back in: {} ({:08X}) to {}", a->GetDisplayFullName(), a_actor, HouseName(*i));
 		}
+		Affect(*i, 10, 2, 1, "let back in");
 		return true;
 	}
 
@@ -2969,6 +3247,7 @@ namespace Houses
 		std::erase_if(g_pending, [&](const Pending& p) { return p.actor == a_actor; });
 		GiveBack(a_actor);
 		g_moves[a_actor] = { home, a_to };
+		Affect(*to, 5, 2, 0, "a new tenant");
 		if (!ApplyMove(a, *to)) {
 			g_pending.push_back({ a_to, a_actor, 0, true });
 		}
@@ -3039,6 +3318,10 @@ namespace Houses
 			a_msg = Lang::F("why.notThane", Holds::Title(static_cast<std::size_t>(i->hold)));
 			return false;
 		}
+		if (Revoked(i->hold)) {
+			a_msg = Lang::F("msg.revokedNo", Holds::Title(static_cast<std::size_t>(i->hold)));
+			return false;
+		}
 		const int price = BuyPrice(*i);
 		const int have = player->GetGoldAmount();
 		if (have < price) {
@@ -3047,9 +3330,36 @@ namespace Houses
 		}
 		player->RemoveItem(g_gold, price, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
 		g_owned.insert(a_cell);
+		Affect(*i, 0, 0, 5, "bought");
 		spdlog::info("Bought: {} for {} gold", HouseName(*i), price);
 		a_msg = Lang::F("msg.bought", HouseName(*i), price, 100 - Config::Get().ownedJarlShare);
 		return true;
+	}
+
+	Standing StandingOf(int a_hold)
+	{
+		Standing s;
+		if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount)) {
+			return s;
+		}
+		const auto h = static_cast<std::size_t>(a_hold);
+		s.jarl = g_jarlStanding[h];
+		s.warned = (g_standFlags[h] & 1) != 0;
+		s.revoked = Revoked(a_hold);
+		s.share = JarlShare(a_hold, false);
+		s.shareOwned = JarlShare(a_hold, true);
+		std::set<RE::FormID> seen;
+		for (const auto& i : g_catalog) {
+			if (i.hold != a_hold) {
+				continue;
+			}
+			auto* t = TownOf(i.loc);
+			if (t && seen.insert(t->GetFormID()).second) {
+				const auto it = g_townOpinion.find(t->GetFormID());
+				s.towns.push_back({ t->GetFullName() ? t->GetFullName() : "", it != g_townOpinion.end() ? it->second : 0 });
+			}
+		}
+		return s;
 	}
 
 	std::vector<Candidate> Tenants(RE::FormID a_cell)
@@ -3103,6 +3413,9 @@ namespace Houses
 		const std::string name = a ? a->GetDisplayFullName() : std::string{};
 		Release(a_actor, true);
 		a_msg = Lang::F("msg.letOut", name, i ? HouseName(*i) : std::string{});
+		if (i) {
+			Affect(*i, 10, 2, 1, "let out of jail");
+		}
 		return true;
 	}
 
