@@ -107,7 +107,7 @@ namespace Houses
 		RE::TESFaction*            g_movedFaction = nullptr;  // moved into another house: nights there (TLNewHomeSleep / Evening)
 		RE::TESQuest*              g_quest = nullptr;     // the homeless quest: its aliases carry the sandbox
 		RE::BGSLocationRefType*    g_centre = nullptr;    // LocationCenterMarker
-		std::vector<RE::BGSKeyword*> g_kwHouse, g_kwShop, g_kwFarm, g_kwNot, g_kwSettled;
+		std::vector<RE::BGSKeyword*> g_kwHouse, g_kwShop, g_kwFarm, g_kwNot, g_kwSettled, g_kwInn;
 
 		// ThaneLord.esp's forms: the plugin's load-order prefix, found from a form of ours the game loaded (as Hearthshop
 		// does), because on 1.5.97 light plugins load through Backported ESL Support, whose numbering CommonLib's lookup
@@ -1263,9 +1263,47 @@ namespace Houses
 		}
 
 		// ---------------------------------------------------------------- new tenants
-		// Who could move into a house of a hold: those kicked out of its houses, and its townsfolk with no house of their
-		// own (whose own place, their editor location, is the town or the hold itself: not a house, a farm, a shop, an
-		// inn, a castle, a temple, a guild, barracks, a camp; not guards, followers, nor anyone already housed)
+		// who keeps an inn (its cells' owners: the innkeeper, or the inn's faction, cook and staff in it), by its location
+		std::map<RE::BGSLocation*, std::vector<RE::TESForm*>> g_innOwners;
+		const std::vector<RE::TESForm*>& InnOwners(RE::BGSLocation* a_loc)
+		{
+			if (g_innOwners.empty()) {
+				if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+					for (auto* c : dh->interiorCells) {
+						auto* loc = c ? c->GetLocation() : nullptr;
+						if (auto* o = loc ? c->GetOwner() : nullptr) {
+							g_innOwners[loc].push_back(o);
+						}
+					}
+				}
+				g_innOwners[nullptr];  // (built)
+			}
+			static const std::vector<RE::TESForm*> none;
+			const auto it = g_innOwners.find(a_loc);
+			return it != g_innOwners.end() ? it->second : none;
+		}
+
+		bool KeepsInn(RE::Actor* a, RE::BGSLocation* a_inn)
+		{
+			if (IsVendor(a)) {
+				return true;  // (the innkeeper)
+			}
+			for (auto* o : InnOwners(a_inn)) {
+				if (o == a->GetActorBase()) {
+					return true;
+				}
+				if (auto* f = o->As<RE::TESFaction>(); f && a->IsInFaction(f)) {
+					return true;  // (the inn's own people: the cook, the server)
+				}
+			}
+			return false;
+		}
+
+		// Who could move into a house of a hold: those kicked out of its houses; its townsfolk with no house of their own
+		// (their editor location the town or the hold itself, not a house, a farm, a shop, a castle, a temple, a guild,
+		// barracks or a camp; no guards); those living at its inns who don't keep them (not the innkeeper, the cook, the
+		// inn's staff); and followers (any, modded ones too) who are in the hold now and not following you. Nobody already
+		// housed, moved, or in jail
 		std::vector<Candidate> FindTenants(int a_hold)
 		{
 			CountResidents(false, 5s);
@@ -1291,6 +1329,8 @@ namespace Houses
 			}
 			auto*        player = RE::PlayerCharacter::GetSingleton();
 			auto*        npcKw = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00013794);  // ActorTypeNPC
+			auto*        potential = RE::TESForm::LookupByID<RE::TESFaction>(0x0005C84D);  // PotentialFollowerFaction
+			auto*        current = RE::TESForm::LookupByID<RE::TESFaction>(0x0005C84E);    // CurrentFollowerFaction
 			const auto& [map, lock] = RE::TESForm::GetAllForms();
 			RE::BSReadLockGuard guard(lock);
 			if (map) for (auto& [fid, form] : *map) {
@@ -1299,21 +1339,40 @@ namespace Houses
 				}
 				auto* a = form->As<RE::Actor>();
 				auto* base = a ? a->GetActorBase() : nullptr;
-				if (!a || !base || a == player || a->IsDead(false) || a->IsDeleted() || a->IsDisabled() || !base->IsUnique() || housed.contains(a->GetFormID()) ||
+				if (!a || !base || a == player || a->IsDead(false) || a->IsDeleted() || a->IsDisabled() || housed.contains(a->GetFormID()) ||
 					g_moves.contains(a->GetFormID()) || Jailed(a->GetFormID()) || a->IsPlayerTeammate() || a->IsGuard()) {
 					continue;
 				}
 				if (npcKw && !a->HasKeyword(npcKw)) {
 					continue;
 				}
-				auto* loc = a->GetEditorLocation();
-				if (!loc || Holds::HoldOf(loc) != a_hold || HasAny(loc, g_kwNot) || HasAny(loc, g_kwHouse) || HasAny(loc, g_kwShop) || HasAny(loc, g_kwFarm)) {
-					continue;
-				}
 				if (std::ranges::any_of(out, [&](const Candidate& c) { return c.id == a->GetFormID(); })) {
 					continue;
 				}
-				out.push_back({ a->GetFormID(), a->GetDisplayFullName(), InKind::IsMinor(a), base->IsFemale(), 1, loc->GetFullName() ? loc->GetFullName() : "", 0 });
+				const auto name = [](RE::BGSLocation* l) { return std::string(l && l->GetFullName() ? l->GetFullName() : ""); };
+				auto*      loc = a->GetEditorLocation();
+				// a follower (PotentialFollowerFaction / CurrentFollowerFaction: modded ones join them too), here now
+				const bool follower = (potential && a->IsInFaction(potential)) || (current && a->IsInFaction(current));
+				if (follower) {
+					auto* here = a->GetCurrentLocation();
+					if (here && Holds::HoldOf(here) == a_hold) {
+						out.push_back({ a->GetFormID(), a->GetDisplayFullName(), InKind::IsMinor(a), base->IsFemale(), 3, name(here), 0 });
+					}
+					continue;
+				}
+				if (!base->IsUnique() || !loc || Holds::HoldOf(loc) != a_hold) {
+					continue;
+				}
+				if (HasAny(loc, g_kwInn)) {
+					if (!KeepsInn(a, loc)) {
+						out.push_back({ a->GetFormID(), a->GetDisplayFullName(), InKind::IsMinor(a), base->IsFemale(), 2, name(loc), 0 });
+					}
+					continue;
+				}
+				if (HasAny(loc, g_kwNot) || HasAny(loc, g_kwHouse) || HasAny(loc, g_kwShop) || HasAny(loc, g_kwFarm)) {
+					continue;
+				}
+				out.push_back({ a->GetFormID(), a->GetDisplayFullName(), InKind::IsMinor(a), base->IsFemale(), 1, name(loc), 0 });
 			}
 			std::ranges::sort(out, [](const Candidate& x, const Candidate& y) { return x.kind != y.kind ? x.kind < y.kind : x.name < y.name; });
 			return out;
@@ -2135,6 +2194,7 @@ namespace Houses
 		g_kwHouse = Keywords({ "LocTypeDwelling", "LocTypeHouse" });
 		g_kwShop = Keywords({ "LocTypeStore" });
 		g_kwFarm = Keywords({ "LocTypeFarm" });
+		g_kwInn = Keywords({ "LocTypeInn" });
 		g_kwSettled = Keywords({ "LocTypeCity", "LocTypeTown", "LocTypeSettlement", "LocTypeHabitation" });
 		g_kwNot = Keywords({ "LocTypePlayerHouse", "LocTypeInn", "LocTypeCastle", "LocTypeJail", "LocTypeBarracks", "LocTypeTemple",
 			"LocTypeGuild", "LocTypeDungeon", "LocTypeMine", "LocTypeShip", "LocTypeOrcStronghold", "LocTypeMilitaryFort",

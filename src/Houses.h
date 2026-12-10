@@ -106,7 +106,7 @@ namespace Houses
 		std::string name;
 		bool        child = false;
 		bool        female = false;
-		int         kind = 0;    // 0 kicked out (of `from`), 1 townsfolk with no house of their own (from: where they're from)
+		int         kind = 0;    // 0 kicked out (of `from`), 1 townsfolk with no house of their own, 2 living at an inn, 3 a follower (from: where)
 		std::string from;
 		RE::FormID  fromCell = 0;
 	};
