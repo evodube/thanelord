@@ -38,6 +38,8 @@ namespace Houses
 		int         income = 0; // gold a week toward the household's taxes
 		bool        overdue = false;  // a grown-up of a household that owes back taxes (offered the pay-in-kind line)
 		int         back = 0;   // kicked out: the gold they'd pay you to go home (double what's owed, or the weekly tax)
+		bool        jailed = false; // in the hold's jail for the household's debts
+		float       jailLeft = 0;   // jailed: game days left
 		bool        moved = false;  // moved in here by you
 		std::string from;           // moved: the house they came from (their own)
 	};
@@ -59,6 +61,9 @@ namespace Houses
 		int                   lastDue = 0;      // last tax day: what was due
 		int                   athome = 0;       // grown-ups still living there
 		int                   prepaid = 0;      // tax days already paid in kind (the next one is free)
+		bool                  owned = false;    // bought: all its taxes are yours
+		int                   price = 0;        // what it costs to buy
+		int                   behind = 0;       // tax days in a row they've ended owing
 		std::vector<Resident> residents;
 	};
 
@@ -78,6 +83,8 @@ namespace Houses
 		int         paid = 0;
 		int         shortBy = 0;  // what they couldn't pay
 		bool        kind = false; // paid in kind (no gold)
+		int         jarl = 0;     // the Jarl's share of it (a house you haven't bought)
+		int         note = 0;     // 0 taxes, 1 a fine (paid what was owed and a fine), 2 jailed (owed: shortBy)
 	};
 
 	struct View
@@ -113,6 +120,8 @@ namespace Houses
 	// pay its taxes. Into their own house again: SendHome
 	bool MoveTo(RE::FormID a_from, RE::FormID a_actor, RE::FormID a_to, std::string& a_msg);
 	bool SendHome(RE::FormID a_actor, std::string& a_msg);  // someone moved goes back to their own house
+	bool Buy(RE::FormID a_cell, std::string& a_msg);        // buy the house: its taxes all yours from then on
+	bool LetOut(RE::FormID a_actor, std::string& a_msg);    // out of jail early (home again, the debt still served)
 	// A house's name (in the rolls, and in the game: its doors, "Entering ..."); empty: its own name again
 	void Rename(RE::FormID a_cell, std::string a_name, std::string& a_msg);
 	// A tenant of an overdue household settles it in kind: an OStim scene with you, and once it's over what they owe

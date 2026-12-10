@@ -58,6 +58,11 @@ namespace Config
 		g_s.defaultTax = std::clamp(ReadInt("Taxes", "DefaultTax", d.defaultTax), 0, g_s.maxTax);
 		g_s.inKind = ReadInt("Taxes", "InKind", d.inKind ? 1 : 0) != 0;
 		g_s.manualScenes = ReadInt("Taxes", "ManualScenes", d.manualScenes ? 1 : 0) != 0;
+		g_s.jarlShare = std::clamp(ReadInt("Taxes", "JarlShare", d.jarlShare), 0, 100);
+		g_s.buyPrice = std::clamp(ReadInt("Taxes", "BuyPrice", d.buyPrice), 10, 1000);
+		g_s.jailWeeks = std::clamp(ReadInt("Debts", "JailWeeks", d.jailWeeks), 0, 52);
+		g_s.jailDays = std::clamp(ReadInt("Debts", "JailDays", d.jailDays), 1, 30);
+		g_s.finePercent = std::clamp(ReadInt("Debts", "FinePercent", d.finePercent), 0, 500);
 		g_s.uiScale = std::clamp(ReadInt("Interface", "UiScale", d.uiScale), 70, 130);
 		g_s.fontScale = std::clamp(ReadInt("Interface", "FontScale", d.fontScale), 60, 150);
 		g_s.msgCollected = ReadInt("Messages", "Collected", d.msgCollected ? 1 : 0) != 0;
@@ -76,6 +81,11 @@ namespace Config
 		Write("Taxes", "DefaultTax", std::to_string(g_s.defaultTax));
 		Write("Taxes", "InKind", g_s.inKind ? "1" : "0");
 		Write("Taxes", "ManualScenes", g_s.manualScenes ? "1" : "0");
+		Write("Taxes", "JarlShare", std::to_string(g_s.jarlShare));
+		Write("Taxes", "BuyPrice", std::to_string(g_s.buyPrice));
+		Write("Debts", "JailWeeks", std::to_string(g_s.jailWeeks));
+		Write("Debts", "JailDays", std::to_string(g_s.jailDays));
+		Write("Debts", "FinePercent", std::to_string(g_s.finePercent));
 		Write("Interface", "UiScale", std::to_string(g_s.uiScale));
 		Write("Interface", "FontScale", std::to_string(g_s.fontScale));
 		Write("Messages", "Collected", g_s.msgCollected ? "1" : "0");

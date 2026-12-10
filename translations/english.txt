@@ -93,6 +93,7 @@ why.empty = No one lives in {0}.
 why.child = a child
 why.noEsp = ThaneLord.esp isn't enabled
 why.follower = following you
+why.jailed = in jail
 # {0} the quest's name
 why.busy = busy with {0}
 why.aQuest = a quest
@@ -226,3 +227,25 @@ msg.cantMove = {0} can't move now: {1}.
 msg.otherHold = {0} can only move to another house in {1}.
 # {0} the old name, {1} the new
 msg.renamed = {0} is called {1} now.
+
+# ---------------------------------------------------------------- buying houses
+# {0} the house, {1} its price
+msg.bought = {0} is yours, for {1} gold: all its taxes go to you now.
+# {0} the house, {1} its price, {2} the gold you have
+msg.cantAfford = {0} costs {1} gold; you have {2}.
+
+# ---------------------------------------------------------------- debts: jail or a fine
+# {0} who, {1} the house, {2} gold owed, {3} days
+msg.jailed = {0} of {1} went to jail for {2} gold in unpaid taxes ({3} days).
+# {0} the house, {1} gold owed, {2} the fine
+msg.fined = {0} paid the {1} gold it owed and a {2} gold fine (someone there couldn't be taken to jail).
+# {0} someone, {1} their house
+msg.released = {0} is out of jail and home at {1}.
+msg.letOut = You let {0} out of jail: home at {1}.
+
+set.jarlShare = The Jarl's share
+set.jarlShare.hint = Of a house's taxes, the Jarl keeps this percent until you buy the house; then all of it is yours.
+set.jailWeeks = Jail after (tax days behind)
+set.jailWeeks.hint = A household this many tax days behind goes to jail: its grown-ups, for the days below, the debt served. Anyone of them on a quest or following you: a fine instead. 0: never.
+set.jailDays = Days in jail
+set.finePct = Fine (percent of the debt)

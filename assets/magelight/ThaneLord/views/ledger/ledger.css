@@ -890,3 +890,8 @@ body.dd .mvopt .t { font: 400 calc(19px * var(--fs, 1)) var(--dd-font); letter-s
 body.dd .mvopt:hover .t { color: var(--dd-bright); }
 body.dd .mvopt .k { font: 300 calc(15px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
 body.dd .dlg .acts { display: flex; justify-content: center; margin-top: 18px; }
+
+/* ---------------- ownership, jail */
+body.dd .chip.owned { color: var(--dd-text-hi); border-color: var(--dd-red-edge); background: linear-gradient(180deg, rgba(122, 24, 16, 0.55), rgba(78, 14, 9, 0.55)); }
+body.dd .btn[disabled] { opacity: 0.45; pointer-events: none; }
+.acctc .jarl { font: 300 calc(14px * var(--fs, 1)) var(--dd-font); color: var(--dd-faint); white-space: nowrap; }

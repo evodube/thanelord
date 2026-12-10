@@ -289,6 +289,12 @@ namespace Menu
 			Hint(Lang::T("set.taxDay.hint"));
 			c |= UI::SliderInt(W("set.backPay").c_str(), &v.backPayWeeks, 1, 52);
 			Hint(Lang::T("set.backPay.hint"));
+			c |= UI::SliderInt(W("set.jarlShare").c_str(), &v.jarlShare, 0, 100, "%d%%");
+			Hint(Lang::T("set.jarlShare.hint"));
+			c |= UI::SliderInt(W("set.jailWeeks").c_str(), &v.jailWeeks, 0, 12);
+			Hint(Lang::T("set.jailWeeks.hint"));
+			c |= UI::SliderInt(W("set.jailDays").c_str(), &v.jailDays, 1, 30);
+			c |= UI::SliderInt(W("set.finePct").c_str(), &v.finePercent, 0, 300, "%d%%");
 			if (UI::SliderInt(W("set.maxTax").c_str(), &v.maxTax, 10, 2000)) {
 				v.defaultTax = (std::min)(v.defaultTax, v.maxTax);
 				c = true;

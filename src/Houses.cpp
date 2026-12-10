@@ -20,6 +20,9 @@ namespace Houses
 		constexpr std::uint32_t kRecKind = 'KIND';  // tax days paid in kind ahead, by house
 		constexpr std::uint32_t kRecName = 'NAME';  // the names you gave houses
 		constexpr std::uint32_t kRecMove = 'MOVE';  // who you moved into another house
+		constexpr std::uint32_t kRecOwned = 'OWND'; // the houses you bought
+		constexpr std::uint32_t kRecBehind = 'BHND';// tax days behind in a row, by house
+		constexpr std::uint32_t kRecJail = 'JAIL';  // who's in jail for their household's debts
 		constexpr std::uint32_t kCosaveVersion = 1;
 		constexpr std::size_t   kAccountLines = 120;
 		constexpr int           kFactionHouseCap = 10;  // a faction owning a house with more members than this isn't a family
@@ -35,7 +38,19 @@ namespace Houses
 			RE::FormID           door = 0;      // the door to the street you last looked at it through
 			int                  prepaid = 0;   // tax days paid in kind ahead (0 or 1)
 			std::set<RE::FormID> evicted;       // kicked out (and not let back in)
+			int                  behind = 0;    // tax days in a row they've ended owing something
 		};
+
+		std::set<RE::FormID> g_owned;  // the houses you bought: all their taxes are yours (else the Jarl keeps a share)
+
+		// in the hold's jail for the household's debts, until a game day
+		struct Jail
+		{
+			RE::FormID cell = 0;     // their household
+			float      until = 0.0f; // game days
+			bool       placed = false; // taken there (once; after that they're only linked to it)
+		};
+		std::map<RE::FormID, Jail> g_jail;  // by the actor
 
 		// moved into another house: where they lived (their own home) and where they live now. Kept apart from those
 		// kicked out; kicked out of the new house, they're homeless in its town (and let back in, back to the new one)
@@ -498,12 +513,14 @@ namespace Houses
 			return it != g_state.end() && it->second.evicted.contains(a_actor);
 		}
 
-		// what the household can pay a week: those still living there
+		bool Jailed(RE::FormID a_actor) { return g_jail.contains(a_actor); }
+
+		// what the household can pay a week: those still living there (not those kicked out, nor those in jail)
 		int Means(RE::FormID a_cell)
 		{
 			int m = 0;
 			for (const auto& w : LivesIn(a_cell)) {
-				if (!Evicted(a_cell, w.actor->GetFormID())) {
+				if (!Evicted(a_cell, w.actor->GetFormID()) && !Jailed(w.actor->GetFormID())) {
 					m += w.income;
 				}
 			}
@@ -514,7 +531,7 @@ namespace Houses
 		{
 			int n = 0;
 			for (const auto& w : LivesIn(a_cell)) {
-				n += (!InKind::IsMinor(w.actor) && !Evicted(a_cell, w.actor->GetFormID())) ? 1 : 0;
+				n += (!InKind::IsMinor(w.actor) && !Evicted(a_cell, w.actor->GetFormID()) && !Jailed(w.actor->GetFormID())) ? 1 : 0;
 			}
 			return n;
 		}
@@ -680,6 +697,7 @@ namespace Houses
 			RE::FormID actor = 0;
 			int        tries = 0;
 			bool       move = false;  // moving into cell (not kicked out of it)
+			bool       jail = false;  // in the hold's jail (cell: their household)
 		};
 		std::vector<Pending> g_pending;
 
@@ -779,6 +797,51 @@ namespace Houses
 			return true;
 		}
 
+		// the hold's jail: its crime faction's jail marker (the cell the player is put in), from the hold's Jarl
+		RE::TESObjectREFR* JailMarker(int a_hold)
+		{
+			if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount)) {
+				return nullptr;
+			}
+			const auto& h = Holds::kHolds[static_cast<std::size_t>(a_hold)];
+			for (const auto ref : { h.imp.ref, h.sons.ref }) {
+				auto* r = ref ? RE::TESForm::LookupByID<RE::TESObjectREFR>(ref) : nullptr;
+				auto* jarl = r ? r->As<RE::Actor>() : nullptr;
+				auto* crime = jarl ? jarl->GetCrimeFaction() : nullptr;
+				if (crime && crime->crimeData.factionJailMarker) {
+					return crime->crimeData.factionJailMarker;
+				}
+			}
+			return nullptr;
+		}
+
+		// in jail, as far as the game goes: the homeless sandbox (rank 4: no lines) round the jail marker, taken there
+		bool ApplyJail(RE::Actor* a, Jail& a_j)
+		{
+			const auto* i = InfoOf(a_j.cell);
+			auto*       marker = i ? JailMarker(i->hold) : nullptr;
+			if (!marker) {
+				return false;
+			}
+			if (a->IsInFaction(g_evictedFaction) && a->GetFactionRank(g_evictedFaction, false) != 4) {
+				a->RemoveFromFaction(g_evictedFaction);
+			}
+			if (!a->IsInFaction(g_evictedFaction)) {
+				a->AddToFaction(g_evictedFaction, 4);
+			}
+			if (!PutInAlias(a)) {
+				return false;
+			}
+			a->extraList.SetLinkedRef(marker, g_link);
+			if (!a_j.placed || !a->Is3DLoaded()) {
+				a->MoveTo(marker);
+				a_j.placed = true;
+			}
+			a->EvaluatePackage(true, false);
+			spdlog::info("Jail: {} ({:08X}) is in jail ({:08X}) until day {:.1f}", a->GetDisplayFullName(), a->GetFormID(), marker->GetFormID(), a_j.until);
+			return true;
+		}
+
 		void Unapply(RE::Actor* a)
 		{
 			if (g_evictedFaction && a->IsInFaction(g_evictedFaction)) {
@@ -796,12 +859,15 @@ namespace Houses
 				auto*       a = RE::TESForm::LookupByID<RE::Actor>(it->actor);
 				const auto* i = InfoOf(it->cell);
 				const auto mv = g_moves.find(it->actor);
-				const bool still = it->move ? (mv != g_moves.end() && mv->second.to == it->cell && !Evicted(it->cell, it->actor)) : Evicted(it->cell, it->actor);
+				const auto jl = g_jail.find(it->actor);
+				const bool still = it->jail ? jl != g_jail.end() :
+				                   it->move ? (mv != g_moves.end() && mv->second.to == it->cell && !Evicted(it->cell, it->actor) && !Jailed(it->actor)) :
+				                              Evicted(it->cell, it->actor);
 				if (!a || !i || !still) {
 					it = g_pending.erase(it);
 					continue;
 				}
-				if ((it->move ? ApplyMove(a, *i) : Apply(*i, a)) || ++it->tries > 30) {
+				if ((it->jail ? ApplyJail(a, jl->second) : it->move ? ApplyMove(a, *i) : Apply(*i, a)) || ++it->tries > 30) {
 					if (it->tries > 30) {
 						spdlog::warn("Evict: {} couldn't be put in the homeless quest's alias (none free, or the quest didn't start)", a->GetDisplayFullName());
 					}
@@ -830,8 +896,14 @@ namespace Houses
 			}
 			for (auto& [id, m] : g_moves) {
 				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
-				if (a && !a->IsDead(false) && !Evicted(m.to, id) && (!a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
+				if (a && !a->IsDead(false) && !Evicted(m.to, id) && !Jailed(id) && (!a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
 					g_pending.push_back({ m.to, id, 0, true });
+				}
+			}
+			for (auto& [id, j] : g_jail) {
+				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+				if (a && !a->IsDead(false) && (!a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
+					g_pending.push_back({ j.cell, id, 0, false, true });
 				}
 			}
 			for (auto& [cell, name] : g_names) {
@@ -842,12 +914,88 @@ namespace Houses
 		}
 
 		// ---------------------------------------------------------------- tax day
-		void AddLine(float a_day, const Info& a_i, int a_paid, int a_short, bool a_kind = false)
+		void AddLine(float a_day, const Info& a_i, int a_paid, int a_short, bool a_kind = false, int a_jarl = 0, int a_note = 0)
 		{
-			g_account.push_back({ a_day, HouseName(a_i), a_i.hold, a_paid, a_short, a_kind });
+			g_account.push_back({ a_day, HouseName(a_i), a_i.hold, a_paid, a_short, a_kind, a_jarl, a_note });
 			if (g_account.size() > kAccountLines) {
 				g_account.erase(g_account.begin(), g_account.begin() + static_cast<std::ptrdiff_t>(g_account.size() - kAccountLines));
 			}
+		}
+
+		// your share of what a house pays: all of it once you've bought it, else what the Jarl leaves you
+		int Yours(RE::FormID a_cell, int a_gold)
+		{
+			if (g_owned.contains(a_cell) || a_gold <= 0) {
+				return a_gold;
+			}
+			return static_cast<int>(std::lround(a_gold * (100 - Config::Get().jarlShare) / 100.0));
+		}
+
+		// what a house costs to buy: a home 2000, a farm 3000, a shop 3500, and 25 gold more for each gold a week the
+		// household can pay (BuyPrice percent of it, to the nearest 50)
+		int BuyPrice(const Info& a_i)
+		{
+			static constexpr std::array<int, 3> kBase{ 2000, 3500, 3000 };
+			const int worth = kBase[static_cast<std::size_t>(std::clamp(a_i.kind, 0, 2))] + 25 * Means(a_i.cell->GetFormID());
+			return (std::max)(50, static_cast<int>(std::lround(worth * Config::Get().buyPrice / 100.0 / 50.0)) * 50);
+		}
+
+		void Release(RE::FormID a_actor, bool a_early);
+
+		// JailWeeks tax days behind: the grown-ups at home go to the hold's jail for JailDays days, the debt served. If any of
+		// them can't be taken away (on a quest, following you), or the hold has no jail, the household pays what it owes
+		// and a fine instead. Children stay home
+		void Punish(const Info& a_i, float a_now, int& a_gold)
+		{
+			const auto cell = a_i.cell->GetFormID();
+			auto&      s = g_state[cell];
+			const int  owed = s.arrears;
+			std::vector<RE::Actor*> adults;
+			std::string             busy;
+			for (const auto& w : LivesIn(cell)) {
+				const auto id = w.actor->GetFormID();
+				if (InKind::IsMinor(w.actor) || Evicted(cell, id) || Jailed(id) || w.actor->IsDead(false)) {
+					continue;
+				}
+				adults.push_back(w.actor);
+				if (busy.empty()) {
+					if (auto why = Busy(w.actor); !why.empty()) {
+						busy = std::string(w.actor->GetDisplayFullName()) + ": " + why;
+					}
+				}
+			}
+			if (adults.empty()) {
+				return;
+			}
+			s.arrears = 0;
+			s.behind = 0;
+			const std::string house = HouseName(a_i);
+			if (!busy.empty() || !JailMarker(a_i.hold) || !g_espOk || SlotsFree() < static_cast<int>(adults.size())) {
+				const int fine = static_cast<int>(std::lround(owed * Config::Get().finePercent / 100.0));
+				const int total = owed + fine, mine = Yours(cell, total);
+				a_gold += mine;
+				s.paid += mine;
+				AddLine(a_now, a_i, mine, 0, false, total - mine, 1);
+				spdlog::info("Fine: {} paid {} gold owed and a {} gold fine ({}; {} yours)", house, owed, fine, busy.empty() ? "no jail" : busy, mine);
+				Notify(Lang::F("msg.fined", house, owed, fine));
+				return;
+			}
+			const float until = a_now + static_cast<float>(Config::Get().jailDays);
+			std::string names;
+			for (auto* a : adults) {
+				const auto id = a->GetFormID();
+				auto&      j = g_jail[id];
+				j = { cell, until, false };
+				std::erase_if(g_pending, [&](const Pending& p) { return p.actor == id; });
+				if (!ApplyJail(a, j)) {
+					g_pending.push_back({ cell, id, 0, false, true });
+				}
+				names += (names.empty() ? "" : ", ") + std::string(a->GetDisplayFullName());
+			}
+			g_livesDirty = true;
+			AddLine(a_now, a_i, 0, owed, false, 0, 2);
+			spdlog::info("Jail: {} ({}) jailed for {} gold owed, {} days", house, names, owed, Config::Get().jailDays);
+			Notify(Lang::F("msg.jailed", names, house, owed, Config::Get().jailDays));
 		}
 
 		// a_weeks of taxes from every taxed house in the holds where you're Thane: what each can pay, the rest owed
@@ -878,17 +1026,22 @@ namespace Houses
 					s.arrears = (std::max)(0, s.arrears + tax - pay);
 					paid += pay;
 				}
-				s.paid += paid;
-				s.lastPaid = paid;
+				const int mine = Yours(cell, paid);
+				s.paid += mine;
+				s.lastPaid = mine;
 				s.lastDue = due;
-				gold[i.hold] += paid;
+				gold[i.hold] += mine;
 				houses[i.hold] += 1;
 				behind[i.hold] += s.arrears > 0 ? 1 : 0;
+				s.behind = s.arrears > 0 ? s.behind + (a_weeks - kind) : 0;
 				if (kind > 0) {
 					AddLine(a_now, i, 0, 0, true);
 				}
 				if (kind < a_weeks) {
-					AddLine(a_now, i, paid, (std::max)(0, due - paid));
+					AddLine(a_now, i, mine, (std::max)(0, due - paid), false, paid - mine);
+				}
+				if (Config::Get().jailWeeks > 0 && s.behind >= Config::Get().jailWeeks && s.arrears > 0) {
+					Punish(i, a_now, gold[i.hold]);
 				}
 			}
 			auto* player = RE::PlayerCharacter::GetSingleton();
@@ -906,6 +1059,52 @@ namespace Houses
 			g_collected += total;
 			if (total > 0 && player && g_gold) {
 				player->AddObjectToContainer(g_gold, nullptr, total, nullptr);
+			}
+		}
+
+		// out of jail: home again (to the house they were moved into, if they were), the debt served
+		void Release(RE::FormID a_actor, bool a_early)
+		{
+			const auto it = g_jail.find(a_actor);
+			if (it == g_jail.end()) {
+				return;
+			}
+			const auto cell = it->second.cell;
+			g_jail.erase(it);
+			std::erase_if(g_pending, [&](const Pending& p) { return p.actor == a_actor; });
+			g_livesDirty = true;
+			auto*       a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
+			const auto* i = InfoOf(cell);
+			if (!a || !i) {
+				return;
+			}
+			if (const auto mv = g_moves.find(a_actor); mv != g_moves.end() && mv->second.to == cell) {
+				if (!ApplyMove(a, *i)) {
+					g_pending.push_back({ cell, a_actor, 0, true });
+				}
+			} else {
+				Unapply(a);
+			}
+			if (auto* spot = InsideSpot(*i)) {
+				a->MoveTo(spot);  // (the cell doors are locked: home at once)
+			}
+			spdlog::info("Jail: {} ({:08X}) goes home to {}{}", a->GetDisplayFullName(), a_actor, HouseName(*i), a_early ? " (let out early)" : "");
+			if (!a_early) {
+				Notify(Lang::F("msg.released", a->GetDisplayFullName(), HouseName(*i)));
+			}
+		}
+
+		void JailTick(float a_now)
+		{
+			std::vector<RE::FormID> out;
+			for (auto& [id, j] : g_jail) {
+				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+				if (!a || a->IsDead(false) || a_now >= j.until) {
+					out.push_back(id);
+				}
+			}
+			for (auto id : out) {
+				Release(id, false);
 			}
 		}
 
@@ -1305,7 +1504,34 @@ namespace Houses
 					}
 				}
 			}
-			if (a_intfc->OpenRecord(kRecAccount, 2)) {
+			if (a_intfc->OpenRecord(kRecOwned, kCosaveVersion)) {
+				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_owned.size()));
+				for (auto cell : g_owned) {
+					a_intfc->WriteRecordData(cell);
+				}
+			}
+			if (a_intfc->OpenRecord(kRecBehind, kCosaveVersion)) {
+				std::uint32_t n = 0;
+				for (auto& [cell, st] : g_state) {
+					n += st.behind > 0 ? 1 : 0;
+				}
+				a_intfc->WriteRecordData(n);
+				for (auto& [cell, st] : g_state) {
+					if (st.behind > 0) {
+						a_intfc->WriteRecordData(cell);
+						a_intfc->WriteRecordData(st.behind);
+					}
+				}
+			}
+			if (a_intfc->OpenRecord(kRecJail, kCosaveVersion)) {
+				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_jail.size()));
+				for (auto& [id, j] : g_jail) {
+					a_intfc->WriteRecordData(id);
+					a_intfc->WriteRecordData(j.cell);
+					a_intfc->WriteRecordData(j.until);
+				}
+			}
+			if (a_intfc->OpenRecord(kRecAccount, 3)) {
 				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_account.size()));
 				for (auto& l : g_account) {
 					a_intfc->WriteRecordData(l.day);
@@ -1314,6 +1540,8 @@ namespace Houses
 					a_intfc->WriteRecordData(l.paid);
 					a_intfc->WriteRecordData(l.shortBy);
 					a_intfc->WriteRecordData(static_cast<std::uint8_t>(l.kind ? 1 : 0));
+					a_intfc->WriteRecordData(l.jarl);
+					a_intfc->WriteRecordData(static_cast<std::uint8_t>(l.note));
 				}
 			}
 			if (a_intfc->OpenRecord(kRecName, kCosaveVersion)) {
@@ -1361,6 +1589,8 @@ namespace Houses
 			g_orig.clear();
 			g_names.clear();
 			g_moves.clear();
+			g_owned.clear();
+			g_jail.clear();
 			g_state.clear();
 			g_account.clear();
 			g_pending.clear();
@@ -1386,7 +1616,7 @@ namespace Houses
                 return false;
 			};
 			while (a_intfc->GetNextRecordInfo(type, version, length)) {
-				if (version != kCosaveVersion && !(type == kRecAccount && version == 2)) {
+				if (version != kCosaveVersion && !(type == kRecAccount && (version == 2 || version == 3))) {
 					continue;
 				}
 				if (type == kRecTaxDay) {
@@ -1436,7 +1666,49 @@ namespace Houses
 							a_intfc->ReadRecordData(k);
 							l.kind = k != 0;
 						}
+						if (version >= 3) {
+							std::uint8_t note = 0;
+							a_intfc->ReadRecordData(l.jarl);
+							a_intfc->ReadRecordData(note);
+							l.note = note;
+						}
 						g_account.push_back(std::move(l));
+					}
+				} else if (type == kRecOwned) {
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID cell = 0;
+						a_intfc->ReadRecordData(cell);
+						if (resolve(cell)) {
+							g_owned.insert(cell);
+						}
+					}
+				} else if (type == kRecBehind) {
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID cell = 0;
+						int        b = 0;
+						a_intfc->ReadRecordData(cell);
+						a_intfc->ReadRecordData(b);
+						if (resolve(cell)) {
+							g_state[cell].behind = b;
+						}
+					}
+				} else if (type == kRecJail) {
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID id = 0;
+						Jail       j;
+						a_intfc->ReadRecordData(id);
+						a_intfc->ReadRecordData(j.cell);
+						a_intfc->ReadRecordData(j.until);
+						j.placed = true;
+						if (resolve(id) && resolve(j.cell)) {
+							g_jail[id] = j;
+						}
 					}
 				} else if (type == kRecName) {
 					std::uint32_t n = 0;
@@ -1616,6 +1888,7 @@ namespace Houses
 		}
 		g_now = Holds::Check();
 		PendingTick();
+		JailTick(GameDays());
 		SyncOverdue();
 		EscortTick();
 		Portraits::Tick();
@@ -1685,7 +1958,10 @@ namespace Houses
 				h.lastPaid = it->second.lastPaid;
 				h.lastDue = it->second.lastDue;
 				h.prepaid = it->second.prepaid;
+				h.behind = it->second.behind;
 			}
+			h.owned = g_owned.contains(cell);
+			h.price = h.owned ? 0 : BuyPrice(i);
 			h.means = Means(cell);
 			h.athome = AtHome(cell);
 			for (const auto& w : lives) {
@@ -1698,7 +1974,11 @@ namespace Houses
 				r.child = InKind::IsMinor(a);
 				r.evicted = Evicted(cell, r.id);
 				r.home = a->GetParentCell() == i.cell;
-				r.income = r.evicted ? 0 : w.income;
+				if (const auto jl = g_jail.find(r.id); jl != g_jail.end()) {
+					r.jailed = true;
+					r.jailLeft = (std::max)(0.0f, jl->second.until - GameDays());
+				}
+				r.income = r.evicted || r.jailed ? 0 : w.income;
 				if (r.child) {
 					r.role = Lang::T("role.child");
 				} else if (IsVendor(a)) {
@@ -1708,14 +1988,16 @@ namespace Houses
 				} else {
 					r.role = Lang::T("role.resident");
 				}
-				if (!r.evicted) {
+				if (r.jailed) {
+					r.why = Lang::T("why.jailed");
+				} else if (!r.evicted) {
 					r.why = Busy(a);
 				}
 				if (!r.evicted && r.why.empty() && !g_espOk) {
 					r.why = Lang::T("why.noEsp");
 				}
 				r.canEvict = !r.evicted && r.why.empty();
-				r.overdue = !r.child && !r.evicted && h.arrears > 0;
+				r.overdue = !r.child && !r.evicted && !r.jailed && h.arrears > 0;
 				if (const auto mv = g_moves.find(r.id); mv != g_moves.end() && mv->second.to == cell) {
 					const auto* from = InfoOf(mv->second.from);
 					r.moved = true;
@@ -2180,6 +2462,44 @@ namespace Houses
 			a_msg = Lang::F("msg.renamed", was, a_name);
 		}
 		spdlog::info("Rename: {:08X} is called {} now", a_cell, HouseName(*i));
+	}
+
+	bool Buy(RE::FormID a_cell, std::string& a_msg)
+	{
+		const auto* i = InfoOf(a_cell);
+		auto*       player = RE::PlayerCharacter::GetSingleton();
+		if (!i || !player || !g_gold || g_owned.contains(a_cell)) {
+			return false;
+		}
+		if (!g_now[i->hold].thane) {
+			a_msg = Lang::F("why.notThane", Holds::Title(static_cast<std::size_t>(i->hold)));
+			return false;
+		}
+		const int price = BuyPrice(*i);
+		const int have = player->GetGoldAmount();
+		if (have < price) {
+			a_msg = Lang::F("msg.cantAfford", HouseName(*i), price, have);
+			return false;
+		}
+		player->RemoveItem(g_gold, price, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+		g_owned.insert(a_cell);
+		spdlog::info("Bought: {} for {} gold", HouseName(*i), price);
+		a_msg = Lang::F("msg.bought", HouseName(*i), price);
+		return true;
+	}
+
+	bool LetOut(RE::FormID a_actor, std::string& a_msg)
+	{
+		const auto it = g_jail.find(a_actor);
+		if (it == g_jail.end()) {
+			return false;
+		}
+		const auto* i = InfoOf(it->second.cell);
+		auto*       a = RE::TESForm::LookupByID<RE::Actor>(a_actor);
+		const std::string name = a ? a->GetDisplayFullName() : std::string{};
+		Release(a_actor, true);
+		a_msg = Lang::F("msg.letOut", name, i ? HouseName(*i) : std::string{});
+		return true;
 	}
 
 	void CollectNow()

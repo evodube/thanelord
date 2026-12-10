@@ -19,6 +19,12 @@ namespace Config
 		int  defaultTax = 0;      // a house's weekly tax until you set one (0: untaxed until you set it)
 		bool inKind = true;       // overdue tenants can pay in kind (an OStim scene with you, from a line in dialogue), with OStim Standalone
 		bool manualScenes = true; // in-kind scenes run with OStim's auto mode off: you pick the scenes yourself
+		int  jarlShare = 75;      // percent of a house's taxes the Jarl keeps, until you buy the house (then all of it is yours)
+		int  buyPrice = 100;      // what houses cost to buy, percent of their worth
+		// [Debts]
+		int  jailWeeks = 4;       // weeks behind before the grown-ups of a household go to jail (0: never). On a quest: a fine
+		int  jailDays = 3;        // days they spend in jail; then home, the debt served
+		int  finePercent = 50;    // the fine on top of the debt, for those who can't be jailed (on a quest, following you)
 		// [Interface]
 		int  uiScale = 90;        // the rolls' size, percent of the screen they'd fill (70-130)
 		int  fontScale = 80;      // the rolls' text size, percent (60-150)

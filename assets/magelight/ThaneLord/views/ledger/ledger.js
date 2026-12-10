@@ -51,7 +51,7 @@
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
 		"ui.today": "Today", "ui.yesterday": "Yesterday", "ui.daysAgo": "{days} days ago",
-		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
+		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.own": "Ownership", "ui.own.yours": "Yours", "ui.own.yours.s": "You own this house: all its taxes are yours.", "ui.own.jarl": "The Jarl's", "ui.own.jarl.s": "Until you buy it, the Jarl keeps {jarl}% of its taxes; you get {you}%.", "ui.own.buy": "Buy for {gold} gold", "ui.own.buy.hold": "Hold to buy", "ui.own.poor": "You have {gold} gold.", "ui.chip.owned": "Yours", "ui.youGet": "you get {gold}", "ui.jail": "In jail", "ui.jail.left": "{n} days left", "ui.jail.today": "out today", "ui.letOut": "Let out", "ui.behind": "{n} of {max} tax days behind: then jail (or a fine)", "ui.behind.next": "{n} tax days behind: jail on the next tax day if it isn't paid", "ui.acct.fine": "Fine", "ui.acct.jailed": "Jailed", "ui.acct.jarl": "Jarl {gold}", "ui.set.jarlShare": "The Jarl's share", "ui.set.jarlShare.s": "Of a house's taxes, the Jarl keeps this much until you buy the house.", "ui.set.jailWeeks": "Jail after", "ui.set.jailWeeks.s": "Tax days behind before the grown-ups go to the hold's jail, the debt served. On a quest or following you: a fine instead.", "ui.set.off": "Never", "ui.set.jailDays": "Days in jail", "ui.set.jailDays.s": "Then home again, the debt served.", "ui.set.days": "{count} days", "ui.set.finePct": "Fine", "ui.set.finePct.s": "For those who can't be jailed: what they owe, and this much of it on top.", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: Tenants.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open Tenants from Hearthhub (at a door, that house).",
 		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in Tenants is drawn (it still fills the screen).",
@@ -206,6 +206,8 @@
 		if (out) c.push(["warn", tf("ui.chip.out", { count: out })]);
 		if (!h.set && h.tax > 0) c.push(["dim", t("ui.chip.default")]);
 		if (h.prepaid > 0) c.push(["good", t("ui.chip.inKind")]);
+		if (h.owned) c.unshift(["owned", t("ui.chip.owned")]);
+		if (h.res.some((r) => r.jail != null && r.jail >= 0)) c.push(["bad", t("ui.jail")]);
 		return '<div class="chips">' + c.map((x) => '<span class="chip ' + x[0] + '">' + esc(x[1]) + "</span>").join("") + "</div>";
 	}
 
@@ -246,30 +248,41 @@
 		const scale = Math.max(max, h.means, 10);
 		let x = '<div><div class="house-grid"><div class="col">';
 		x += '<div class="sheet"><h2>' + esc(t("ui.tax")) + (h.set ? "" : '<span class="aside">' + esc(t("ui.chip.default")) + "</span>") + "</h2>" +
-			'<div class="taxbig"><b class="num" id="taxv">' + num(tax) + "</b><span>" + esc(t("ui.tax.unit")) + "</span></div>" +
+			'<div class="taxbig"><b class="num" id="taxv">' + num(tax) + "</b><span>" + esc(t("ui.tax.unit")) + (h.owned || tax <= 0 ? "" : ' · <span id="taxyou">' + esc(tf("ui.youGet", { gold: num(Math.round((tax * (100 - S.cfg.jarlShare)) / 100)) })) + "</span>") + "</span></div>" +
 			'<div class="taxrow"><div class="stepper"><button data-act="step" data-v="-5">−</button></div><input class="range" id="taxr" type="range" min="0" max="' + max + '" step="5" value="' + tax + '" style="--p:' + (tax / max) * 100 + '%"><div class="stepper"><button data-act="step" data-v="5">+</button></div></div>' +
 			'<div class="meansbar"><div class="m" style="width:' + Math.min(100, (h.means / scale) * 100) + '%"></div><div class="t' + (tax > h.means ? " over" : "") + '" id="taxt" style="left:' + Math.min(100, (tax / scale) * 100) + '%"></div></div>' +
 			'<div class="legend"><span>' + esc(t("ui.means")) + ": " + esc(tf("ui.means.s", { gold: num(h.means), word: meansWord(h.means) })) + "</span></div>" +
 			'<div class="verdict ' + verdict[0] + '" id="verdict" style="text-align:left;margin-top:12px">' + esc(verdict[1]) + "</div>" +
 			(h.set ? "" : '<div class="note mt">' + esc(t("ui.tax.default")) + "</div>") +
 			(h.prepaid > 0 ? '<div class="verdict good" style="text-align:left;margin-top:8px">' + esc(t("ui.prepaid")) + "</div>" : "") + "</div>";
+		const jarl = S.cfg.jarlShare;
+		x += '<div class="sheet"><h2>' + esc(t("ui.own")) + '<span class="aside">' + esc(h.owned ? t("ui.own.yours") : t("ui.own.jarl")) + "</span></h2>" + (h.owned
+			? '<div class="verdict good" style="text-align:left">' + esc(t("ui.own.yours.s")) + "</div>"
+			: '<div class="note">' + esc(tf("ui.own.jarl.s", { jarl, you: 100 - jarl })) + '</div><div class="row mt"><button class="btn gold hold" data-hold="buy" title="' + esc(t("ui.own.buy.hold")) + '"' + (S.gold < h.price ? " disabled" : "") + '><i class="fill"></i><span>' + esc(tf("ui.own.buy", { gold: num(h.price) })) + "</span></button>" +
+				(S.gold < h.price ? '<span class="note" style="margin-left:12px">' + esc(tf("ui.own.poor", { gold: num(S.gold) })) + "</span>" : "") + "</div>") + "</div>";
 		x += '<div class="sheet"><h2>' + esc(t("ui.owed")) + "</h2>" + (h.arrears > 0
 			? '<div class="row"><div class="owed num grow">' + num(h.arrears) + '</div><button class="btn hold" data-hold="forgive" title="' + esc(t("ui.forgive.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.forgive")) + "</span></button></div>"
-			: '<div class="owed none">' + esc(t("ui.owed.none")) + "</div>") + '<div class="note mt">' + esc(t("ui.owed.s")) + "</div></div>";
+			: '<div class="owed none">' + esc(t("ui.owed.none")) + "</div>") +
+			(h.behind > 0 && h.arrears > 0 && S.cfg.jailWeeks > 0 ? '<div class="verdict bad" style="text-align:left;margin-top:10px">' + esc(h.behind >= S.cfg.jailWeeks - 1 ? tf("ui.behind.next", { n: h.behind }) : tf("ui.behind", { n: h.behind, max: S.cfg.jailWeeks })) + "</div>" : "") +
+			'<div class="note mt">' + esc(t("ui.owed.s")) + "</div></div>";
 		x += '<div class="sheet"><h2>' + esc(t("ui.paid")) + '<span class="aside">' + (h.lastPaid >= 0 ? esc(tf("ui.last", { paid: num(h.lastPaid), due: num(h.lastDue) })) : "") + '</span></h2><div class="taxbig"><b class="num" style="font-size:44px">' + num(h.paid) + "</b><span>" + esc(t("ui.gold")) + "</span></div></div>";
 		x += "</div><div class=\"col\"><div class=\"sheet\"><h2>" + esc(t("ui.residents")) + '<span class="aside">' + esc(tf("ui.slots", { count: S.slotsFree })) + '</span></h2><div class="people">';
 		x += h.res.map((r, k) => {
-			const st = r.ev ? ["warn", t("ui.onStreet")] : r.home ? ["good", t("ui.atHome")] : ["dim", t("ui.away")];
+			const jailed = r.jail != null && r.jail >= 0;
+			const st = jailed ? ["bad", t("ui.jail")] : r.ev ? ["warn", t("ui.onStreet")] : r.home ? ["good", t("ui.atHome")] : ["dim", t("ui.away")];
 			let btn;
-			if (r.ev) btn = '<button class="btn sm" data-act="letBack" data-v="' + r.id + '" data-ml-sound="itmkeyupsd">' + ico("door") + esc(t("ui.letBack")) + "</button>" + (r.c || (r.back <= 0 && !(S.cfg.ostim && S.cfg.inKind)) ? "" :
+			if (jailed) btn = '<button class="btn sm" data-act="letOut" data-v="' + r.id + '">' + esc(t("ui.letOut")) + '</button><div class="why" style="min-height:0;margin-top:6px;justify-content:center">' +
+				esc(r.jail < 1 ? t("ui.jail.today") : tf("ui.jail.left", { n: Math.ceil(r.jail) })) + "</div>";
+			else if (r.ev) btn = '<button class="btn sm" data-act="letBack" data-v="' + r.id + '" data-ml-sound="itmkeyupsd">' + ico("door") + esc(t("ui.letBack")) + "</button>" + (r.c || (r.back <= 0 && !(S.cfg.ostim && S.cfg.inKind)) ? "" :
 				'<div class="why" style="min-height:0;margin-top:6px;justify-content:center;text-align:center">' + esc(homeText(r)) + "</div>");
 			else if (r.can) btn = '<button class="btn sm danger hold" data-hold="evict" data-v="' + r.id + '" title="' + esc(t("ui.evict.hold")) + '"><i class="fill"></i><span>' + esc(t("ui.evict")) + "</span></button>";
 			else btn = '<div class="why">' + esc(r.why.charAt(0).toUpperCase() + r.why.slice(1)) + "</div>";
-			if (!r.ev) btn += '<div class="mvrow">' + (r.mv ? '<button class="btn sm" data-act="sendHome" data-v="' + r.id + '">' + esc(t("ui.sendHome")) + "</button>" : "") +
+			if (jailed) { /* (no moving from jail) */ }
+			else if (!r.ev) btn += '<div class="mvrow">' + (r.mv ? '<button class="btn sm" data-act="sendHome" data-v="' + r.id + '">' + esc(t("ui.sendHome")) + "</button>" : "") +
 				'<button class="btn sm ghost" data-act="move" data-v="' + r.id + '">' + esc(t("ui.move")) + "</button></div>";
 			else btn += '<div class="mvrow"><button class="btn sm ghost" data-act="move" data-v="' + r.id + '">' + esc(t("ui.move")) + "</button></div>";
 			if (r.overdue) btn += '<div class="overdue" title="' + esc(S.cfg.ostim && S.cfg.inKind ? t("ui.overdue.s") : "") + '">' + esc(t("ui.overdue")) + "</div>";
-			return '<div class="person item' + (r.ev ? " out" : "") + '" style="--i:' + k + '"><span class="chip st ' + st[0] + '">' + esc(st[1]) + '</span><div class="ph">' + (r.pic ? '<img src="' + esc(r.pic) + '" alt="">' : SIL[r.c ? "c" : r.f ? "f" : "m"]) +
+			return '<div class="person item' + (r.ev || jailed ? " out" : "") + '" style="--i:' + k + '"><span class="chip st ' + st[0] + '">' + esc(st[1]) + '</span><div class="ph">' + (r.pic ? '<img src="' + esc(r.pic) + '" alt="">' : SIL[r.c ? "c" : r.f ? "f" : "m"]) +
 				'</div><div class="bd"><div class="nm">' + esc(r.name) + '</div><div class="wg">' + esc(r.role) + (r.c || r.ev ? "" : " · " + esc(tf("ui.inc", { gold: num(r.inc) }))) + "</div>" + (r.mv && r.from ? '<div class="from">' + esc(tf("ui.from", { house: r.from })) + "</div>" : "") + btn + "</div></div>";
 		}).join("");
 		x += '</div><div class="note mt">' + esc(t("ui.evict.s")) + "</div>";
@@ -283,7 +296,9 @@
 	// The account: every tax day's take on the left; on the right, the total and each house's share
 	function payCell(l) {
 		if (l.kind) return '<span class="chip favors">' + esc(t("ui.acct.inKind")) + "</span>";
-		return '<b class="num">' + num(l.paid) + "</b>" + (l.short > 0 ? '<span class="chip bad">' + esc(tf("ui.short", { gold: num(l.short) })) + "</span>" : "");
+		if (l.note === 2) return '<span class="chip bad">' + esc(t("ui.acct.jailed")) + '</span><span class="chip dim">' + esc(tf("ui.short", { gold: num(l.short) })) + "</span>";
+		return (l.jarl > 0 ? '<span class="jarl">' + esc(tf("ui.acct.jarl", { gold: num(l.jarl) })) + "</span>" : "") + (l.note === 1 ? '<span class="chip warn">' + esc(t("ui.acct.fine")) + "</span>" : "") +
+			'<b class="num">' + num(l.paid) + "</b>" + (l.short > 0 ? '<span class="chip bad">' + esc(tf("ui.short", { gold: num(l.short) })) + "</span>" : "");
 	}
 	function pageAccount(holdIx) {
 		const lines = S.account.filter((l) => holdIx == null || l.hold === holdIx);
@@ -309,6 +324,12 @@
 			: '<span class="keycap' + (c.key > 0 ? "" : " none") + '">' + esc(c.key > 0 ? c.keyName : t("ui.set.unbound")) + '</span><button class="btn sm" data-act="bind">' + esc(t("ui.set.bind")) + '</button><button class="btn sm ghost" data-act="unbind">' + esc(t("ui.set.unbind")) + "</button>");
 		x += row(t("ui.set.taxDay"), t("ui.set.taxDay.s"), '<div class="seg">' + c.days.map((d, i) => '<button class="' + (i === c.taxDay ? "on" : "") + '" data-act="taxDay" data-v="' + i + '">' + esc(d.slice(0, 3)) + "</button>").join("") + "</div>");
 		x += row(t("ui.set.backPay"), t("ui.set.backPay.s"), step("backPay", c.backPay, tf("ui.set.weeks", { count: c.backPay })));
+		x += row(t("ui.set.jarlShare"), t("ui.set.jarlShare.s"), step("jarlShare", c.jarlShare, c.jarlShare + "%"));
+		x += row(t("ui.set.jailWeeks"), t("ui.set.jailWeeks.s"), step("jailWeeks", c.jailWeeks, c.jailWeeks > 0 ? tf("ui.set.weeks", { count: c.jailWeeks }) : t("ui.set.off")));
+		if (c.jailWeeks > 0) {
+			x += row(t("ui.set.jailDays"), t("ui.set.jailDays.s"), step("jailDays", c.jailDays, tf("ui.set.days", { count: c.jailDays })));
+			x += row(t("ui.set.finePct"), t("ui.set.finePct.s"), step("finePct", c.finePct, c.finePct + "%"));
+		}
 		x += row(t("ui.set.msg"), t("ui.set.msg.s"), '<button class="switch' + (c.msg ? " on" : "") + '" data-act="msg"></button>');
 		if (c.ostim) x += row(t("ui.set.inKind"), t("ui.set.inKind.s"), '<button class="switch' + (c.inKind ? " on" : "") + '" data-act="inKindCfg"></button>');
 		if (c.ostim && c.inKind) x += row(t("ui.set.manual"), t("ui.set.manual.s"), '<button class="switch' + (c.manualScenes ? " on" : "") + '" data-act="manualCfg"></button>');
@@ -453,6 +474,7 @@
 		const r = $("taxr");
 		if (r) { r.value = v; r.style.setProperty("--p", (v / +r.max) * 100 + "%"); }
 		if ($("taxv")) $("taxv").textContent = num(v);
+		if ($("taxyou")) $("taxyou").textContent = tf("ui.youGet", { gold: num(Math.round((v * (100 - S.cfg.jarlShare)) / 100)) });
 		const tt = $("taxt"); if (tt) { tt.style.left = Math.min(100, (v / scale) * 100) + "%"; tt.classList.toggle("over", v > h.means); }
 		const spare = h.means - v, vd = $("verdict");
 		if (vd) {
@@ -503,13 +525,14 @@
 		renameSave: () => commitRename(),
 		renameReset: () => commitRename(""),
 		renameCancel: () => { U.renaming = false; escCapture(!!U.moving); render("keep"); },
+		letOut: (el) => { act("letOut", { id: +el.dataset.v }); sound("itmkeyupsd"); },
 		letBack: (el) => { act("letBack", { house: U.house, id: +el.dataset.v }); const h = houseOf(U.house); const r = h && h.res.find((x) => x.id === +el.dataset.v); if (r) { r.ev = false; r.can = true; } render("keep"); },
 		bind: () => { act("bind"); S.cfg.binding = true; escCapture(true); render("keep"); },
 		unbind: () => { cfg("unbind", 1); S.cfg.key = 0; render("keep"); },
 		taxDay: (el) => { const v = +el.dataset.v; cfg("taxDay", v); S.cfg.taxDay = v; sound("uimenufocus"); render("keep"); },
 		cfgStep: (el) => {
 			const n = el.dataset.n, d = +el.dataset.v, c = S.cfg;
-			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax], uiScale: ["uiScale", 5, 70, 130], fontScale: ["fontScale", 5, 60, 150] };
+			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax], uiScale: ["uiScale", 5, 70, 130], fontScale: ["fontScale", 5, 60, 150], jarlShare: ["jarlShare", 5, 0, 100], jailWeeks: ["jailWeeks", 1, 0, 12], jailDays: ["jailDays", 1, 1, 30], finePct: ["finePct", 10, 0, 300] };
 			const m = map[n]; if (!m) return;
 			c[m[0]] = Math.max(m[2], Math.min(m[3], c[m[0]] + d * m[1]));
 			if (n === "maxTax") c.defaultTax = Math.min(c.defaultTax, c.maxTax);
@@ -557,8 +580,9 @@
 		forgive: () => { const h = houseOf(U.house); if (!h) return; act("forgive", { house: h.id }); h.arrears = 0; },
 		evict: (el) => { const h = houseOf(U.house); if (!h) return; act("evict", { house: h.id, id: +el.dataset.v }); },
 		evictAll: () => { const h = houseOf(U.house); if (h) act("evictAll", { house: h.id }); },
+		buy: () => { const h = houseOf(U.house); if (!h) return; act("buy", { house: h.id }); if (!IN_GAME) { S.gold -= h.price; h.owned = true; render("keep"); } },
 	};
-	const HOLD_SOUND = { forgive: "itmgoldupsd", evict: "itmnoteclose", evictAll: "itmbookclosesd" };
+	const HOLD_SOUND = { forgive: "itmgoldupsd", evict: "itmnoteclose", evictAll: "itmbookclosesd", buy: "itmgoldupsd" };
 
 	let hoverKey = null;
 	document.addEventListener("mouseover", (e) => {

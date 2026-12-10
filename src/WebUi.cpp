@@ -83,7 +83,7 @@ namespace WebUi
 				days.push_back(Lang::Day(d));
 			}
 			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
-				{ "backPay", c.backPayWeeks }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
+				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
 				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding }, { "hub", !Hub::OwnKeyOn() },
 				{ "uiScale", c.uiScale }, { "fontScale", c.fontScale } };
 			json holds = json::array();
@@ -111,14 +111,14 @@ namespace WebUi
 						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income }, { "overdue", r.overdue }, { "back", r.back },
 						{ "pic", h.cell == g_shownHouse ? Portraits::Url(r.id) : std::string{} } });
 				}
-				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "orig", h.orig }, { "renamed", h.renamed }, { "tax", h.tax }, { "set", h.taxSet },
+				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "orig", h.orig }, { "renamed", h.renamed }, { "owned", h.owned }, { "price", h.price }, { "behind", h.behind }, { "tax", h.tax }, { "set", h.taxSet },
 					{ "means", h.means }, { "arrears", h.arrears }, { "paid", h.paid }, { "lastPaid", h.lastPaid }, { "lastDue", h.lastDue },
 					{ "athome", h.athome }, { "prepaid", h.prepaid }, { "res", std::move(res) } });
 			}
 			j["houses"] = std::move(houses);
 			json acct = json::array();
 			for (const auto& l : v.account) {
-				acct.push_back({ { "ago", static_cast<int>(std::floor(v.now) - std::floor(l.day)) }, { "house", l.house }, { "hold", l.hold }, { "paid", l.paid }, { "short", l.shortBy }, { "kind", l.kind } });
+				acct.push_back({ { "ago", static_cast<int>(std::floor(v.now) - std::floor(l.day)) }, { "house", l.house }, { "hold", l.hold }, { "paid", l.paid }, { "short", l.shortBy }, { "kind", l.kind }, { "jarl", l.jarl }, { "note", l.note } });
 			}
 			j["account"] = std::move(acct);
 			return j.dump(-1, ' ', false, json::error_handler_t::replace);
@@ -178,6 +178,12 @@ namespace WebUi
 			} else if (k == "letBack") {
 				Houses::LetBack(Id(m, "house"), Id(m, "id"), msg);
 				Toast(msg);
+			} else if (k == "buy") {
+				const bool ok = Houses::Buy(Id(m, "house"), msg);
+				Toast(msg, ok ? "gold" : "warn");
+			} else if (k == "letOut") {
+				Houses::LetOut(Id(m, "id"), msg);
+				Toast(msg);
 			} else if (k == "move") {
 				const bool ok = Houses::MoveTo(Id(m, "house"), Id(m, "id"), Id(m, "to"), msg);
 				Toast(msg, ok ? "" : "warn");
@@ -198,6 +204,14 @@ namespace WebUi
 					c.taxDay = std::clamp(v, 0, 6);
 				} else if (n == "backPay") {
 					c.backPayWeeks = std::clamp(v, 1, 52);
+				} else if (n == "jarlShare") {
+					c.jarlShare = std::clamp(v, 0, 100);
+				} else if (n == "jailWeeks") {
+					c.jailWeeks = std::clamp(v, 0, 52);
+				} else if (n == "jailDays") {
+					c.jailDays = std::clamp(v, 1, 30);
+				} else if (n == "finePct") {
+					c.finePercent = std::clamp(v, 0, 500);
 				} else if (n == "maxTax") {
 					c.maxTax = std::clamp(v, 10, 5000);
 					c.defaultTax = (std::min)(c.defaultTax, c.maxTax);
