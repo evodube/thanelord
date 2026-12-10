@@ -874,6 +874,9 @@ namespace Houses
 		// in jail, as far as the game goes: the homeless sandbox (rank 4: no lines) round the jail marker, taken there
 		bool ApplyJail(RE::Actor* a, Jail& a_j)
 		{
+			if (InKind::IsMinor(a)) {
+				return false;  // (never a child: Punish takes only grown-ups; this is the last word)
+			}
 			const auto* i = InfoOf(a_j.cell);
 			auto*       marker = i ? JailMarker(i->hold) : nullptr;
 			if (!marker) {
@@ -1185,7 +1188,7 @@ namespace Houses
 			std::vector<RE::FormID> out;
 			for (auto& [id, j] : g_jail) {
 				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
-				if (!a || a->IsDead(false) || a_now >= j.until) {
+				if (!a || a->IsDead(false) || a_now >= j.until || InKind::IsMinor(a)) {
 					out.push_back(id);
 				}
 			}
