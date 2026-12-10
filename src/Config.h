@@ -26,6 +26,8 @@ namespace Config
 		int  jailWeeks = 4;       // weeks behind before the grown-ups of a household go to jail (0: never). On a quest: a fine
 		int  jailDays = 3;        // days they spend in jail; then home, the debt served
 		int  finePercent = 50;    // the fine on top of the debt, for those who can't be jailed (on a quest, following you)
+		int  collectorSqueeze = 50; // a housecarl collecting: a household behind gives up this percent of a week's means more
+		int  collectorCut = 10;     // ... and the housecarl keeps this percent of it
 		// [Interface]
 		int  uiScale = 90;        // the rolls' size, percent of the screen they'd fill (70-130)
 		int  fontScale = 80;      // the rolls' text size, percent (60-150)

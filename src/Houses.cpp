@@ -23,6 +23,8 @@ namespace Houses
 		constexpr std::uint32_t kRecOwned = 'OWND'; // the houses you bought
 		constexpr std::uint32_t kRecBehind = 'BHND';// tax days behind in a row, by house
 		constexpr std::uint32_t kRecJail = 'JAIL';  // who's in jail for their household's debts
+		constexpr std::uint32_t kRecClaims = 'CLAM';// beds and doors given to those moved in (and what they had before)
+		constexpr std::uint32_t kRecCollect = 'COLL';// the holds whose housecarl collects back taxes
 		constexpr std::uint32_t kCosaveVersion = 1;
 		constexpr std::size_t   kAccountLines = 120;
 		constexpr int           kFactionHouseCap = 10;  // a faction owning a house with more members than this isn't a family
@@ -62,6 +64,29 @@ namespace Houses
 		std::map<RE::FormID, Move>        g_moves;  // by the actor
 		std::map<RE::FormID, std::string> g_names;  // the name you gave a house, by its cell
 
+		// A bed (and, in a house nobody else lives in, its doors) given to someone moved in: the owner it had of its own
+		// (0: none, the house's), who has it now. Given back (back) once it's in memory again
+		struct Claim
+		{
+			RE::FormID owner = 0;
+			RE::FormID by = 0;
+			RE::FormID cell = 0;
+			bool       door = false;
+			bool       back = false;
+		};
+		std::map<RE::FormID, Claim> g_claims;  // by the ref
+
+		void GiveBack(RE::FormID a_actor)
+		{
+			for (auto& [ref, c] : g_claims) {
+				if (c.by == a_actor) {
+					c.back = true;
+				}
+			}
+		}
+
+		std::array<bool, Holds::kCount> g_collect{};  // the holds whose housecarl collects back taxes on tax day
+
 		std::mutex                            g_mtx;     // g_cached (the menu reads it)
 		std::map<RE::FormID, State>           g_state;   // by the house's cell
 		std::vector<Line>                     g_account; // oldest first
@@ -79,6 +104,7 @@ namespace Houses
 		RE::TESBoundObject*        g_gold = nullptr;
 		RE::BGSKeyword*            g_link = nullptr;      // ThaneLord.esp: the linked ref the homeless sandbox round
 		RE::TESFaction*            g_evictedFaction = nullptr;
+		RE::TESFaction*            g_movedFaction = nullptr;  // moved into another house: nights there (TLNewHomeSleep / Evening)
 		RE::TESQuest*              g_quest = nullptr;     // the homeless quest: its aliases carry the sandbox
 		RE::BGSLocationRefType*    g_centre = nullptr;    // LocationCenterMarker
 		std::vector<RE::BGSKeyword*> g_kwHouse, g_kwShop, g_kwFarm, g_kwNot, g_kwSettled;
@@ -658,7 +684,7 @@ namespace Houses
 				auto* al = Slot(i);
 				auto* r = al ? al->GetReference() : nullptr;
 				auto* a = r ? r->As<RE::Actor>() : nullptr;
-				n += (!a || !a->IsInFaction(g_evictedFaction)) ? 1 : 0;
+				n += (!a || a->IsDead(false) || (!a->IsInFaction(g_evictedFaction) && !(g_movedFaction && a->IsInFaction(g_movedFaction)))) ? 1 : 0;
 			}
 			return n;
 		}
@@ -679,7 +705,7 @@ namespace Houses
 				auto* al = Slot(i);
 				auto* r = al ? al->GetReference() : nullptr;
 				auto* other = r ? r->As<RE::Actor>() : nullptr;
-				if (al && (!other || !other->IsInFaction(g_evictedFaction) || other->IsDead(false))) {
+				if (al && (!other || other->IsDead(false) || (!other->IsInFaction(g_evictedFaction) && !(g_movedFaction && other->IsInFaction(g_movedFaction))))) {
 					al->ForceRefTo(a);
 					if (al->GetReference() == a) {
 						return true;
@@ -710,6 +736,7 @@ namespace Houses
 			}
 			// rank 0 a grown-up, rank 1 a child: both live on the street (the sandbox runs from rank 0 up), but the lines to
 			// go home again (rank 0 only) are never offered to a child. (Ranks 2 / 3: moved into another house)
+			GiveBack(a->GetFormID());  // (kicked out of a house they'd moved into: its bed isn't theirs)
 			const int rank = InKind::IsMinor(a) ? 1 : 0;
 			if (a->IsInFaction(g_evictedFaction) && a->GetFactionRank(g_evictedFaction, false) != rank) {
 				a->RemoveFromFaction(g_evictedFaction);
@@ -778,18 +805,27 @@ namespace Houses
 				spdlog::warn("Move: no spot found inside {}", HouseName(a_to));
 				return false;
 			}
-			const int rank = InKind::IsMinor(a) ? 3 : 2;
-			if (a->IsInFaction(g_evictedFaction) && a->GetFactionRank(g_evictedFaction, false) != rank) {
+			if (!g_movedFaction) {
+				return false;
+			}
+			// (no longer kicked out or in jail: the new house's nights instead)
+			if (a->IsInFaction(g_evictedFaction)) {
 				a->RemoveFromFaction(g_evictedFaction);
 			}
-			if (!a->IsInFaction(g_evictedFaction)) {
-				a->AddToFaction(g_evictedFaction, static_cast<std::int8_t>(rank));
+			const int rank = InKind::IsMinor(a) ? 1 : 0;
+			if (a->IsInFaction(g_movedFaction) && a->GetFactionRank(g_movedFaction, false) != rank) {
+				a->RemoveFromFaction(g_movedFaction);
+			}
+			if (!a->IsInFaction(g_movedFaction)) {
+				a->AddToFaction(g_movedFaction, static_cast<std::int8_t>(rank));
 			}
 			if (!PutInAlias(a)) {
 				return false;
 			}
 			a->extraList.SetLinkedRef(spot, g_link);
-			if (!a->Is3DLoaded()) {
+			// out of sight in the evening or at night: home already (in sight, or by day: they walk there when it's time)
+			const float hour = RE::Calendar::GetSingleton() ? RE::Calendar::GetSingleton()->GetHour() : 12.0f;
+			if (!a->Is3DLoaded() && (hour >= 20.0f || hour < 8.0f)) {
 				a->MoveTo(spot);
 			}
 			a->EvaluatePackage(true, false);
@@ -847,6 +883,9 @@ namespace Houses
 			if (g_evictedFaction && a->IsInFaction(g_evictedFaction)) {
 				a->RemoveFromFaction(g_evictedFaction);
 			}
+			if (g_movedFaction && a->IsInFaction(g_movedFaction)) {
+				a->RemoveFromFaction(g_movedFaction);
+			}
 			if (g_link && a->extraList.GetLinkedRef(g_link)) {  // (never the actor's own, unkeyworded linked ref)
 				a->extraList.SetLinkedRef(nullptr, g_link);
 			}
@@ -896,7 +935,7 @@ namespace Houses
 			}
 			for (auto& [id, m] : g_moves) {
 				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
-				if (a && !a->IsDead(false) && !Evicted(m.to, id) && !Jailed(id) && (!a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
+				if (a && !a->IsDead(false) && !Evicted(m.to, id) && !Jailed(id) && (!g_movedFaction || !a->IsInFaction(g_movedFaction) || a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
 					g_pending.push_back({ m.to, id, 0, true });
 				}
 			}
@@ -941,7 +980,9 @@ namespace Houses
 			return (std::max)(50, static_cast<int>(std::lround(worth * Config::Get().buyPrice / 100.0 / 50.0)) * 50);
 		}
 
-		void Release(RE::FormID a_actor, bool a_early);
+		void       Release(RE::FormID a_actor, bool a_early);
+		RE::Actor* Housecarl(int a_hold);
+		int        CarlState(int a_hold);
 
 		// JailWeeks tax days behind: the grown-ups at home go to the hold's jail for JailDays days, the debt served. If any of
 		// them can't be taken away (on a quest, following you), or the hold has no jail, the household pays what it owes
@@ -1003,7 +1044,7 @@ namespace Houses
 		void Collect(int a_weeks, float a_now)
 		{
 			CountResidents(true);
-			std::array<int, Holds::kCount> gold{}, behind{}, houses{};
+			std::array<int, Holds::kCount> gold{}, behind{}, houses{}, carlGot{}, carlCut{};
 			for (const auto& i : g_catalog) {
 				if (!g_now[i.hold].thane) {
 					continue;
@@ -1027,6 +1068,14 @@ namespace Houses
 					s.arrears = (std::max)(0, s.arrears + tax - pay);
 					paid += pay;
 				}
+				// the housecarl, on their rounds: a household behind gives up more toward its debt, CollectorSqueeze percent
+				// of a week's means (their cut, CollectorCut percent, before the shares)
+				int got = 0;
+				if (g_collect[static_cast<std::size_t>(i.hold)] && s.arrears > 0 && CarlState(i.hold) == 1) {
+					got = (std::min)(s.arrears, (std::max)(1, static_cast<int>(std::lround(means * Config::Get().collectorSqueeze / 100.0))));
+					s.arrears -= got;
+					carlGot[i.hold] += got;
+				}
 				const int mine = Yours(cell, paid);
 				s.paid += mine;
 				s.lastPaid = mine;
@@ -1041,6 +1090,14 @@ namespace Houses
 				if (kind < a_weeks) {
 					AddLine(a_now, i, mine, (std::max)(0, due - paid), false, paid - mine);
 				}
+				if (got > 0) {
+					const int cut = static_cast<int>(std::lround(got * Config::Get().collectorCut / 100.0));
+					const int gm = Yours(cell, got - cut);
+					gold[i.hold] += gm;
+					s.paid += gm;
+					carlCut[i.hold] += cut;
+					AddLine(a_now, i, gm, 0, false, got - cut - gm, 3);
+				}
 				if (Config::Get().jailWeeks > 0 && s.behind >= Config::Get().jailWeeks && s.arrears > 0) {
 					Punish(i, a_now, gold[i.hold]);
 				}
@@ -1052,6 +1109,12 @@ namespace Houses
 					continue;
 				}
 				total += gold[h];
+				if (carlGot[h] > 0) {
+					auto* carl = Housecarl(static_cast<int>(h));
+					const std::string who = carl ? carl->GetDisplayFullName() : std::string{};
+					spdlog::info("Collector: {} brought in {} gold of back taxes in {} (cut {})", who, carlGot[h], Holds::kHolds[h].title, carlCut[h]);
+					Notify(Lang::F("msg.collector", who, carlGot[h], Holds::Name(h), carlCut[h]));
+				}
 				spdlog::info("Tax day: {} pays {} gold from {} house{} ({} behind)", Holds::kHolds[h].title, gold[h], houses[h], houses[h] == 1 ? "" : "s", behind[h]);
 				if (Config::Get().msgCollected) {
 					Notify(behind[h] > 0 ? Lang::F("msg.collected.behind", Holds::Name(h), gold[h], behind[h]) : Lang::F("msg.collected", Holds::Name(h), gold[h]));
@@ -1107,6 +1170,210 @@ namespace Houses
 			for (auto id : out) {
 				Release(id, false);
 			}
+		}
+
+		// ---------------------------------------------------------------- the new house's beds and doors
+		void ClaimTick()
+		{
+			for (auto it = g_claims.begin(); it != g_claims.end();) {
+				if (!it->second.back) {
+					++it;
+					continue;
+				}
+				auto* r = RE::TESForm::LookupByID<RE::TESObjectREFR>(it->first);
+				if (!r) {
+					++it;  // (not in memory: when it is)
+					continue;
+				}
+				r->SetOwner(it->second.owner ? RE::TESForm::LookupByID(it->second.owner) : nullptr);
+				it = g_claims.erase(it);
+			}
+			for (auto& [id, m] : g_moves) {
+				const auto* i = InfoOf(m.to);
+				if (!i || !i->cell->IsAttached() || Evicted(m.to, id) || Jailed(id)) {
+					continue;
+				}
+				const bool has = std::ranges::any_of(g_claims, [&](const auto& c) { return c.second.by == id && c.second.cell == m.to && !c.second.back && !c.second.door; });
+				if (has) {
+					continue;
+				}
+				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+				auto* base = a ? a->GetActorBase() : nullptr;
+				if (!base) {
+					continue;
+				}
+				// the household still living there (not those moved in): their beds stay theirs
+				std::vector<RE::Actor*> family;
+				for (const auto& w : LivesIn(m.to)) {
+					const auto fid = w.actor->GetFormID();
+					if (!g_moves.contains(fid) && !Evicted(m.to, fid) && !Jailed(fid)) {
+						family.push_back(w.actor);
+					}
+				}
+				const auto theirs = [&](RE::TESForm* o) {
+					if (!o) {
+						return false;
+					}
+					for (auto* f : family) {
+						if (o == f->GetActorBase()) {
+							return true;
+						}
+						if (auto* fac = o->As<RE::TESFaction>(); fac && f->IsInFaction(fac)) {
+							return true;
+						}
+					}
+					return false;
+				};
+				const auto own = [](RE::TESObjectREFR* r) {
+					auto* o = r->extraList.GetOwner();
+					return o ? o->GetFormID() : 0u;
+				};
+				RE::TESObjectREFR*              bed = nullptr;
+				std::vector<RE::TESObjectREFR*> doors;
+				i->cell->ForEachReference([&](RE::TESObjectREFR* r) {
+					auto* b = r ? r->GetBaseObject() : nullptr;
+					if (!b || r->IsDisabled() || r->IsDeleted() || g_claims.contains(r->GetFormID())) {
+						return RE::BSContainer::ForEachResult::kContinue;
+					}
+					if (auto* furn = b->As<RE::TESFurniture>(); furn && !bed && furn->furnFlags.any(RE::TESFurniture::ActiveMarker::kCanSleep) && !theirs(r->GetOwner())) {
+						bed = r;
+					} else if (b->Is(RE::FormType::Door) && r->extraList.HasType<RE::ExtraTeleport>()) {
+						doors.push_back(r);
+					}
+					return RE::BSContainer::ForEachResult::kContinue;
+				});
+				if (bed) {
+					g_claims[bed->GetFormID()] = { own(bed), id, m.to, false, false };
+					bed->SetOwner(base);
+					spdlog::info("Move: {}'s bed in {} is {:08X}", a->GetDisplayFullName(), HouseName(*i), bed->GetFormID());
+				}
+				// nobody else living there: the doors theirs too (in and out, locked at night or not)
+				if (family.empty() && !std::ranges::any_of(g_claims, [&](const auto& c) { return c.second.cell == m.to && c.second.door && !c.second.back; })) {
+					for (auto* d : doors) {
+						std::array<RE::TESObjectREFR*, 2> both{ d, d->extraList.GetTeleportLinkedDoor().get().get() };
+						for (auto* r : both) {
+							if (r && !g_claims.contains(r->GetFormID())) {
+								g_claims[r->GetFormID()] = { own(r), id, m.to, true, false };
+								r->SetOwner(base);
+							}
+						}
+					}
+				}
+			}
+		}
+
+		// ---------------------------------------------------------------- new tenants
+		// Who could move into a house of a hold: those kicked out of its houses, and its townsfolk with no house of their
+		// own (whose own place, their editor location, is the town or the hold itself: not a house, a farm, a shop, an
+		// inn, a castle, a temple, a guild, barracks, a camp; not guards, followers, nor anyone already housed)
+		std::vector<Candidate> FindTenants(int a_hold)
+		{
+			CountResidents(false, 5s);
+			std::vector<Candidate> out;
+			std::set<RE::FormID> housed;
+			for (auto& [cell, list] : g_lives) {
+				for (const auto& w : list) {
+					housed.insert(w.actor->GetFormID());
+				}
+			}
+			for (auto& [cell, st] : g_state) {
+				const auto* i = InfoOf(cell);
+				if (!i || i->hold != a_hold) {
+					continue;
+				}
+				for (auto id : st.evicted) {
+					auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+					if (a && !a->IsDead(false)) {
+						auto* base = a->GetActorBase();
+						out.push_back({ id, a->GetDisplayFullName(), InKind::IsMinor(a), base && base->IsFemale(), 0, HouseName(*i), cell });
+					}
+				}
+			}
+			auto*        player = RE::PlayerCharacter::GetSingleton();
+			auto*        npcKw = RE::TESForm::LookupByID<RE::BGSKeyword>(0x00013794);  // ActorTypeNPC
+			const auto& [map, lock] = RE::TESForm::GetAllForms();
+			RE::BSReadLockGuard guard(lock);
+			if (map) for (auto& [fid, form] : *map) {
+				if (!form || form->GetFormType() != RE::FormType::ActorCharacter) {
+					continue;
+				}
+				auto* a = form->As<RE::Actor>();
+				auto* base = a ? a->GetActorBase() : nullptr;
+				if (!a || !base || a == player || a->IsDead(false) || a->IsDeleted() || a->IsDisabled() || !base->IsUnique() || housed.contains(a->GetFormID()) ||
+					g_moves.contains(a->GetFormID()) || Jailed(a->GetFormID()) || a->IsPlayerTeammate() || a->IsGuard()) {
+					continue;
+				}
+				if (npcKw && !a->HasKeyword(npcKw)) {
+					continue;
+				}
+				auto* loc = a->GetEditorLocation();
+				if (!loc || Holds::HoldOf(loc) != a_hold || HasAny(loc, g_kwNot) || HasAny(loc, g_kwHouse) || HasAny(loc, g_kwShop) || HasAny(loc, g_kwFarm)) {
+					continue;
+				}
+				if (std::ranges::any_of(out, [&](const Candidate& c) { return c.id == a->GetFormID(); })) {
+					continue;
+				}
+				out.push_back({ a->GetFormID(), a->GetDisplayFullName(), InKind::IsMinor(a), base->IsFemale(), 1, loc->GetFullName() ? loc->GetFullName() : "", 0 });
+			}
+			std::ranges::sort(out, [](const Candidate& x, const Candidate& y) { return x.kind != y.kind ? x.kind < y.kind : x.name < y.name; });
+			return out;
+		}
+
+		// ---------------------------------------------------------------- the debt collector: the hold's housecarl
+		// Found by their crime faction (Housecarl<Town>CrimeFaction; the Hearthfire three in Hearthfires.esm)
+		struct Carl
+		{
+			RE::FormID  faction;
+			const char* file;
+		};
+		constexpr std::array<Carl, Holds::kCount> kCarls{ {
+			{ 0x10336E, "Skyrim.esm" },     // Whiterun: Lydia
+			{ 0x10336D, "Skyrim.esm" },     // Haafingar: Jordis
+			{ 0x10336F, "Skyrim.esm" },     // Eastmarch: Calder
+			{ 0x10336C, "Skyrim.esm" },     // The Rift: Iona
+			{ 0x10336B, "Skyrim.esm" },     // The Reach: Argis
+			{ 0x005211, "Hearthfires.esm" },// Falkreath: Rayya
+			{ 0x005212, "Hearthfires.esm" },// Hjaalmarch: Valdimar
+			{ 0x005213, "Hearthfires.esm" },// The Pale: Gregor
+			{ 0, nullptr },                 // Winterhold: none
+		} };
+		std::array<RE::FormID, Holds::kCount> g_carl{};  // the housecarl found (0: not yet / none)
+
+		RE::Actor* Housecarl(int a_hold)
+		{
+			if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount) || !kCarls[static_cast<std::size_t>(a_hold)].file) {
+				return nullptr;
+			}
+			auto& found = g_carl[static_cast<std::size_t>(a_hold)];
+			if (found) {
+				return RE::TESForm::LookupByID<RE::Actor>(found);
+			}
+			auto* dh = RE::TESDataHandler::GetSingleton();
+			const auto& c = kCarls[static_cast<std::size_t>(a_hold)];
+			auto* fac = dh ? dh->LookupForm<RE::TESFaction>(c.faction, c.file) : nullptr;
+			if (!fac) {
+				return nullptr;
+			}
+			const auto& [map, lock] = RE::TESForm::GetAllForms();
+			RE::BSReadLockGuard guard(lock);
+			if (map) for (auto& [fid, form] : *map) {
+				if (!form || form->GetFormType() != RE::FormType::ActorCharacter) {
+					continue;
+				}
+				auto* a = form->As<RE::Actor>();
+				if (a && !a->IsDeleted() && (a->GetCrimeFaction() == fac || a->IsInFaction(fac))) {
+					found = a->GetFormID();
+					return a;
+				}
+			}
+			return nullptr;
+		}
+
+		// 0 none in this hold, 1 ready, 2 following you (not collecting), 3 dead
+		int CarlState(int a_hold)
+		{
+			auto* a = Housecarl(a_hold);
+			return !a ? 0 : a->IsDead(false) ? 3 : a->IsPlayerTeammate() ? 2 : 1;
 		}
 
 		bool InGameNow()
@@ -1532,6 +1799,23 @@ namespace Houses
 					a_intfc->WriteRecordData(j.until);
 				}
 			}
+			if (a_intfc->OpenRecord(kRecClaims, kCosaveVersion)) {
+				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_claims.size()));
+				for (auto& [ref, c] : g_claims) {
+					a_intfc->WriteRecordData(ref);
+					a_intfc->WriteRecordData(c.owner);
+					a_intfc->WriteRecordData(c.by);
+					a_intfc->WriteRecordData(c.cell);
+					a_intfc->WriteRecordData(static_cast<std::uint8_t>((c.door ? 1 : 0) | (c.back ? 2 : 0)));
+				}
+			}
+			if (a_intfc->OpenRecord(kRecCollect, kCosaveVersion)) {
+				std::uint32_t mask = 0;
+				for (std::size_t h = 0; h < Holds::kCount; ++h) {
+					mask |= g_collect[h] ? (1u << h) : 0u;
+				}
+				a_intfc->WriteRecordData(mask);
+			}
 			if (a_intfc->OpenRecord(kRecAccount, 3)) {
 				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_account.size()));
 				for (auto& l : g_account) {
@@ -1592,6 +1876,8 @@ namespace Houses
 			g_moves.clear();
 			g_owned.clear();
 			g_jail.clear();
+			g_claims.clear();
+			g_collect = {};
 			g_state.clear();
 			g_account.clear();
 			g_pending.clear();
@@ -1674,6 +1960,34 @@ namespace Houses
 							l.note = note;
 						}
 						g_account.push_back(std::move(l));
+					}
+				} else if (type == kRecClaims) {
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID   ref = 0;
+						Claim        c;
+						std::uint8_t f = 0;
+						a_intfc->ReadRecordData(ref);
+						a_intfc->ReadRecordData(c.owner);
+						a_intfc->ReadRecordData(c.by);
+						a_intfc->ReadRecordData(c.cell);
+						a_intfc->ReadRecordData(f);
+						c.door = (f & 1) != 0;
+						c.back = (f & 2) != 0;
+						if (resolve(ref) && resolve(c.cell)) {
+							if (c.owner) {
+								resolve(c.owner);
+							}
+							resolve(c.by);
+							g_claims[ref] = c;
+						}
+					}
+				} else if (type == kRecCollect) {
+					std::uint32_t mask = 0;
+					a_intfc->ReadRecordData(mask);
+					for (std::size_t h = 0; h < Holds::kCount; ++h) {
+						g_collect[h] = (mask & (1u << h)) != 0;
 					}
 				} else if (type == kRecOwned) {
 					std::uint32_t n = 0;
@@ -1780,6 +2094,8 @@ namespace Houses
 		g_link = link ? link->As<RE::BGSKeyword>() : nullptr;
 		g_evictedFaction = fac ? fac->As<RE::TESFaction>() : nullptr;
 		g_quest = quest ? quest->As<RE::TESQuest>() : nullptr;
+		auto* movedf = Local(EspIds::kMovedFaction);
+		g_movedFaction = movedf ? movedf->As<RE::TESFaction>() : nullptr;
 		auto* overdue = Local(EspIds::kOverdueFaction);
 		auto* info = Local(EspIds::kPayInKindInfo);
 		g_overdueFaction = overdue ? overdue->As<RE::TESFaction>() : nullptr;
@@ -1828,7 +2144,7 @@ namespace Houses
 		const std::pair<const char*, bool> forms[]{ { "TLHomelessLink", g_link != nullptr }, { "TLEvictedFaction", g_evictedFaction != nullptr },
 			{ "TLHomelessQuest", g_quest != nullptr }, { "TLOverdueFaction", g_overdueFaction != nullptr }, { "the pay-in-kind line", g_payInKindInfo != 0 },
 			{ "the buy-back line", g_buyBackInfo != 0 }, { "the earn-back line", g_earnBackInfo != 0 }, { "TLReturnPrice", g_returnPrice != nullptr },
-			{ "TLInKindOn", g_inKindOn != nullptr }, { "TLEscortFaction", g_escortFaction != nullptr }, { "TLEscortQuest", g_escortQuest != nullptr } };
+			{ "TLInKindOn", g_inKindOn != nullptr }, { "TLEscortFaction", g_escortFaction != nullptr }, { "TLEscortQuest", g_escortQuest != nullptr }, { "TLMovedFaction", g_movedFaction != nullptr } };
 		std::string missing;
 		for (const auto& [name, ok] : forms) {
 			if (!ok) {
@@ -1890,6 +2206,7 @@ namespace Houses
 		g_now = Holds::Check();
 		PendingTick();
 		JailTick(GameDays());
+		ClaimTick();
 		SyncOverdue();
 		EscortTick();
 		Portraits::Tick();
@@ -2406,6 +2723,7 @@ namespace Houses
 			st.evicted.erase(a_actor);
 		}
 		std::erase_if(g_pending, [&](const Pending& p) { return p.actor == a_actor; });
+		GiveBack(a_actor);
 		g_moves[a_actor] = { home, a_to };
 		if (!ApplyMove(a, *to)) {
 			g_pending.push_back({ a_to, a_actor, 0, true });
@@ -2423,6 +2741,7 @@ namespace Houses
 		}
 		const auto from = mv->second.from, to = mv->second.to;
 		g_moves.erase(mv);
+		GiveBack(a_actor);
 		if (auto it = g_state.find(to); it != g_state.end()) {
 			it->second.evicted.erase(a_actor);
 		}
@@ -2431,7 +2750,7 @@ namespace Houses
 		if (auto* a = RE::TESForm::LookupByID<RE::Actor>(a_actor)) {
 			Unapply(a);
 			const auto* i = InfoOf(from);
-			a_msg = Lang::F("msg.sentHome", a->GetDisplayFullName(), i ? HouseName(*i) : std::string{});
+			a_msg = i ? Lang::F("msg.sentHome", a->GetDisplayFullName(), HouseName(*i)) : Lang::F("msg.sentAway", a->GetDisplayFullName());
 			spdlog::info("Move: {} ({:08X}) goes home", a->GetDisplayFullName(), a_actor);
 		}
 		return true;
@@ -2487,6 +2806,46 @@ namespace Houses
 		spdlog::info("Bought: {} for {} gold", HouseName(*i), price);
 		a_msg = Lang::F("msg.bought", HouseName(*i), price, 100 - Config::Get().ownedJarlShare);
 		return true;
+	}
+
+	std::vector<Candidate> Tenants(RE::FormID a_cell)
+	{
+		const auto* i = InfoOf(a_cell);
+		return i ? FindTenants(i->hold) : std::vector<Candidate>{};
+	}
+
+	bool SetCollector(int a_hold, bool a_on, std::string& a_msg)
+	{
+		if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount)) {
+			return false;
+		}
+		auto* carl = Housecarl(a_hold);
+		if (a_on && !carl) {
+			a_msg = Lang::F("msg.noCarl", Holds::Name(static_cast<std::size_t>(a_hold)));
+			return false;
+		}
+		g_collect[static_cast<std::size_t>(a_hold)] = a_on;
+		const std::string who = carl ? carl->GetDisplayFullName() : std::string{};
+		a_msg = Lang::F(a_on ? "msg.carlOn" : "msg.carlOff", who, Holds::Name(static_cast<std::size_t>(a_hold)));
+		spdlog::info("Collector: {} {} in {}", who, a_on ? "collects" : "no longer collects", Holds::kHolds[static_cast<std::size_t>(a_hold)].title);
+		return true;
+	}
+
+	Collector CollectorOf(int a_hold)
+	{
+		Collector c;
+		if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount)) {
+			return c;
+		}
+		c.state = CarlState(a_hold);
+		if (auto* a = Housecarl(a_hold)) {
+			c.id = a->GetFormID();
+			c.name = a->GetDisplayFullName();
+			auto* base = a->GetActorBase();
+			c.female = base && base->IsFemale();
+		}
+		c.on = g_collect[static_cast<std::size_t>(a_hold)];
+		return c;
 	}
 
 	bool LetOut(RE::FormID a_actor, std::string& a_msg)

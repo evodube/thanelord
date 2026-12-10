@@ -251,3 +251,14 @@ set.jailWeeks = Jail after (tax days behind)
 set.jailWeeks.hint = A household this many tax days behind goes to jail: its grown-ups, for the days below, the debt served. Anyone of them on a quest or following you: a fine instead. 0: never.
 set.jailDays = Days in jail
 set.finePct = Fine (percent of the debt)
+
+# ---------------------------------------------------------------- new tenants, the debt collector
+# {0} someone (moved in with no house of their own)
+msg.sentAway = {0} moves out, back to the life they had.
+# {0} the housecarl, {1} gold, {2} the hold, {3} their cut
+msg.collector = {0} brought in {1} gold of back taxes in {2} (keeping {3}).
+# {0} the hold
+msg.noCarl = {0} has no housecarl to collect for you.
+# {0} the housecarl, {1} the hold
+msg.carlOn = {0} will collect back taxes in {1} on tax days (while not following you).
+msg.carlOff = {0} no longer collects back taxes in {1}.

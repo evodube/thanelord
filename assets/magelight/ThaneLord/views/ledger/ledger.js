@@ -12,6 +12,7 @@
 	// ------------------------------------------------------------ host
 	const ML = window.magelight || null;
 	const IN_GAME = !!window.__MAGELIGHT__;
+	const MOCK_TENANTS = [{ id: 901, name: "Sigrid's cousin", kind: 0, from: "Belethor's General Goods", fromCell: 0x165a8 }, { id: 902, name: "Brenuin", kind: 1, from: "Whiterun" }, { id: 903, name: "Lucia", c: true, f: true, kind: 1, from: "Whiterun" }, { id: 904, name: "Silda the Unseen", f: true, kind: 1, from: "Windhelm" }];
 	const EN = {
 		"ui.brand": "Thane Lord", "ui.brand.sub": "Landlord of your holds",
 		"ui.purse": "gold on you",
@@ -51,7 +52,7 @@
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
 		"ui.today": "Today", "ui.yesterday": "Yesterday", "ui.daysAgo": "{days} days ago",
-		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.own": "Ownership", "ui.own.yours": "Yours", "ui.own.yours.s": "You own this house: the Jarl keeps {jarl}% of its taxes; you get {you}%.", "ui.own.jarl": "The Jarl's", "ui.own.jarl.s": "Until you buy it, the Jarl keeps {jarl}% of its taxes; you get {you}%. Bought, you get {owned}%.", "ui.own.buy": "Buy for {gold} gold", "ui.own.buy.hold": "Hold to buy", "ui.own.poor": "You have {gold} gold.", "ui.chip.owned": "Yours", "ui.youGet": "you get {gold}", "ui.jail": "In jail", "ui.jail.left": "{n} days left", "ui.jail.today": "out today", "ui.letOut": "Let out", "ui.behind": "{n} of {max} tax days behind: then jail (or a fine)", "ui.behind.next": "{n} tax days behind: jail on the next tax day if it isn't paid", "ui.acct.fine": "Fine", "ui.acct.jailed": "Jailed", "ui.acct.jarl": "Jarl {gold}", "ui.set.jarlShare": "The Jarl's share", "ui.set.jarlShare.s": "Of a house's taxes, the Jarl keeps this much until you buy the house.", "ui.set.ownedShare": "The Jarl's share, owned", "ui.set.ownedShare.s": "Of the taxes of a house you've bought, the Jarl keeps only this much.", "ui.set.jailWeeks": "Jail after", "ui.set.jailWeeks.s": "Tax days behind before the grown-ups go to the hold's jail, the debt served. On a quest or following you: a fine instead.", "ui.set.off": "Never", "ui.set.jailDays": "Days in jail", "ui.set.jailDays.s": "Then home again, the debt served.", "ui.set.days": "{count} days", "ui.set.finePct": "Fine", "ui.set.finePct.s": "For those who can't be jailed: what they owe, and this much of it on top.", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
+		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.own": "Ownership", "ui.own.yours": "Yours", "ui.own.yours.s": "You own this house: the Jarl keeps {jarl}% of its taxes; you get {you}%.", "ui.own.jarl": "The Jarl's", "ui.own.jarl.s": "Until you buy it, the Jarl keeps {jarl}% of its taxes; you get {you}%. Bought, you get {owned}%.", "ui.own.buy": "Buy for {gold} gold", "ui.own.buy.hold": "Hold to buy", "ui.own.poor": "You have {gold} gold.", "ui.chip.owned": "Yours", "ui.youGet": "you get {gold}", "ui.jail": "In jail", "ui.jail.left": "{n} days left", "ui.jail.today": "out today", "ui.letOut": "Let out", "ui.behind": "{n} of {max} tax days behind: then jail (or a fine)", "ui.behind.next": "{n} tax days behind: jail on the next tax day if it isn't paid", "ui.acct.fine": "Fine", "ui.acct.jailed": "Jailed", "ui.acct.jarl": "Jarl {gold}", "ui.set.jarlShare": "The Jarl's share", "ui.set.jarlShare.s": "Of a house's taxes, the Jarl keeps this much until you buy the house.", "ui.set.ownedShare": "The Jarl's share, owned", "ui.set.ownedShare.s": "Of the taxes of a house you've bought, the Jarl keeps only this much.", "ui.set.jailWeeks": "Jail after", "ui.set.jailWeeks.s": "Tax days behind before the grown-ups go to the hold's jail, the debt served. On a quest or following you: a fine instead.", "ui.set.off": "Never", "ui.set.jailDays": "Days in jail", "ui.set.jailDays.s": "Then home again, the debt served.", "ui.set.days": "{count} days", "ui.set.finePct": "Fine", "ui.set.finePct.s": "For those who can't be jailed: what they owe, and this much of it on top.", "ui.carl": "Debt collector", "ui.carl.none": "{hold} has no housecarl to collect for you.", "ui.carl.dead": "{name}, your housecarl here, is dead.", "ui.carl.s": "On tax days {name} goes round the households that are behind: each gives up {pct}% of a week's means more toward its debt. {name} keeps {cut}% of it.", "ui.carl.following": "{name} is following you: no rounds while that lasts.", "ui.carl.on": "Collecting", "ui.carl.off": "Not collecting", "ui.carl.assign": "Send on rounds", "ui.carl.dismiss": "Call off", "ui.tenant.find": "Find a tenant", "ui.tenant.title": "A tenant for {house}", "ui.tenant.s": "They'll live here from now on and pay its taxes: their days as before, their evenings and nights here, a bed of their own.", "ui.tenant.out": "Kicked out", "ui.tenant.homeless": "No house of their own", "ui.tenant.none": "No one in {hold} needs a house.", "ui.tenant.reading": "Asking around...", "ui.tenant.fromHouse": "Once of {house}", "ui.childRole": "Child", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: Tenants.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open Tenants from Hearthhub (at a door, that house).",
 		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in Tenants is drawn (it still fills the screen).",
@@ -226,6 +227,16 @@
 		x += '<div class="sheet" style="margin-bottom:20px"><div class="row"><div class="grow"><h2 style="margin:0">' + esc(t("ui.every")) + '</h2><div class="note">' + esc(tf("ui.every.s", { hold: hl.title })) + "</div></div>" +
 			'<div class="stepper"><button data-act="every" data-v="-5">−</button><b class="num">' + all + '</b><button data-act="every" data-v="5">+</button></div>' +
 			'<button class="btn" data-act="everyGo" data-ml-sound="itmgolddownsd">' + esc(t("ui.every.go")) + "</button></div></div>";
+		const carl = hl.carl || { state: 0 };
+		x += '<div class="sheet carl" style="margin-bottom:20px"><div class="row"><div class="grow"><h2 style="margin:0">' + esc(t("ui.carl")) + (carl.state ? '<span class="aside">' + esc(carl.name) + "</span>" : "") + "</h2>";
+		if (!carl.state) x += '<div class="note">' + esc(tf("ui.carl.none", { hold: hl.title })) + "</div></div></div></div>";
+		else if (carl.state === 3) x += '<div class="note">' + esc(tf("ui.carl.dead", { name: carl.name })) + "</div></div></div></div>";
+		else {
+			x += '<div class="note">' + esc(tf("ui.carl.s", { name: carl.name, pct: S.cfg.squeeze, cut: S.cfg.carlCut })) + "</div>" +
+				(carl.state === 2 && carl.on ? '<div class="verdict bad" style="text-align:left;margin-top:6px">' + esc(tf("ui.carl.following", { name: carl.name })) + "</div>" : "") + "</div>" +
+				'<span class="chip ' + (carl.on ? (carl.state === 1 ? "good" : "warn") : "dim") + '">' + esc(t(carl.on ? "ui.carl.on" : "ui.carl.off")) + "</span>" +
+				'<button class="btn' + (carl.on ? "" : " gold") + '" data-act="carl" data-v="' + (carl.on ? 0 : 1) + '">' + esc(t(carl.on ? "ui.carl.dismiss" : "ui.carl.assign")) + "</button></div></div>";
+		}
 		x += '<div class="houses">' + hs.map((h, k) => {
 			// (at most three names, then how many more: a big household's names ran off the card)
 			const home = h.res.filter((r) => !r.ev).map((r) => r.name);
@@ -267,7 +278,8 @@
 			(h.behind > 0 && h.arrears > 0 && S.cfg.jailWeeks > 0 ? '<div class="verdict bad" style="text-align:left;margin-top:10px">' + esc(h.behind >= S.cfg.jailWeeks - 1 ? tf("ui.behind.next", { n: h.behind }) : tf("ui.behind", { n: h.behind, max: S.cfg.jailWeeks })) + "</div>" : "") +
 			'<div class="note mt">' + esc(t("ui.owed.s")) + "</div></div>";
 		x += '<div class="sheet"><h2>' + esc(t("ui.paid")) + '<span class="aside">' + (h.lastPaid >= 0 ? esc(tf("ui.last", { paid: num(h.lastPaid), due: num(h.lastDue) })) : "") + '</span></h2><div class="taxbig"><b class="num" style="font-size:44px">' + num(h.paid) + "</b><span>" + esc(t("ui.gold")) + "</span></div></div>";
-		x += "</div><div class=\"col\"><div class=\"sheet\"><h2>" + esc(t("ui.residents")) + '<span class="aside">' + esc(tf("ui.slots", { count: S.slotsFree })) + '</span></h2><div class="people">';
+		x += "</div><div class=\"col\"><div class=\"sheet\"><h2>" + esc(t("ui.residents")) + '<span class="aside">' + esc(tf("ui.slots", { count: S.slotsFree })) + "</span></h2>" +
+			'<div class="row" style="margin:-4px 0 14px"><span class="grow"></span><button class="btn sm" data-act="findTenant">' + esc(t("ui.tenant.find")) + '</button></div><div class="people">';
 		x += h.res.map((r, k) => {
 			const jailed = r.jail != null && r.jail >= 0;
 			const st = jailed ? ["bad", t("ui.jail")] : r.ev ? ["warn", t("ui.onStreet")] : r.home ? ["good", t("ui.atHome")] : ["dim", t("ui.away")];
@@ -450,6 +462,7 @@
 	function goTo(where, house) {
 		if (U.renaming) { U.renaming = false; escCapture(false); }
 		U.moving = null;
+		U.tenants = null;
 		U.where = where;
 		U.house = house || null;
 		if (!house && typeof where === "number" && U.leaf !== "account") U.leaf = "houses";
@@ -512,6 +525,17 @@
 			housesIn(U.where).forEach((h) => { h.tax = v; h.set = true; });
 			toast(tf("ui.aWeek", { gold: num(v) }), "gold"); render("keep");
 		},
+		carl: (el) => { const hl = hold(U.where); if (!hl) return; const on = +el.dataset.v === 1; act("collector", { hold: hl.i, on: on ? 1 : 0 }); if (hl.carl) hl.carl.on = on; sound("uimenuok"); render("keep"); },
+		findTenant: () => { const h = houseOf(U.house); if (!h) return; U.tenants = { house: h.id, list: null }; act("tenants", { house: h.id }); sound("uimenuok"); renderModal(); if (!IN_GAME) setTimeout(() => window.tlTenants(JSON.stringify({ house: h.id, list: MOCK_TENANTS })), 300); },
+		tenantPick: (el) => {
+			const h = houseOf(U.house), tt = U.tenants, c = tt && tt.list ? tt.list.find((x) => x.id === +el.dataset.v) : null;
+			U.tenants = null; renderModal();
+			if (!h || !c) return;
+			act("moveIn", { house: h.id, id: c.id, from: c.fromCell || 0 });
+			if (!IN_GAME) { h.res.push({ id: c.id, name: c.name, role: c.c ? "Child" : "Citizen", f: c.f, c: c.c, ev: false, home: false, can: true, why: "", inc: c.c ? 0 : 15, mv: true, from: c.kind === 0 ? c.from : "" }); }
+			sound("itmkeyupsd"); render("keep");
+		},
+		tenantCancel: () => { U.tenants = null; renderModal(); },
 		move: (el) => { U.moving = +el.dataset.v; sound("uimenuok"); renderModal(); },
 		moveTo: (el) => {
 			const h = houseOf(U.house), to = houseOf(+el.dataset.v), id = U.moving;
@@ -564,6 +588,22 @@
 		const m = $("modal");
 		if (!m) return;
 		const h = houseOf(U.house), r = h && U.moving ? h.res.find((x) => x.id === U.moving) : null;
+		if (h && U.tenants && U.tenants.house === h.id) {
+			const list = U.tenants.list, hl = hold(h.hold);
+			let x = '<div class="dlg move"><h3>' + esc(tf("ui.tenant.title", { house: h.name })) + "</h3><p>" + esc(t("ui.tenant.s")) + '</p><div class="mvlist">';
+			if (!list) x += '<div class="note" style="text-align:center">' + esc(t("ui.tenant.reading")) + "</div>";
+			else if (!list.length) x += '<div class="note" style="text-align:center">' + esc(tf("ui.tenant.none", { hold: hl ? hl.title : "" })) + "</div>";
+			else [0, 1].forEach((kind) => {
+				const part = list.filter((c) => c.kind === kind);
+				if (!part.length) return;
+				x += '<div class="mvhold">' + esc(t(kind === 0 ? "ui.tenant.out" : "ui.tenant.homeless")) + "</div>";
+				x += part.map((c) => '<button class="mvopt" data-act="tenantPick" data-v="' + c.id + '"><span class="hic">' + ico("people") + '</span><span class="t">' + esc(c.name) + '</span><span class="k">' +
+					esc((c.c ? t("ui.childRole") + " · " : "") + (kind === 0 ? tf("ui.tenant.fromHouse", { house: c.from }) : c.from)) + "</span></button>").join("");
+			});
+			x += '</div><div class="acts"><button class="btn" data-act="tenantCancel">' + esc(t("ui.move.cancel")) + "</button></div></div>";
+			m.innerHTML = x; m.className = "on"; escCapture(true);
+			return;
+		}
 		if (!r) { m.className = ""; m.innerHTML = ""; escCapture(!!U.renaming); return; }
 		const others = S.houses.filter((x) => x.id !== h.id && x.hold === h.hold).sort((a, b) => a.name.localeCompare(b.name));  // (only within their own hold)
 		let x = '<div class="dlg move"><h3>' + esc(tf("ui.move.title", { name: r.name })) + "</h3><p>" + esc(t("ui.move.s")) + '</p><div class="mvlist">';
@@ -630,7 +670,7 @@
 			else if (e.key === "Escape") { U.renaming = false; escCapture(!!U.moving); render("keep"); e.preventDefault(); }
 			return;  // (typing: no shortcuts)
 		}
-		if (e.key === "Escape" && U.moving) { U.moving = null; renderModal(); e.preventDefault(); return; }
+		if (e.key === "Escape" && (U.moving || U.tenants)) { U.moving = null; U.tenants = null; renderModal(); e.preventDefault(); return; }
 		if (e.target.type === "range" && /^Arrow/.test(e.key)) return;
 		if (e.key === "Backspace" && U.house) { goTo(U.where); e.preventDefault(); return; }
 		if (IN_GAME && !e.repeat && S && S.cfg.key && DIK[e.code] === S.cfg.key && (U.keyArmed || Date.now() - (U.openedAt || 0) > 600)) send("ui", { close: 1 });
@@ -705,11 +745,15 @@
 		if (U.open) { fit(); if (S) render(); }
 		else { U.drag = null; escCapture(false); }
 	};
+	window.tlTenants = function (json) {
+		let v; try { v = JSON.parse(json); } catch (e) { return; }
+		if (U.tenants && U.tenants.house === v.house) { U.tenants.list = v.list || []; renderModal(); }
+	};
 	window.tlToast = function (json) { let v; try { v = JSON.parse(json); } catch (e) { v = { text: json }; } toast(v.text, v.kind); if (v.sound) sound(v.sound); };
 
 	fit();
 	requestAnimationFrame(motes);
-	if (ML && ML.on) { ML.on("tlState", window.tlState); ML.on("tlLang", window.tlLang); ML.on("tlOpen", window.tlOpen); ML.on("tlFocus", window.tlFocus); ML.on("tlToast", window.tlToast); }
+	if (ML && ML.on) { ML.on("tlState", window.tlState); ML.on("tlLang", window.tlLang); ML.on("tlOpen", window.tlOpen); ML.on("tlFocus", window.tlFocus); ML.on("tlToast", window.tlToast); ML.on("tlTenants", window.tlTenants); }
 	if (IN_GAME) send("ui", { ready: 1 });
 	else if (window.tlMockState) { window.tlState(window.tlMockState()); window.tlOpen("1"); }
 	if (ML) ML.send("__prepaint", "1");

@@ -83,7 +83,7 @@ namespace WebUi
 				days.push_back(Lang::Day(d));
 			}
 			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
-				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "ownedShare", c.ownedJarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
+				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "ownedShare", c.ownedJarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "squeeze", c.collectorSqueeze }, { "carlCut", c.collectorCut }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
 				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding }, { "hub", !Hub::OwnKeyOn() },
 				{ "uiScale", c.uiScale }, { "fontScale", c.fontScale } };
 			json holds = json::array();
@@ -100,7 +100,10 @@ namespace WebUi
 					}
 				}
 				holds.push_back({ { "i", h.i }, { "key", Holds::kHolds[h.i].key }, { "title", h.title }, { "jarl", h.jarl }, { "thane", h.thane },
-					{ "n", n }, { "weekly", weekly }, { "behind", behind }, { "out", out } });
+					{ "n", n }, { "weekly", weekly }, { "behind", behind }, { "out", out }, { "carl", [&] {
+						const auto c = Houses::CollectorOf(h.i);
+						return json{ { "id", c.id }, { "name", c.name }, { "f", c.female }, { "state", c.state }, { "on", c.on } };
+					}() } });
 			}
 			j["holds"] = std::move(holds);
 			json houses = json::array();
@@ -178,6 +181,18 @@ namespace WebUi
 			} else if (k == "letBack") {
 				Houses::LetBack(Id(m, "house"), Id(m, "id"), msg);
 				Toast(msg);
+			} else if (k == "tenants") {
+				json list = json::array();
+				for (const auto& c : Houses::Tenants(Id(m, "house"))) {
+					list.push_back({ { "id", c.id }, { "name", c.name }, { "c", c.child }, { "f", c.female }, { "kind", c.kind }, { "from", c.from }, { "fromCell", c.fromCell } });
+				}
+				Call("tlTenants", json{ { "house", Id(m, "house") }, { "list", std::move(list) } }.dump(-1, ' ', false, json::error_handler_t::replace));
+			} else if (k == "moveIn") {
+				const bool ok = Houses::MoveTo(Id(m, "from"), Id(m, "id"), Id(m, "house"), msg);
+				Toast(msg, ok ? "" : "warn");
+			} else if (k == "collector") {
+				const bool ok = Houses::SetCollector(m.value("hold", -1), m.value("on", 0) != 0, msg);
+				Toast(msg, ok ? "" : "warn");
 			} else if (k == "buy") {
 				const bool ok = Houses::Buy(Id(m, "house"), msg);
 				Toast(msg, ok ? "gold" : "warn");

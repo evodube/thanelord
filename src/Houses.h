@@ -100,6 +100,26 @@ namespace Houses
 		int                  slotsFree = 0;  // more that can be kicked out (the homeless quest's aliases)
 	};
 
+	struct Candidate  // someone who could move into a house
+	{
+		RE::FormID  id = 0;
+		std::string name;
+		bool        child = false;
+		bool        female = false;
+		int         kind = 0;    // 0 kicked out (of `from`), 1 townsfolk with no house of their own (from: where they're from)
+		std::string from;
+		RE::FormID  fromCell = 0;
+	};
+
+	struct Collector  // a hold's debt collector: its housecarl
+	{
+		RE::FormID  id = 0;
+		std::string name;
+		bool        female = false;
+		int         state = 0;   // 0 no housecarl in this hold, 1 ready, 2 following you (not collecting), 3 dead
+		bool        on = false;  // collecting on tax day
+	};
+
 	View Snapshot();            // game thread: everything the ledger shows (the residents counted afresh now and then)
 	View Cached();              // any thread: the last snapshot (for the SKSE Menu Framework page)
 	void Refresh();             // game thread: that snapshot made again now
@@ -122,6 +142,9 @@ namespace Houses
 	bool SendHome(RE::FormID a_actor, std::string& a_msg);  // someone moved goes back to their own house
 	bool Buy(RE::FormID a_cell, std::string& a_msg);        // buy the house: more of its taxes yours from then on
 	bool LetOut(RE::FormID a_actor, std::string& a_msg);    // out of jail early (home again, the debt still served)
+	std::vector<Candidate> Tenants(RE::FormID a_cell);      // who could move into it (its hold's kicked out and homeless)
+	bool      SetCollector(int a_hold, bool a_on, std::string& a_msg);
+	Collector CollectorOf(int a_hold);
 	// A house's name (in the rolls, and in the game: its doors, "Entering ..."); empty: its own name again
 	void Rename(RE::FormID a_cell, std::string a_name, std::string& a_msg);
 	// A tenant of an overdue household settles it in kind: an OStim scene with you, and once it's over what they owe

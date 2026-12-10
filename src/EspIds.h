@@ -18,6 +18,7 @@ namespace EspIds
 	inline constexpr RE::FormID    kReturnPrice = 0x808;      // GLOB TLReturnPrice: the price above, for whoever's under the crosshair
 	inline constexpr RE::FormID    kInKindOn = 0x809;            // GLOB TLInKindOn: 1 while paying in kind is offered
 	inline constexpr RE::FormID    kEscortFaction = 0x810;          // FACT TLEscortFaction: following you to a spot
+	inline constexpr RE::FormID    kMovedFaction = 0x819;            // FACT TLMovedFaction: moved into another house (nights there)
 	inline constexpr RE::FormID    kEscortQuest = 0x812;      // QUST TLEscortQuest: its one alias carries the follow
 	inline constexpr RE::FormID    kSpotInfo = 0x815;           // INFO: following, "I think this spot is good enough." (goodbye)
 	inline constexpr RE::FormID    kNeverMindInfo = 0x818;      // INFO: following, "Never mind. Go on your way." (goodbye)

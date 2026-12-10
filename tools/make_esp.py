@@ -39,6 +39,12 @@ form version 44: loads on SE 1.5.97, AE 1.6.x and 1.7.x.
                            while GetInFaction TLEscortFaction == 1. As Hearthsworn's party follows you.
   QUST TLEscortQuest       start game enabled, priority 80 (over the homeless sandbox and their own packages), one alias
                            the DLL fills with whoever follows you, carrying the follow (left filled: the faction gates it).
+  FACT TLMovedFaction      hidden. Moved into another house (by you): rank 0 a grown-up, 1 a child.
+  PACK TLNewHomeSleep      Skyrim.esm's Sleep template (as Hearthshop's hired hands' sleep): to bed near the linked ref
+                           (TLHomelessLink: a spot inside the new house), 22:00-6:00, in TLMovedFaction.
+  PACK TLNewHomeEvening    the sandbox, round the same spot, 20:00-8:00 (eat, sit, sleep), in TLMovedFaction. Both on
+                           every homeless alias after the homeless sandbox (which wins for those kicked out or in jail);
+                           by day no alias package runs and their own life goes on.
   DLBR/DIAL/INFO x2        to someone following you: "I think this spot is good enough." (the DLL holds them still, and
                            the OStim scene starts), and "Never mind. Go on your way." (they stop following).
 
@@ -71,6 +77,26 @@ FOLLOW = 0x811        # PACK TLEscortFollow
 ESCORT_QUEST = 0x812  # QUST TLEscortQuest
 ESCORT_PRIORITY = 80
 FOLLOWER_TEMPLATE = 0x000D530D  # Skyrim.esm: the Follow package template (PlayerFollowerPackage's)
+MOVED = 0x819         # FACT TLMovedFaction: moved into another house (rank 0 a grown-up, 1 a child)
+NIGHT = 0x81A         # PACK TLNewHomeSleep: to bed in the new house, 22:00 to 6:00
+EVENING = 0x81B       # PACK TLNewHomeEvening: about the new house, 20:00 to 8:00 (when not asleep)
+
+# Skyrim.esm's Sleep package template (0F9955's, as copied into Hearthshop.esp's HSHiredHandSleepPackage), form
+# version 39: to bed (a bed in reach: TargetSelector, object type beds) near the linked ref. None marks what's written here
+SLEEP = [
+    ("EDID", None), ("PKDT", "0000200012000282fffe0000"), ("PSDT", "ffff00ffff00000000000000"), ("CTDA", None),
+    ("PKCU", "110000001797010006000000"), ("ANAM", "4c6f636174696f6e00"), ("PLDT", None),
+    ("ANAM", "54617267657453656c6563746f7200"), ("PTDA", "020000001a00000000000000"),
+    ("ANAM", "4f626a6563744c69737400"), ("CNAM", "00000000"),
+] + [x for b in ("00", "00", "00", "00", "00", "00", "01", "01", "01", "01", "01", "01") for x in (("ANAM", "426f6f6c00"), ("CNAM", b))] + [
+    ("ANAM", "466c6f617400"), ("CNAM", "00009643"), ("ANAM", "466c6f617400"), ("CNAM", "00004842"),
+] + [("UNAM", u) for u in ("00", "01", "02", "06", "08", "0f", "0d", "0b", "11", "12", "13", "14", "15", "19", "16", "1a", "18")] + [
+    ("XNAM", "05"),
+    ("POBA", ""), ("INAM", "00000000"), ("PDTO", "0000000000000000"),
+    ("POEA", ""), ("INAM", "00000000"), ("PDTO", "0000000000000000"),
+    ("POCA", ""), ("INAM", "00000000"), ("PDTO", "0000000000000000"),
+]
+HOME_RADIUS = 1500
 # the lines: (edid, branch, topic, info, the player's line, the answer). <Global=TLReturnPrice> is the price, filled in
 # by the game (the quest lists the global under its text display globals)
 LINES = [
@@ -142,6 +168,29 @@ def build():
     assert bytes.fromhex(SANDBOX[4][1])[4:8] == struct.pack("<I", SANDBOX_TEMPLATE)
     pack = record("PACK", OWN | PACKAGE, psubs, version=37)
 
+    # Moved into another house: their own life by day; from 20:00 to 8:00 the new house (asleep from 22:00 to 6:00).
+    # GetCurrentTime (18) >= / < as OR'd pairs, AND'd with GetInFaction (71) TLMovedFaction == 1
+    def timed(from_h, to_h):
+        return [("CTDA", struct.pack("<B3sfHHIIIIi", (3 << 5) | 0x01, b"\0\0\0", float(from_h), 18, 0, 0, 0, 0, 0, -1)),
+                ("CTDA", struct.pack("<B3sfHHIIIIi", 4 << 5, b"\0\0\0", float(to_h), 18, 0, 0, 0, 0, 0, -1)),
+                ("CTDA", struct.pack("<B3sfHHIIIIi", 0, b"\0\0\0", 1.0, 71, 0, OWN | MOVED, 0, 0, 0, -1))]
+
+    def home_package(src, edid, from_h, to_h):
+        out = []
+        for tag, hx in src:
+            if tag == "EDID":
+                out.append(("EDID", zstr(edid)))
+            elif tag == "CTDA":
+                out += timed(from_h, to_h)
+            elif tag == "PLDT":
+                out.append(("PLDT", struct.pack("<IIi", 6, OWN | LINK_KW, HOME_RADIUS)))  # (near the linked ref: inside)
+            else:
+                out.append((tag, bytes.fromhex(hx)))
+        return out
+    night = record("PACK", OWN | NIGHT, home_package(SLEEP, "TLNewHomeSleep", 22, 6), version=39)
+    evening = record("PACK", OWN | EVENING, home_package(SANDBOX, "TLNewHomeEvening", 20, 8), version=37)
+    moved = record("FACT", OWN | MOVED, [("EDID", zstr("TLMovedFaction")), ("DATA", struct.pack("<I", 0x1)), ("CRVA", bytes(20))])
+
     qsubs = [("EDID", zstr("TLHomelessQuest")),
              # start game enabled (and enabled), its priority; no type
              ("DNAM", struct.pack("<HBB4sI", 0x0011, PRIORITY, 0, b"\0\0\0\0", 0)),
@@ -152,7 +201,9 @@ def build():
         # optional, allowed disabled, allowed reserved (someone another quest holds), allowed cleared; filled by the DLL
         qsubs += [("ALST", struct.pack("<I", i)), ("ALID", zstr(f"Homeless{i:02d}")),
                   ("FNAM", struct.pack("<I", 0x2 | 0x80 | 0x200 | 0x10000)),
-                  ("ALPC", struct.pack("<I", OWN | PACKAGE)),
+                  ("ALPC", struct.pack("<I", OWN | PACKAGE)),  # (first: kicked out / in jail)
+                  ("ALPC", struct.pack("<I", OWN | NIGHT)),    # (moved: asleep at the new house)
+                  ("ALPC", struct.pack("<I", OWN | EVENING)),  # (moved: about the new house, evenings and mornings)
                   ("VTCK", struct.pack("<I", 0)), ("ALED", b"")]
     quest = record("QUST", OWN | QUEST, qsubs)
 
@@ -229,11 +280,11 @@ def build():
         # the topic, then its info in a group of its own (type 7, labelled with the topic)
         dials += dial + b"GRUP" + struct.pack("<IIiHHI", 24 + len(info), OWN | tp, 7, 0, 0, 0) + info
 
-    groups = [("KYWD", [kw]), ("GLOB", globs), ("FACT", [fac, overdue, escort]), ("PACK", [pack, follow]), ("QUST", [quest, equest]),
+    groups = [("KYWD", [kw]), ("GLOB", globs), ("FACT", [fac, overdue, escort, moved]), ("PACK", [pack, follow, night, evening]), ("QUST", [quest, equest]),
               ("DLBR", branches)]
     nrec = sum(len(r) for _, r in groups) + len(groups) + 1 + 3 * len(LINES)  # (and the DIAL group: topics, infos, their groups)
     tes4 = record("TES4", 0, [
-        ("HEDR", struct.pack("<fII", 1.70, nrec, max(l[3] for l in LINES) + 1)),
+        ("HEDR", struct.pack("<fII", 1.70, nrec, max(max(l[3] for l in LINES), EVENING) + 1)),
         ("CNAM", zstr("evodube")),
         ("SNAM", zstr("Thane Lord: the homeless quest, its sandbox and factions, the escort, the lines (the rest is ThaneLord.dll).")),
         ("MAST", zstr("Skyrim.esm")), ("DATA", struct.pack("<Q", 0))], flags=0x200)  # (light: ESL-flagged)
@@ -266,6 +317,7 @@ namespace EspIds
 	inline constexpr RE::FormID    kReturnPrice = 0x{RETURN_PRICE:03X};      // GLOB TLReturnPrice: the price above, for whoever's under the crosshair
 	inline constexpr RE::FormID    kInKindOn = 0x{INKIND_ON:03X};            // GLOB TLInKindOn: 1 while paying in kind is offered
 	inline constexpr RE::FormID    kEscortFaction = 0x{ESCORT:03X};          // FACT TLEscortFaction: following you to a spot
+	inline constexpr RE::FormID    kMovedFaction = 0x{MOVED:03X};            // FACT TLMovedFaction: moved into another house (nights there)
 	inline constexpr RE::FormID    kEscortQuest = 0x{ESCORT_QUEST:03X};      // QUST TLEscortQuest: its one alias carries the follow
 	inline constexpr RE::FormID    kSpotInfo = 0x{LINES[3][3]:03X};           // INFO: following, "I think this spot is good enough." (goodbye)
 	inline constexpr RE::FormID    kNeverMindInfo = 0x{LINES[4][3]:03X};      // INFO: following, "Never mind. Go on your way." (goodbye)
