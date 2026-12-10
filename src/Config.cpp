@@ -66,6 +66,7 @@ namespace Config
 		g_s.finePercent = std::clamp(ReadInt("Debts", "FinePercent", d.finePercent), 0, 500);
 		g_s.collectorSqueeze = std::clamp(ReadInt("Debts", "CollectorSqueeze", d.collectorSqueeze), 0, 200);
 		g_s.collectorCut = std::clamp(ReadInt("Debts", "CollectorCut", d.collectorCut), 0, 100);
+		g_s.innBeds = std::clamp(ReadInt("Taxes", "InnBeds", d.innBeds), 0, 20);
 		g_s.uiScale = std::clamp(ReadInt("Interface", "UiScale", d.uiScale), 70, 130);
 		g_s.fontScale = std::clamp(ReadInt("Interface", "FontScale", d.fontScale), 60, 150);
 		g_s.msgCollected = ReadInt("Messages", "Collected", d.msgCollected ? 1 : 0) != 0;
@@ -92,6 +93,7 @@ namespace Config
 		Write("Debts", "FinePercent", std::to_string(g_s.finePercent));
 		Write("Debts", "CollectorSqueeze", std::to_string(g_s.collectorSqueeze));
 		Write("Debts", "CollectorCut", std::to_string(g_s.collectorCut));
+		Write("Taxes", "InnBeds", std::to_string(g_s.innBeds));
 		Write("Interface", "UiScale", std::to_string(g_s.uiScale));
 		Write("Interface", "FontScale", std::to_string(g_s.fontScale));
 		Write("Messages", "Collected", g_s.msgCollected ? "1" : "0");

@@ -83,7 +83,7 @@ namespace WebUi
 				days.push_back(Lang::Day(d));
 			}
 			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
-				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "ownedShare", c.ownedJarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "squeeze", c.collectorSqueeze }, { "carlCut", c.collectorCut }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
+				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "ownedShare", c.ownedJarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "squeeze", c.collectorSqueeze }, { "innBeds", c.innBeds }, { "carlCut", c.collectorCut }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
 				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding }, { "hub", !Hub::OwnKeyOn() },
 				{ "uiScale", c.uiScale }, { "fontScale", c.fontScale } };
 			json holds = json::array();
@@ -112,6 +112,7 @@ namespace WebUi
 				for (const auto& r : h.residents) {
 					res.push_back({ { "id", r.id }, { "name", r.name }, { "role", r.role }, { "f", r.female }, { "c", r.child }, { "ev", r.evicted },
 						{ "home", r.home }, { "can", r.canEvict }, { "why", r.why }, { "inc", r.income }, { "overdue", r.overdue }, { "back", r.back },
+						{ "mv", r.moved }, { "from", r.from }, { "jail", r.jailed ? r.jailLeft : -1.0f }, { "inn", r.inn },
 						{ "pic", h.cell == g_shownHouse ? Portraits::Url(r.id) : std::string{} } });
 				}
 				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "orig", h.orig }, { "renamed", h.renamed }, { "owned", h.owned }, { "price", h.price }, { "behind", h.behind }, { "tax", h.tax }, { "set", h.taxSet },
@@ -219,6 +220,8 @@ namespace WebUi
 					c.taxDay = std::clamp(v, 0, 6);
 				} else if (n == "backPay") {
 					c.backPayWeeks = std::clamp(v, 1, 52);
+				} else if (n == "innBeds") {
+					c.innBeds = std::clamp(v, 0, 20);
 				} else if (n == "jarlShare") {
 					c.jarlShare = std::clamp(v, 0, 100);
 				} else if (n == "ownedShare") {

@@ -52,7 +52,7 @@
 		"ui.account.title": "The account", "ui.account.aside": "every tax day's take",
 		"ui.account.empty": "No tax day yet. Set a tax on a house and its first payment comes on the next tax day.",
 		"ui.today": "Today", "ui.yesterday": "Yesterday", "ui.daysAgo": "{days} days ago",
-		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.own": "Ownership", "ui.own.yours": "Yours", "ui.own.yours.s": "You own this house: the Jarl keeps {jarl}% of its taxes; you get {you}%.", "ui.own.jarl": "The Jarl's", "ui.own.jarl.s": "Until you buy it, the Jarl keeps {jarl}% of its taxes; you get {you}%. Bought, you get {owned}%.", "ui.own.buy": "Buy for {gold} gold", "ui.own.buy.hold": "Hold to buy", "ui.own.poor": "You have {gold} gold.", "ui.chip.owned": "Yours", "ui.youGet": "you get {gold}", "ui.jail": "In jail", "ui.jail.left": "{n} days left", "ui.jail.today": "out today", "ui.letOut": "Let out", "ui.behind": "{n} of {max} tax days behind: then jail (or a fine)", "ui.behind.next": "{n} tax days behind: jail on the next tax day if it isn't paid", "ui.acct.fine": "Fine", "ui.acct.jailed": "Jailed", "ui.acct.jarl": "Jarl {gold}", "ui.set.jarlShare": "The Jarl's share", "ui.set.jarlShare.s": "Of a house's taxes, the Jarl keeps this much until you buy the house.", "ui.set.ownedShare": "The Jarl's share, owned", "ui.set.ownedShare.s": "Of the taxes of a house you've bought, the Jarl keeps only this much.", "ui.set.jailWeeks": "Jail after", "ui.set.jailWeeks.s": "Tax days behind before the grown-ups go to the hold's jail, the debt served. On a quest or following you: a fine instead.", "ui.set.off": "Never", "ui.set.jailDays": "Days in jail", "ui.set.jailDays.s": "Then home again, the debt served.", "ui.set.days": "{count} days", "ui.set.finePct": "Fine", "ui.set.finePct.s": "For those who can't be jailed: what they owe, and this much of it on top.", "ui.carl": "Debt collector", "ui.carl.none": "{hold} has no housecarl to collect for you.", "ui.carl.dead": "{name}, your housecarl here, is dead.", "ui.carl.s": "On tax days {name} goes round the households that are behind: each gives up {pct}% of a week's means more toward its debt. {name} keeps {cut}% of it.", "ui.carl.following": "{name} is following you: no rounds while that lasts.", "ui.carl.on": "Collecting", "ui.carl.off": "Not collecting", "ui.carl.assign": "Send on rounds", "ui.carl.dismiss": "Call off", "ui.tenant.find": "Find a tenant", "ui.tenant.title": "A tenant for {house}", "ui.tenant.s": "They'll live here from now on and pay its taxes: their days as before, their evenings and nights here, a bed of their own.", "ui.tenant.out": "Kicked out", "ui.tenant.homeless": "No house of their own", "ui.tenant.inn": "Living at the inn", "ui.tenant.follower": "Followers here", "ui.tenant.none": "No one in {hold} needs a house.", "ui.tenant.reading": "Asking around...", "ui.tenant.fromHouse": "Once of {house}", "ui.childRole": "Child", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
+		"ui.collected": "Collected in all", "ui.short": "short {gold}", "ui.own": "Ownership", "ui.own.yours": "Yours", "ui.own.yours.s": "You own this house: the Jarl keeps {jarl}% of its taxes; you get {you}%.", "ui.own.jarl": "The Jarl's", "ui.own.jarl.s": "Until you buy it, the Jarl keeps {jarl}% of its taxes; you get {you}%. Bought, you get {owned}%.", "ui.own.buy": "Buy for {gold} gold", "ui.own.buy.hold": "Hold to buy", "ui.own.poor": "You have {gold} gold.", "ui.chip.owned": "Yours", "ui.youGet": "you get {gold}", "ui.jail": "In jail", "ui.jail.left": "{n} days left", "ui.jail.today": "out today", "ui.letOut": "Let out", "ui.behind": "{n} of {max} tax days behind: then jail (or a fine)", "ui.behind.next": "{n} tax days behind: jail on the next tax day if it isn't paid", "ui.acct.fine": "Fine", "ui.acct.jailed": "Jailed", "ui.acct.jarl": "Jarl {gold}", "ui.set.jarlShare": "The Jarl's share", "ui.set.jarlShare.s": "Of a house's taxes, the Jarl keeps this much until you buy the house.", "ui.set.ownedShare": "The Jarl's share, owned", "ui.set.ownedShare.s": "Of the taxes of a house you've bought, the Jarl keeps only this much.", "ui.set.jailWeeks": "Jail after", "ui.set.jailWeeks.s": "Tax days behind before the grown-ups go to the hold's jail, the debt served. On a quest or following you: a fine instead.", "ui.set.off": "Never", "ui.set.jailDays": "Days in jail", "ui.set.jailDays.s": "Then home again, the debt served.", "ui.set.days": "{count} days", "ui.set.finePct": "Fine", "ui.set.finePct.s": "For those who can't be jailed: what they owe, and this much of it on top.", "ui.carl": "Debt collector", "ui.carl.none": "{hold} has no housecarl to collect for you.", "ui.carl.dead": "{name}, your housecarl here, is dead.", "ui.carl.s": "On tax days {name} goes round the households that are behind: each gives up {pct}% of a week's means more toward its debt. {name} keeps {cut}% of it.", "ui.carl.following": "{name} is following you: no rounds while that lasts.", "ui.carl.on": "Collecting", "ui.carl.off": "Not collecting", "ui.carl.assign": "Send on rounds", "ui.carl.dismiss": "Call off", "ui.tenant.find": "Find a tenant", "ui.tenant.title": "A tenant for {house}", "ui.tenant.s": "They'll live here from now on and pay its taxes: their days as before, their evenings and nights here, a bed of their own.", "ui.tenant.out": "Kicked out", "ui.tenant.homeless": "No house of their own", "ui.tenant.inn": "Living at the inn", "ui.tenant.follower": "Followers here", "ui.tenant.none": "No one in {hold} needs a house.", "ui.tenant.reading": "Asking around...", "ui.tenant.fromHouse": "Once of {house}", "ui.childRole": "Child", "ui.set.innBeds": "Nights at the inn", "ui.set.innBeds.s": "Those kicked out spend their evenings and nights at their town's inn, this many an inn at most; the rest stay on the street.", "ui.set.innBeds.v": "{count} an inn", "ui.atInn": "Nights at {inn}", "ui.find": "Find a house or a name", "ui.filter.all": "All", "ui.filter.owed": "Overdue", "ui.filter.owned": "Yours", "ui.filter.empty": "Empty", "ui.filter.out": "Kicked out", "ui.filter.jail": "In jail", "ui.filter.untaxed": "Untaxed", "ui.filter.none": "No house matches.", "ui.move": "Move", "ui.move.title": "Move {name}", "ui.move.s": "They'll live in the house you pick from now on, and pay its taxes.", "ui.move.cancel": "Cancel", "ui.move.none": "No other house in this hold.", "ui.from": "From {house}", "ui.sendHome": "Send home", "ui.rename": "Rename", "ui.rename.save": "Save", "ui.rename.reset": "Its own name", "ui.rename.was": "Once {name}", "ui.acct.byHouse": "By house", "ui.acct.days": "over {count} tax days", "ui.acct.favTimes": "{count}× in sexual favors",
 		"ui.set.key": "The key", "ui.set.key.s": "At a house's door: who lives there and its taxes. Anywhere else: Tenants.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open Tenants from Hearthhub (at a door, that house).",
 		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in Tenants is drawn (it still fills the screen).",
@@ -237,7 +237,18 @@
 				'<span class="chip ' + (carl.on ? (carl.state === 1 ? "good" : "warn") : "dim") + '">' + esc(t(carl.on ? "ui.carl.on" : "ui.carl.off")) + "</span>" +
 				'<button class="btn' + (carl.on ? "" : " gold") + '" data-act="carl" data-v="' + (carl.on ? 0 : 1) + '">' + esc(t(carl.on ? "ui.carl.dismiss" : "ui.carl.assign")) + "</button></div></div>";
 		}
-		x += '<div class="houses">' + hs.map((h, k) => {
+		// search and filters
+		const F = U.filter || "all", q = (U.query || "").trim().toLowerCase();
+		const test = {
+			all: () => true, owed: (h) => h.arrears > 0, owned: (h) => h.owned, empty: (h) => h.athome === 0, out: (h) => h.res.some((r) => r.ev),
+			jail: (h) => h.res.some((r) => r.jail != null && r.jail >= 0), untaxed: (h) => h.tax <= 0,
+		};
+		const shown = hs.filter((h) => test[F](h) && (!q || h.name.toLowerCase().includes(q) || h.res.some((r) => r.name.toLowerCase().includes(q))));
+		x += '<div class="findbar"><input id="findIn" type="text" spellcheck="false" placeholder="' + esc(t("ui.find")) + '" value="' + esc(U.query || "") + '"><div class="seg">' +
+			Object.keys(test).map((k) => '<button class="' + (k === F ? "on" : "") + '" data-act="filter" data-v="' + k + '">' + esc(t("ui.filter." + k)) +
+				(k === "all" ? "" : ' <span class="n">' + hs.filter(test[k]).length + "</span>") + "</button>").join("") + "</div></div>";
+		if (!shown.length) x += '<div class="empty-note">' + esc(t("ui.filter.none")) + "</div>";
+		x += '<div class="houses">' + shown.map((h, k) => {
 			// (at most three names, then how many more: a big household's names ran off the card)
 			const home = h.res.filter((r) => !r.ev).map((r) => r.name);
 			const names = home.length > 3 ? home.slice(0, 3).join(", ") + " " + tf("ui.andMore", { count: home.length - 3 }) : home.join(", ");
@@ -294,6 +305,7 @@
 			else if (!r.ev) btn += '<div class="mvrow">' + (r.mv ? '<button class="btn sm" data-act="sendHome" data-v="' + r.id + '">' + esc(t("ui.sendHome")) + "</button>" : "") +
 				'<button class="btn sm ghost" data-act="move" data-v="' + r.id + '">' + esc(t("ui.move")) + "</button></div>";
 			else btn += '<div class="mvrow"><button class="btn sm ghost" data-act="move" data-v="' + r.id + '">' + esc(t("ui.move")) + "</button></div>";
+			if (r.ev && r.inn) btn = '<div class="from" style="margin:0 0 6px">' + esc(tf("ui.atInn", { inn: r.inn })) + "</div>" + btn;
 			if (r.overdue) btn += '<div class="overdue" title="' + esc(S.cfg.ostim && S.cfg.inKind ? t("ui.overdue.s") : "") + '">' + esc(t("ui.overdue")) + "</div>";
 			return '<div class="person item' + (r.ev || jailed ? " out" : "") + '" style="--i:' + k + '"><span class="chip st ' + st[0] + '">' + esc(st[1]) + '</span><div class="ph">' + (r.pic ? '<img src="' + esc(r.pic) + '" alt="">' : SIL[r.c ? "c" : r.f ? "f" : "m"]) +
 				'</div><div class="bd"><div class="nm">' + esc(r.name) + '</div><div class="wg">' + esc(r.role) + (r.c || r.ev ? "" : " · " + esc(tf("ui.inc", { gold: num(r.inc) }))) + "</div>" + (r.mv && r.from ? '<div class="from">' + esc(tf("ui.from", { house: r.from })) + "</div>" : "") + btn + "</div></div>";
@@ -339,6 +351,7 @@
 		x += row(t("ui.set.backPay"), t("ui.set.backPay.s"), step("backPay", c.backPay, tf("ui.set.weeks", { count: c.backPay })));
 		x += row(t("ui.set.jarlShare"), t("ui.set.jarlShare.s"), step("jarlShare", c.jarlShare, c.jarlShare + "%"));
 		x += row(t("ui.set.ownedShare"), t("ui.set.ownedShare.s"), step("ownedShare", c.ownedShare, c.ownedShare + "%"));
+		x += row(t("ui.set.innBeds"), t("ui.set.innBeds.s"), step("innBeds", c.innBeds, c.innBeds > 0 ? tf("ui.set.innBeds.v", { count: c.innBeds }) : t("ui.set.off")));
 		x += row(t("ui.set.jailWeeks"), t("ui.set.jailWeeks.s"), step("jailWeeks", c.jailWeeks, c.jailWeeks > 0 ? tf("ui.set.weeks", { count: c.jailWeeks }) : t("ui.set.off")));
 		if (c.jailWeeks > 0) {
 			x += row(t("ui.set.jailDays"), t("ui.set.jailDays.s"), step("jailDays", c.jailDays, tf("ui.set.days", { count: c.jailDays })));
@@ -460,6 +473,7 @@
 	}
 
 	function goTo(where, house) {
+		if (where !== U.where) U.query = "";
 		if (U.renaming) { U.renaming = false; escCapture(false); }
 		U.moving = null;
 		U.tenants = null;
@@ -525,6 +539,7 @@
 			housesIn(U.where).forEach((h) => { h.tax = v; h.set = true; });
 			toast(tf("ui.aWeek", { gold: num(v) }), "gold"); render("keep");
 		},
+		filter: (el) => { U.filter = el.dataset.v; sound("uimenufocus"); render("keep"); },
 		carl: (el) => { const hl = hold(U.where); if (!hl) return; const on = +el.dataset.v === 1; act("collector", { hold: hl.i, on: on ? 1 : 0 }); if (hl.carl) hl.carl.on = on; sound("uimenuok"); render("keep"); },
 		findTenant: () => { const h = houseOf(U.house); if (!h) return; U.tenants = { house: h.id, list: null }; act("tenants", { house: h.id }); sound("uimenuok"); renderModal(); if (!IN_GAME) setTimeout(() => window.tlTenants(JSON.stringify({ house: h.id, list: MOCK_TENANTS })), 300); },
 		tenantPick: (el) => {
@@ -558,7 +573,7 @@
 		taxDay: (el) => { const v = +el.dataset.v; cfg("taxDay", v); S.cfg.taxDay = v; sound("uimenufocus"); render("keep"); },
 		cfgStep: (el) => {
 			const n = el.dataset.n, d = +el.dataset.v, c = S.cfg;
-			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax], uiScale: ["uiScale", 5, 70, 130], fontScale: ["fontScale", 5, 60, 150], jarlShare: ["jarlShare", 5, 0, 100], ownedShare: ["ownedShare", 5, 0, 100], jailWeeks: ["jailWeeks", 1, 0, 12], jailDays: ["jailDays", 1, 1, 30], finePct: ["finePct", 10, 0, 300] };
+			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax], uiScale: ["uiScale", 5, 70, 130], fontScale: ["fontScale", 5, 60, 150], jarlShare: ["jarlShare", 5, 0, 100], ownedShare: ["ownedShare", 5, 0, 100], jailWeeks: ["jailWeeks", 1, 0, 12], innBeds: ["innBeds", 1, 0, 20], jailDays: ["jailDays", 1, 1, 30], finePct: ["finePct", 10, 0, 300] };
 			const m = map[n]; if (!m) return;
 			c[m[0]] = Math.max(m[2], Math.min(m[3], c[m[0]] + d * m[1]));
 			if (n === "maxTax") c.defaultTax = Math.min(c.defaultTax, c.maxTax);
@@ -663,8 +678,21 @@
 	});
 	document.addEventListener("change", (e) => { if (e.target.id === "taxr") { setTax(+e.target.value); sound("itmgolddownsd"); } });
 
+	document.addEventListener("input", (e) => {
+		if (e.target && e.target.id === "findIn") {
+			const pos = e.target.selectionStart;
+			U.query = e.target.value;
+			render("keep");
+			const i = $("findIn");
+			if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (er) { /* (fine) */ } }
+		}
+	});
 	document.addEventListener("keydown", (e) => {
 		if (S && S.cfg.binding) { e.preventDefault(); return; }  // (the game reads the key)
+		if (e.target && e.target.id === "findIn") {
+			if (e.key === "Escape") { if (U.query) { U.query = ""; render("keep"); } e.target.blur(); e.preventDefault(); }
+			return;  // (typing: no shortcuts)
+		}
 		if (e.target && e.target.id === "renameIn") {
 			if (e.key === "Enter") { commitRename(); e.preventDefault(); }
 			else if (e.key === "Escape") { U.renaming = false; escCapture(!!U.moving); render("keep"); e.preventDefault(); }

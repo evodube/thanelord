@@ -45,6 +45,11 @@ form version 44: loads on SE 1.5.97, AE 1.6.x and 1.7.x.
   PACK TLNewHomeEvening    the sandbox, round the same spot, 20:00-8:00 (eat, sit, sleep), in TLMovedFaction. Both on
                            every homeless alias after the homeless sandbox (which wins for those kicked out or in jail);
                            by day no alias package runs and their own life goes on.
+  KYWD TLInnLink, FACT TLInnFaction, PACK TLInnSleep / TLInnEvening
+                           kicked out with a place at their town's inn (the DLL: 4 an inn at most): 20:00-8:00 about the
+                           inn, asleep 22:00-6:00, round the TLInnLink spot inside it. First on the aliases (before the
+                           street sandbox, which has no hours).
+  DLBR/DIAL/INFO           to someone in jail for debts (rank 4): "I can get you out of here. For a price." (OStim)
   DLBR/DIAL/INFO x2        to someone following you: "I think this spot is good enough." (the DLL holds them still, and
                            the OStim scene starts), and "Never mind. Go on your way." (they stop following).
 
@@ -97,6 +102,10 @@ SLEEP = [
     ("POCA", ""), ("INAM", "00000000"), ("PDTO", "0000000000000000"),
 ]
 HOME_RADIUS = 1500
+INN_KW = 0x81C        # KYWD TLInnLink: someone kicked out, linked to a spot inside their town's inn
+INN = 0x81D           # FACT TLInnFaction: kicked out, with a place at the inn for the night (the DLL: 4 an inn at most)
+INN_SLEEP = 0x81E     # PACK TLInnSleep: asleep at the inn (a free bed if there is one), 22:00 to 6:00
+INN_EVENING = 0x81F   # PACK TLInnEvening: about the inn, 20:00 to 8:00
 # the lines: (edid, branch, topic, info, the player's line, the answer). <Global=TLReturnPrice> is the price, filled in
 # by the game (the quest lists the global under its text display globals)
 LINES = [
@@ -105,6 +114,7 @@ LINES = [
     ("TLEarnBack", 0x80D, 0x80E, 0x80F, "You can earn your way back home in other ways.", "If that's what it takes to sleep in my own bed again... lead the way."),
     ("TLSpot", 0x813, 0x814, 0x815, "I think this spot is good enough.", "Here, then."),
     ("TLNeverMind", 0x816, 0x817, 0x818, "Never mind. Go on your way.", "As you wish."),
+    ("TLJailDeal", 0x820, 0x821, 0x822, "I can get you out of here. For a price.", "I've no gold... but I'll give you whatever else you want. Just get me out."),
 ]
 SLOTS = 64
 RADIUS = 1200
@@ -170,25 +180,30 @@ def build():
 
     # Moved into another house: their own life by day; from 20:00 to 8:00 the new house (asleep from 22:00 to 6:00).
     # GetCurrentTime (18) >= / < as OR'd pairs, AND'd with GetInFaction (71) TLMovedFaction == 1
-    def timed(from_h, to_h):
+    def timed(from_h, to_h, faction):
         return [("CTDA", struct.pack("<B3sfHHIIIIi", (3 << 5) | 0x01, b"\0\0\0", float(from_h), 18, 0, 0, 0, 0, 0, -1)),
                 ("CTDA", struct.pack("<B3sfHHIIIIi", 4 << 5, b"\0\0\0", float(to_h), 18, 0, 0, 0, 0, 0, -1)),
-                ("CTDA", struct.pack("<B3sfHHIIIIi", 0, b"\0\0\0", 1.0, 71, 0, OWN | MOVED, 0, 0, 0, -1))]
+                ("CTDA", struct.pack("<B3sfHHIIIIi", 0, b"\0\0\0", 1.0, 71, 0, OWN | faction, 0, 0, 0, -1))]
 
-    def home_package(src, edid, from_h, to_h):
+    def home_package(src, edid, from_h, to_h, faction=MOVED, kw=LINK_KW):
         out = []
         for tag, hx in src:
             if tag == "EDID":
                 out.append(("EDID", zstr(edid)))
             elif tag == "CTDA":
-                out += timed(from_h, to_h)
+                out += timed(from_h, to_h, faction)
             elif tag == "PLDT":
-                out.append(("PLDT", struct.pack("<IIi", 6, OWN | LINK_KW, HOME_RADIUS)))  # (near the linked ref: inside)
+                out.append(("PLDT", struct.pack("<IIi", 6, OWN | kw, HOME_RADIUS)))  # (near the linked ref: inside)
             else:
                 out.append((tag, bytes.fromhex(hx)))
         return out
     night = record("PACK", OWN | NIGHT, home_package(SLEEP, "TLNewHomeSleep", 22, 6), version=39)
     evening = record("PACK", OWN | EVENING, home_package(SANDBOX, "TLNewHomeEvening", 20, 8), version=37)
+    # Kicked out, with a place at the inn: their evenings and nights there (before the street sandbox on the alias)
+    inn_kw = record("KYWD", OWN | INN_KW, [("EDID", zstr("TLInnLink")), ("CNAM", struct.pack("<I", 0))])
+    inn = record("FACT", OWN | INN, [("EDID", zstr("TLInnFaction")), ("DATA", struct.pack("<I", 0x1)), ("CRVA", bytes(20))])
+    inn_sleep = record("PACK", OWN | INN_SLEEP, home_package(SLEEP, "TLInnSleep", 22, 6, INN, INN_KW), version=39)
+    inn_evening = record("PACK", OWN | INN_EVENING, home_package(SANDBOX, "TLInnEvening", 20, 8, INN, INN_KW), version=37)
     moved = record("FACT", OWN | MOVED, [("EDID", zstr("TLMovedFaction")), ("DATA", struct.pack("<I", 0x1)), ("CRVA", bytes(20))])
 
     qsubs = [("EDID", zstr("TLHomelessQuest")),
@@ -201,7 +216,9 @@ def build():
         # optional, allowed disabled, allowed reserved (someone another quest holds), allowed cleared; filled by the DLL
         qsubs += [("ALST", struct.pack("<I", i)), ("ALID", zstr(f"Homeless{i:02d}")),
                   ("FNAM", struct.pack("<I", 0x2 | 0x80 | 0x200 | 0x10000)),
-                  ("ALPC", struct.pack("<I", OWN | PACKAGE)),  # (first: kicked out / in jail)
+                  ("ALPC", struct.pack("<I", OWN | INN_SLEEP)),    # (kicked out, a place at the inn: asleep there)
+                  ("ALPC", struct.pack("<I", OWN | INN_EVENING)),  # (... evenings and mornings there)
+                  ("ALPC", struct.pack("<I", OWN | PACKAGE)),  # (kicked out / in jail: the street, the cell)
                   ("ALPC", struct.pack("<I", OWN | NIGHT)),    # (moved: asleep at the new house)
                   ("ALPC", struct.pack("<I", OWN | EVENING)),  # (moved: about the new house, evenings and mornings)
                   ("VTCK", struct.pack("<I", 0)), ("ALED", b"")]
@@ -259,6 +276,8 @@ def build():
         # following you to a spot
         "TLSpot": [following, adult],
         "TLNeverMind": [following, adult],
+        # in jail for the household's debts (rank 4), sexual favors offered: a deal
+        "TLJailDeal": [ctda(73, OWN | FACTION, 4), ctda(74, OWN | INKIND_ON, 1), free, adult],
     }
     branches, dials = [], b""
     for edid, br, tp, inf, prompt, answer in LINES:
@@ -280,11 +299,11 @@ def build():
         # the topic, then its info in a group of its own (type 7, labelled with the topic)
         dials += dial + b"GRUP" + struct.pack("<IIiHHI", 24 + len(info), OWN | tp, 7, 0, 0, 0) + info
 
-    groups = [("KYWD", [kw]), ("GLOB", globs), ("FACT", [fac, overdue, escort, moved]), ("PACK", [pack, follow, night, evening]), ("QUST", [quest, equest]),
+    groups = [("KYWD", [kw, inn_kw]), ("GLOB", globs), ("FACT", [fac, overdue, escort, moved, inn]), ("PACK", [pack, follow, night, evening, inn_sleep, inn_evening]), ("QUST", [quest, equest]),
               ("DLBR", branches)]
     nrec = sum(len(r) for _, r in groups) + len(groups) + 1 + 3 * len(LINES)  # (and the DIAL group: topics, infos, their groups)
     tes4 = record("TES4", 0, [
-        ("HEDR", struct.pack("<fII", 1.70, nrec, max(max(l[3] for l in LINES), EVENING) + 1)),
+        ("HEDR", struct.pack("<fII", 1.70, nrec, max(max(l[3] for l in LINES), INN_EVENING) + 1)),
         ("CNAM", zstr("evodube")),
         ("SNAM", zstr("Thane Lord: the homeless quest, its sandbox and factions, the escort, the lines (the rest is ThaneLord.dll).")),
         ("MAST", zstr("Skyrim.esm")), ("DATA", struct.pack("<Q", 0))], flags=0x200)  # (light: ESL-flagged)
@@ -318,6 +337,9 @@ namespace EspIds
 	inline constexpr RE::FormID    kInKindOn = 0x{INKIND_ON:03X};            // GLOB TLInKindOn: 1 while paying in kind is offered
 	inline constexpr RE::FormID    kEscortFaction = 0x{ESCORT:03X};          // FACT TLEscortFaction: following you to a spot
 	inline constexpr RE::FormID    kMovedFaction = 0x{MOVED:03X};            // FACT TLMovedFaction: moved into another house (nights there)
+	inline constexpr RE::FormID    kInnLink = 0x{INN_KW:03X};                 // KYWD TLInnLink: a spot inside the inn (kicked out, nights there)
+	inline constexpr RE::FormID    kInnFaction = 0x{INN:03X};                // FACT TLInnFaction: kicked out, a place at the inn tonight
+	inline constexpr RE::FormID    kJailDealInfo = 0x{LINES[5][3]:03X};       // INFO: in jail, "I can get you out of here. For a price." (goodbye)
 	inline constexpr RE::FormID    kEscortQuest = 0x{ESCORT_QUEST:03X};      // QUST TLEscortQuest: its one alias carries the follow
 	inline constexpr RE::FormID    kSpotInfo = 0x{LINES[3][3]:03X};           // INFO: following, "I think this spot is good enough." (goodbye)
 	inline constexpr RE::FormID    kNeverMindInfo = 0x{LINES[4][3]:03X};      // INFO: following, "Never mind. Go on your way." (goodbye)

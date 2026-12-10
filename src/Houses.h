@@ -39,6 +39,7 @@ namespace Houses
 		bool        overdue = false;  // a grown-up of a household that owes back taxes (offered the pay-in-kind line)
 		int         back = 0;   // kicked out: the gold they'd pay you to go home (double what's owed, or the weekly tax)
 		bool        jailed = false; // in the hold's jail for the household's debts
+		std::string inn;            // kicked out: the inn they spend their nights at ("": the street)
 		float       jailLeft = 0;   // jailed: game days left
 		bool        moved = false;  // moved in here by you
 		std::string from;           // moved: the house they came from (their own)

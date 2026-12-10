@@ -105,6 +105,24 @@ namespace Houses
 		RE::BGSKeyword*            g_link = nullptr;      // ThaneLord.esp: the linked ref the homeless sandbox round
 		RE::TESFaction*            g_evictedFaction = nullptr;
 		RE::TESFaction*            g_movedFaction = nullptr;  // moved into another house: nights there (TLNewHomeSleep / Evening)
+		RE::TESFaction*            g_innFaction = nullptr;    // kicked out with a place at the inn (TLInnSleep / Evening)
+		RE::BGSKeyword*            g_innLink = nullptr;       // ... linked by it to a spot inside the inn
+		std::map<RE::FormID, RE::FormID> g_atInn;             // who has a place at an inn (by the actor: the inn's cell)
+
+		// out of the inn (back home, moved, jailed, following you)
+		void LeaveInn(RE::Actor* a)
+		{
+			if (!a) {
+				return;
+			}
+			if (g_innFaction && a->IsInFaction(g_innFaction)) {
+				a->RemoveFromFaction(g_innFaction);
+			}
+			if (g_innLink && a->extraList.GetLinkedRef(g_innLink)) {
+				a->extraList.SetLinkedRef(nullptr, g_innLink);
+			}
+			g_atInn.erase(a->GetFormID());
+		}
 		RE::TESQuest*              g_quest = nullptr;     // the homeless quest: its aliases carry the sandbox
 		RE::BGSLocationRefType*    g_centre = nullptr;    // LocationCenterMarker
 		std::vector<RE::BGSKeyword*> g_kwHouse, g_kwShop, g_kwFarm, g_kwNot, g_kwSettled, g_kwInn;
@@ -758,9 +776,9 @@ namespace Houses
 
 		// a spot inside a house: its door in (a load door: always in memory), else whatever else of the house is
 		std::unordered_map<RE::FormID, RE::FormID> g_inside;
-		RE::TESObjectREFR* InsideSpot(const Info& a_i)
+		RE::TESObjectREFR* InsideSpotOf(RE::TESObjectCELL* a_cell)
 		{
-			const auto key = a_i.cell->GetFormID();
+			const auto key = a_cell->GetFormID();
 			if (const auto it = g_inside.find(key); it != g_inside.end()) {
 				if (auto* r = RE::TESForm::LookupByID<RE::TESObjectREFR>(it->second)) {
 					return r;
@@ -776,7 +794,7 @@ namespace Houses
 						continue;
 					}
 					auto* r = form->As<RE::TESObjectREFR>();
-					if (!r || r->GetParentCell() != a_i.cell || r->IsDeleted() || r->IsDisabled()) {
+					if (!r || r->GetParentCell() != a_cell || r->IsDeleted() || r->IsDisabled()) {
 						continue;
 					}
 					auto* base = r->GetBaseObject();
@@ -795,6 +813,7 @@ namespace Houses
 			}
 			return spot;
 		}
+		RE::TESObjectREFR* InsideSpot(const Info& a_i) { return InsideSpotOf(a_i.cell); }
 
 		// moved, as far as the game goes: the same sandbox as the homeless (the homeless quest's alias, the faction at
 		// rank 2 a grown-up / 3 a child: no lines), round a spot inside their new house
@@ -809,6 +828,7 @@ namespace Houses
 				return false;
 			}
 			// (no longer kicked out or in jail: the new house's nights instead)
+			LeaveInn(a);
 			if (a->IsInFaction(g_evictedFaction)) {
 				a->RemoveFromFaction(g_evictedFaction);
 			}
@@ -859,6 +879,7 @@ namespace Houses
 			if (!marker) {
 				return false;
 			}
+			LeaveInn(a);
 			if (a->IsInFaction(g_evictedFaction) && a->GetFactionRank(g_evictedFaction, false) != 4) {
 				a->RemoveFromFaction(g_evictedFaction);
 			}
@@ -886,6 +907,7 @@ namespace Houses
 			if (g_movedFaction && a->IsInFaction(g_movedFaction)) {
 				a->RemoveFromFaction(g_movedFaction);
 			}
+			LeaveInn(a);
 			if (g_link && a->extraList.GetLinkedRef(g_link)) {  // (never the actor's own, unkeyworded linked ref)
 				a->extraList.SetLinkedRef(nullptr, g_link);
 			}
@@ -1170,6 +1192,115 @@ namespace Houses
 			for (auto id : out) {
 				Release(id, false);
 			}
+		}
+
+		// ---------------------------------------------------------------- nights at the inn
+		// The town a location's in (its first settled parent: a city, a town, a settlement)
+		RE::BGSLocation* TownOf(RE::BGSLocation* a_loc)
+		{
+			for (auto* l = a_loc; l; l = l->parentLoc) {
+				if (HasAny(l, g_kwSettled)) {
+					return l;
+				}
+			}
+			return nullptr;
+		}
+
+		// the town's inn (an interior cell whose location is an inn in that town), cached by the town
+		std::map<RE::BGSLocation*, RE::TESObjectCELL*> g_inns;
+		RE::TESObjectCELL* InnOf(RE::BGSLocation* a_town)
+		{
+			if (!a_town) {
+				return nullptr;
+			}
+			if (const auto it = g_inns.find(a_town); it != g_inns.end()) {
+				return it->second;
+			}
+			RE::TESObjectCELL* found = nullptr;
+			if (auto* dh = RE::TESDataHandler::GetSingleton()) {
+				for (auto* c : dh->interiorCells) {
+					auto* loc = c ? c->GetLocation() : nullptr;
+					if (loc && HasAny(loc, g_kwInn) && TownOf(loc) == a_town) {
+						found = c;
+						break;
+					}
+				}
+			}
+			g_inns[a_town] = found;
+			return found;
+		}
+
+		// Those kicked out spend their evenings and nights at their town's inn, InnBeds of them an inn at most (the rest on
+		// the street); a place frees up when someone goes home, moves or goes to jail, and the next one takes it
+		void InnTick()
+		{
+			if (!g_innFaction || !g_innLink || !g_evictedFaction) {
+				return;
+			}
+			const int max = Config::Get().innBeds;
+			for (auto it = g_atInn.begin(); it != g_atInn.end();) {
+				auto* a = RE::TESForm::LookupByID<RE::Actor>(it->first);
+				const bool stay = a && !a->IsDead(false) && max > 0 && KickedOutOf(it->first) != 0 && !Jailed(it->first) && a->IsInFaction(g_innFaction);
+				if (stay) {
+					++it;
+					continue;
+				}
+				const auto id = it->first;
+				++it;
+				LeaveInn(a);
+				g_atInn.erase(id);
+			}
+			if (max <= 0) {
+				return;
+			}
+			std::map<RE::FormID, int> used;
+			for (auto& [id, inn] : g_atInn) {
+				++used[inn];
+			}
+			for (auto& [cell, st] : g_state) {
+				if (st.evicted.empty()) {
+					continue;
+				}
+				const auto* i = InfoOf(cell);
+				auto*       innCell = i ? InnOf(TownOf(i->loc)) : nullptr;
+				if (!innCell) {
+					continue;
+				}
+				for (auto id : st.evicted) {
+					if (g_atInn.contains(id) || Jailed(id)) {
+						continue;
+					}
+					auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+					if (!a || a->IsDead(false) || !a->IsInFaction(g_evictedFaction)) {
+						continue;
+					}
+					if (a->IsInFaction(g_innFaction)) {  // (kept a place across a load)
+						g_atInn[id] = innCell->GetFormID();
+						++used[innCell->GetFormID()];
+						continue;
+					}
+					if (used[innCell->GetFormID()] >= max) {
+						continue;
+					}
+					auto* spot = InsideSpotOf(innCell);
+					if (!spot) {
+						continue;
+					}
+					a->AddToFaction(g_innFaction, 0);
+					a->extraList.SetLinkedRef(spot, g_innLink);
+					a->EvaluatePackage(true, false);
+					g_atInn[id] = innCell->GetFormID();
+					++used[innCell->GetFormID()];
+					spdlog::info("Inn: {} ({:08X}) has a place at {} for the night", a->GetDisplayFullName(), id, innCell->GetFullName() ? innCell->GetFullName() : "the inn");
+				}
+			}
+		}
+
+		std::string InnName(RE::FormID a_actor)
+		{
+			const auto it = g_atInn.find(a_actor);
+			auto*      c = it != g_atInn.end() ? RE::TESForm::LookupByID<RE::TESObjectCELL>(it->second) : nullptr;
+			return c && c->GetFullName() ? c->GetFullName() : std::string{};
 		}
 
 		// ---------------------------------------------------------------- the new house's beds and doors
@@ -1736,7 +1867,11 @@ namespace Houses
 		};
 
 		// An answer to one of the lines said (each a goodbye): what follows, once the dialogue's closed
-		enum class Said { kPayInKind, kBuyBack, kEarnBack, kSpot, kNeverMind };
+		enum class Said { kPayInKind, kBuyBack, kEarnBack, kSpot, kNeverMind, kJailDeal };
+		RE::FormID g_jailDealInfo = 0;
+		// what whoever's following you to a spot agreed to (kPay: overdue taxes; kEarn: their way home; kJail: out of jail)
+		enum class For { kPay, kEarn, kJail };
+		For g_escortFor = For::kPay;
 
 		void AfterTalk(Said a_line, RE::FormID a_actor);
 
@@ -1759,6 +1894,8 @@ namespace Houses
 					line = Said::kSpot;
 				} else if (a_e->topicInfoFormID == g_neverMindInfo) {
 					line = Said::kNeverMind;
+				} else if (a_e->topicInfoFormID == g_jailDealInfo) {
+					line = Said::kJailDeal;
 				} else {
 					return RE::BSEventNotifyControl::kContinue;
 				}
@@ -1937,6 +2074,7 @@ namespace Houses
 			g_jail.clear();
 			g_claims.clear();
 			g_collect = {};
+			g_atInn.clear();
 			g_state.clear();
 			g_account.clear();
 			g_pending.clear();
@@ -2155,6 +2293,12 @@ namespace Houses
 		g_quest = quest ? quest->As<RE::TESQuest>() : nullptr;
 		auto* movedf = Local(EspIds::kMovedFaction);
 		g_movedFaction = movedf ? movedf->As<RE::TESFaction>() : nullptr;
+		auto* innf = Local(EspIds::kInnFaction);
+		auto* innk = Local(EspIds::kInnLink);
+		auto* deal = Local(EspIds::kJailDealInfo);
+		g_innFaction = innf ? innf->As<RE::TESFaction>() : nullptr;
+		g_innLink = innk ? innk->As<RE::BGSKeyword>() : nullptr;
+		g_jailDealInfo = deal ? deal->GetFormID() : Ours(EspIds::kJailDealInfo);
 		auto* overdue = Local(EspIds::kOverdueFaction);
 		auto* info = Local(EspIds::kPayInKindInfo);
 		g_overdueFaction = overdue ? overdue->As<RE::TESFaction>() : nullptr;
@@ -2204,7 +2348,7 @@ namespace Houses
 		const std::pair<const char*, bool> forms[]{ { "TLHomelessLink", g_link != nullptr }, { "TLEvictedFaction", g_evictedFaction != nullptr },
 			{ "TLHomelessQuest", g_quest != nullptr }, { "TLOverdueFaction", g_overdueFaction != nullptr }, { "the pay-in-kind line", g_payInKindInfo != 0 },
 			{ "the buy-back line", g_buyBackInfo != 0 }, { "the earn-back line", g_earnBackInfo != 0 }, { "TLReturnPrice", g_returnPrice != nullptr },
-			{ "TLInKindOn", g_inKindOn != nullptr }, { "TLEscortFaction", g_escortFaction != nullptr }, { "TLEscortQuest", g_escortQuest != nullptr }, { "TLMovedFaction", g_movedFaction != nullptr } };
+			{ "TLInKindOn", g_inKindOn != nullptr }, { "TLEscortFaction", g_escortFaction != nullptr }, { "TLEscortQuest", g_escortQuest != nullptr }, { "TLMovedFaction", g_movedFaction != nullptr }, { "TLInnFaction", g_innFaction != nullptr }, { "TLInnLink", g_innLink != nullptr } };
 		std::string missing;
 		for (const auto& [name, ok] : forms) {
 			if (!ok) {
@@ -2267,6 +2411,7 @@ namespace Houses
 		PendingTick();
 		JailTick(GameDays());
 		ClaimTick();
+		InnTick();
 		SyncOverdue();
 		EscortTick();
 		Portraits::Tick();
@@ -2380,6 +2525,9 @@ namespace Houses
 					const auto* from = InfoOf(mv->second.from);
 					r.moved = true;
 					r.from = from ? HouseName(*from) : std::string{};
+				}
+				if (r.evicted) {
+					r.inn = InnName(r.id);
 				}
 				r.back = r.evicted && !r.child ? BackPrice(cell) : 0;  // (a child has no lines: let back in from the rolls; owing nothing, no price)
 				h.residents.push_back(std::move(r));
@@ -2687,7 +2835,10 @@ namespace Houses
 					g_escort = a_actor;  // (after a load: found again here at the latest)
 				}
 				bool ok = false;
-				if (i) {
+				if (g_escortFor == For::kJail) {
+					const std::string name = a->GetDisplayFullName();
+					ok = Config::Get().inKind && InKind::Available() && Scene(a, [name] { Notify(Lang::F("msg.jailDeal", name)); }, msg);
+				} else if (i) {
 					ok = g_now[i->hold].thane && Config::Get().inKind && InKind::Available() && EarnBack(a, cell, msg);
 				} else {
 					ok = PayInKind(a_actor, msg);
@@ -2698,7 +2849,36 @@ namespace Houses
 				}
 				return;
 			}
+			if (a_line == Said::kJailDeal) {
+				// out of the cell and following you: the deal's done where you choose (the debt counts as served)
+				const auto jl = g_jail.find(a_actor);
+				const auto* home = jl != g_jail.end() ? InfoOf(jl->second.cell) : nullptr;
+				if (!home || !Config::Get().inKind || !InKind::Available() || !g_now[home->hold].thane) {
+					return;
+				}
+				if (!Escort(a, msg)) {
+					Notify(msg);
+					return;
+				}
+				g_escortFor = For::kJail;
+				const auto cellId = jl->second.cell;
+				g_jail.erase(jl);
+				std::erase_if(g_pending, [&](const Pending& p) { return p.actor == a_actor; });
+				if (const auto mv = g_moves.find(a_actor); mv != g_moves.end() && mv->second.to == cellId) {
+					ApplyMove(a, *home);
+				} else {
+					Unapply(a);
+				}
+				if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+					a->MoveTo(player);  // (out through the bars: beside you)
+				}
+				g_livesDirty = true;
+				spdlog::info("Jail: {} ({:08X}) out on a deal, following you", a->GetDisplayFullName(), a_actor);
+				Notify(msg);
+				return;
+			}
 			if (a_line == Said::kPayInKind) {
+				g_escortFor = For::kPay;
 				if (OwesFor(a, msg) && Escort(a, msg)) {
 					Notify(msg);
 				} else if (!msg.empty()) {
@@ -2736,6 +2916,7 @@ namespace Houses
 			if (!Config::Get().inKind || !InKind::Available()) {
 				return;
 			}
+			g_escortFor = For::kEarn;
 			Escort(a, msg);
 			if (!msg.empty()) {
 				Notify(msg);

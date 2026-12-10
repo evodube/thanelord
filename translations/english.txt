@@ -262,3 +262,5 @@ msg.noCarl = {0} has no housecarl to collect for you.
 # {0} the housecarl, {1} the hold
 msg.carlOn = {0} will collect back taxes in {1} on tax days (while not following you).
 msg.carlOff = {0} no longer collects back taxes in {1}.
+# {0} someone
+msg.jailDeal = {0} kept their side of the deal: out of jail, the debt served.

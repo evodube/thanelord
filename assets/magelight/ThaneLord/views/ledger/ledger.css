@@ -895,3 +895,12 @@ body.dd .dlg .acts { display: flex; justify-content: center; margin-top: 18px; }
 body.dd .chip.owned { color: var(--dd-text-hi); border-color: var(--dd-red-edge); background: linear-gradient(180deg, rgba(122, 24, 16, 0.55), rgba(78, 14, 9, 0.55)); }
 body.dd .btn[disabled] { opacity: 0.45; pointer-events: none; }
 .acctc .jarl { font: 300 calc(14px * var(--fs, 1)) var(--dd-font); color: var(--dd-faint); white-space: nowrap; }
+
+/* ---------------- search and filters (a hold's houses) */
+body.dd .findbar { display: flex; gap: 14px; align-items: center; margin: 0 0 18px; flex-wrap: wrap; }
+body.dd .findbar input { flex: 0 1 380px; height: 38px; padding: 0 14px; background: #050505; border: 1px solid #4a3626; border-radius: 2px; outline: none;
+	font: 400 calc(17px * var(--fs, 1)) var(--dd-font); color: var(--dd-text); }
+body.dd .findbar input:focus { border-color: #c4946a; }
+body.dd .findbar input::placeholder { color: var(--dd-faint); }
+body.dd .findbar .seg button .n { margin-left: 4px; color: var(--dd-faint); }
+body.dd .findbar .seg button.on .n { color: var(--dd-text); }
