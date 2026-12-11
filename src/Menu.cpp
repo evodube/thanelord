@@ -46,7 +46,7 @@ namespace Menu
 		const char* Band(int a_v, bool a_mood)
 		{
 			const int b = a_v >= 60 ? 5 : a_v >= 20 ? 4 : a_v > -20 ? 3 : a_v > -60 ? 2 : 1;
-			return Lang::T(fmt::format(a_mood ? "mood.{}" : "band.{}", b)).c_str();
+			return Lang::T((a_mood ? "mood." : "band.") + std::to_string(b)).c_str();
 		}
 
 		void Do(std::function<void(std::string&)> a_fn)
@@ -233,7 +233,7 @@ namespace Menu
 						UI::TextDisabled("%s", L("menu.tenantNone"));
 					} else if (UI::BeginCombo("##tenant", L("menu.tenantPick"))) {
 						for (const auto& c : list) {
-							const auto label = fmt::format("{}  ({}{})##{}", c.name, Lang::T(fmt::format("menu.tenant.{}", c.kind)), c.from.empty() ? "" : ": " + c.from, c.id);
+							const auto label = fmt::format("{}  ({}{})##{}", c.name, Lang::T("menu.tenant." + std::to_string(c.kind)), c.from.empty() ? "" : ": " + c.from, c.id);
 							if (UI::Selectable(label.c_str())) {
 								const auto id = c.id, from = c.fromCell;
 								Do([cell, id, from](std::string& m) { Houses::MoveTo(from, id, cell, m); });
