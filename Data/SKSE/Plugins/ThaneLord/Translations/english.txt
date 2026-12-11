@@ -1,0 +1,341 @@
+# Thane Lord - English (the source text every translation is made from)
+#
+# HOW TO TRANSLATE
+#   1. Copy this file and name it after your language, as the game names it (sLanguage in Skyrim.ini, lower case):
+#      german.txt, french.txt, spanish.txt, italian.txt, polish.txt, russian.txt, japanese.txt, chinese.txt ...
+#   2. Translate the text after each "=". Keep the keys (before "=") as they are.
+#   3. Save it as UTF-8 (no BOM).
+#
+#   {0} {1} {2} are filled in by the mod (a house, a number of gold...): keep them, in any order your language needs.
+#   %d (menu.taxFormat) is the number on a slider: keep it. \n is a new line. Lines starting with # are notes.
+#   A key left out falls back to the English text.
+#
+# WHERE IT GOES
+#   Data\SKSE\Plugins\ThaneLord\Translations\<language>.txt: the messages and the SKSE Menu Framework pages.
+#   The ledger page (Magelight UI) has its English in Data\Magelight\ThaneLord\views\ledger\ledger.js (the EN table at
+#   the top, keys ui.*): put ui.* lines in your file too, and the page uses them. Its {name} blanks are named, not
+#   numbered: keep them as they are.
+
+language.name = English
+
+# ---------------------------------------------------------------- the holds and their Jarls
+hold.Whiterun.name = Whiterun
+hold.Whiterun.title = Whiterun Hold
+hold.Haafingar.name = Haafingar
+hold.Haafingar.title = Haafingar
+hold.Eastmarch.name = Eastmarch
+hold.Eastmarch.title = Eastmarch
+hold.Rift.name = the Rift
+hold.Rift.title = The Rift
+hold.Reach.name = the Reach
+hold.Reach.title = The Reach
+hold.Falkreath.name = Falkreath
+hold.Falkreath.title = Falkreath Hold
+hold.Hjaalmarch.name = Hjaalmarch
+hold.Hjaalmarch.title = Hjaalmarch
+hold.Pale.name = the Pale
+hold.Pale.title = The Pale
+hold.Winterhold.name = Winterhold
+hold.Winterhold.title = Winterhold
+
+jarl.Balgruuf = Balgruuf the Greater
+jarl.Vignar = Vignar Gray-Mane
+jarl.Elisif = Elisif the Fair
+jarl.Brunwulf = Brunwulf Free-Winter
+jarl.Ulfric = Ulfric Stormcloak
+jarl.Maven = Maven Black-Briar
+jarl.Laila = Laila Law-Giver
+jarl.Igmund = Igmund
+jarl.Thongvor = Thongvor Silver-Blood
+jarl.Siddgeir = Siddgeir
+jarl.Dengeir = Dengeir of Stuhn
+jarl.Idgrod = Idgrod Ravencrone
+jarl.Sorli = Sorli the Builder
+jarl.Brina = Brina Merilis
+jarl.Skald = Skald the Elder
+jarl.Kraldar = Kraldar
+jarl.Korir = Korir
+
+# ---------------------------------------------------------------- messages (the corner of the screen)
+# {0} the hold (as in hold.*.name), {1} gold, {2} how many households couldn't pay it all
+msg.collected = Taxes from {0}: {1} gold.
+msg.collected.behind = Taxes from {0}: {1} gold ({2} households behind).
+msg.lookAtDoor = Look at the door of a house in a hold where you're Thane.
+# {0} the house, {1} who lives there
+msg.whoLives = {0}: {1}.
+# {0} the weekly tax, {1} what they can pay, {2} what they owe
+msg.taxLine = Taxed {0} gold a week; they can pay {1}; they owe {2}. (Magelight UI: the full Tenants page.)
+# {0} someone, {1} the house
+msg.evicted = {0} is kicked out of {1}.
+msg.letBack = {0} is let back into {1}.
+# {0} how many, {1} the house, {2} how many couldn't be
+msg.evictedAll = {0} kicked out of {1}.
+msg.evictedAll.some = {0} kicked out of {1}; {2} couldn't be.
+# {0} someone, {1} why not (why.*)
+msg.cantEvict = {0} can't be kicked out: {1}.
+msg.noStreet = There's nowhere in town to send {0}.
+msg.full = Too many are homeless already: let someone back in first.
+# {0} gold, {1} the house
+msg.forgiven = Forgave the {0} gold {1} owed.
+msg.keyBound = Key: {0}
+msg.noEsp = ThaneLord.esp isn't enabled in your load order: tick it in your mod manager's plugin list to kick tenants out.
+msg.testCollected = Tax day: collected.
+
+# ---------------------------------------------------------------- why not
+why.notDoor = That isn't a door to a house.
+why.notHouse = No one keeps house there.
+why.yours = That's your own house.
+why.noHold = That house isn't in any of the nine holds.
+# {0} the hold (hold.*.title)
+why.notThane = You aren't Thane of {0}.
+# {0} the house
+why.empty = No one lives in {0}.
+why.child = a child
+why.noEsp = ThaneLord.esp isn't enabled
+why.follower = following you
+why.jailed = in jail
+# {0} the quest's name
+why.busy = busy with {0}
+why.aQuest = a quest
+
+# ---------------------------------------------------------------- who they are
+role.child = Child
+role.merchant = Merchant
+role.resident = Resident
+
+# ---------------------------------------------------------------- when
+when.hour = within the hour
+when.hours = in {0} hours
+when.tomorrow = tomorrow
+when.days = in {0} days
+
+# ---------------------------------------------------------------- what a household can pay
+means.poor = poor
+means.modest = modest
+means.comfortable = comfortable
+means.wealthy = wealthy
+
+# ---------------------------------------------------------------- SKSE Menu Framework > Thane Lord
+menu.section = Thane Lord
+menu.holdings = Holdings
+menu.settings = Settings
+menu.load = Load a game to see your holdings.
+menu.openLedger = Open Tenants
+# {0} the key
+menu.openLedger.hint = Tenants opens when you close this menu (or press {0} in the game; at a house's door, at that house).
+# {0} the day, {1} when (when.*)
+menu.taxDay = Tax day: {0}, {1}.
+menu.collected = Collected in all: {0} gold.
+menu.noThane = You aren't Thane of any hold yet. Once a Jarl names you Thane, the houses of that hold are yours to tax.
+# {0} houses, {1} gold a week, {2} behind
+menu.holdLine = {0} houses, {1} gold a week, {2} behind
+menu.taxEvery = Every house
+menu.apply = Set every house
+# {0} the tax, {1} grown-ups living there
+menu.houseLine = {0} gold a week, {1} at home
+menu.houseOwes = , owes {0}
+menu.tax = Weekly tax
+menu.taxFormat = %d gold a week
+# {0} gold a week, {1} means.*
+menu.means = They can pay {0} gold a week ({1}).
+menu.tooHigh = More than they have.
+menu.owes = Owes {0} gold.
+menu.forgive = Forgive
+menu.paidSoFar = Paid you {0} gold so far.
+menu.onStreet = On the streets
+menu.evict = Kick out
+menu.letBack = Let back in
+menu.evictAll = Kick out the household
+menu.account = Last tax days
+# {0} the house, {1} gold
+menu.accountLine = {0}: {1} gold
+menu.short = (short {0})
+col.name = Name
+col.role = Who
+col.pays = Pays a week
+gold = {0} gold
+
+set.key = The key
+set.key.label = At a door: that house; anywhere else: Tenants
+set.key.press = Press a key... (Esc: never mind)
+set.key.hint = Look at the door of a house (in reach) and press it: who lives there and its taxes. Without Magelight UI, a word in the corner; the rest is on the Holdings page.
+set.key.hub = Thane Lord is in Hearthhub's launcher, so this key is off: open Tenants from Hearthhub (at a door, that house). Take it out of the launcher in Hearthhub's settings and this key works again.
+set.bind = Bind
+set.unbind = Unbind
+key.unbound = Unbound
+set.taxes = Taxes
+set.taxDay = Tax day
+set.taxDay.hint = Taxes are collected from 8 in the morning.
+set.backPay = Weeks of back pay
+set.backPay.hint = Tax days slept, waited or travelled through are collected at once, up to this many.
+set.maxTax = Most tax a house
+set.maxTax.hint = How far the tax slider goes.
+set.defaultTax = Default tax
+set.defaultTax.hint = What a house pays until you set its own tax (0: nothing until you set one).
+set.interface = Tenants (Magelight UI)
+set.uiScale = Size
+set.fontScale = Text size
+set.interface.hint = Size: how big everything in Tenants is drawn (it still fills the screen). Text size: their words and figures. Also on Tenants' own Settings page.
+set.messages = Messages
+set.language = Language
+# {0} the game's language
+set.language.game = The game's ({0})
+set.saved = Saved to ThaneLord.ini as you change it.
+
+# ---------------------------------------------------------------- sexual favors (OStim Standalone)
+# (the line itself, "You can pay your taxes in other ways.", and the answer are in ThaneLord.esp: xTranslator)
+set.inKind = Sexual favors
+set.inKind.hint = Talk to a grown-up of a household that's overdue: after "You can pay your taxes in other ways." they follow you; "I think this spot is good enough." starts an OStim scene there, and once it's over what they owe is forgiven and the next tax day is paid. Someone kicked out can earn their way home the same way.
+set.manualScenes = Pick the scenes yourself
+set.manualScenes.hint = The scene runs with OStim's auto mode off: you choose each scene with OStim's own navigation. Off: OStim's own settings decide.
+menu.overdue = Overdue
+menu.prepaid = The next tax day is paid in sexual favors.
+kind.noOstim = OStim Standalone isn't installed
+kind.unwilling = not willing
+kind.notHere = not here with you
+kind.combat = not in the middle of a fight
+kind.busy = another scene is under way
+# {0} someone, {1} why not
+kind.cant = {0} can't pay in sexual favors now: {1}.
+# {0} the house
+kind.nothingDue = {0} isn't overdue.
+# {0} someone, {1} the house, {2} gold owed
+msg.inKind.owed = {0} paid {1}'s taxes in sexual favors: the {2} gold owed is forgiven and the next tax day is settled.
+# {0} someone
+kind.follow = {0} follows you: talk to them again once you've found a spot ("I think this spot is good enough.").
+kind.notReady = {0} can't follow you yet: try again in a moment.
+kind.fellThrough = The scene with {0} didn't start: they've stopped following you.
+
+# ---------------------------------------------------------------- kicked out: going home
+# (the lines themselves, "Pay me <price> gold and you can go home." and "You can earn your way back home in other
+# ways.", and the answers are in ThaneLord.esp: xTranslator)
+# {0} someone, {1} gold, {2} the house
+msg.boughtBack = {0} paid you {1} gold and goes home to {2}.
+# {0} someone, {1} the house
+msg.earnedBack = {0} earned their way back: they go home to {1}.
+menu.back = Home again for {0} gold (talk to them)
+menu.backFavors = Home again for sexual favors (talk to them)
+
+# ---------------------------------------------------------------- moving house, names
+# {0} someone, {1} the house
+msg.moved = {0} moves into {1}.
+# {0} someone, {1} their own house
+msg.sentHome = {0} goes home to {1}.
+# {0} someone, {1} why not
+msg.cantMove = {0} can't move now: {1}.
+# {0} someone, {1} their hold
+msg.otherHold = {0} can only move to another house in {1}.
+# {0} the old name, {1} the new
+msg.renamed = {0} is called {1} now.
+
+# ---------------------------------------------------------------- buying houses
+# {0} the house, {1} its price
+msg.bought = {0} is yours, for {1} gold: you keep {2}% of its taxes now.
+# {0} the house, {1} its price, {2} the gold you have
+msg.cantAfford = {0} costs {1} gold; you have {2}.
+
+# ---------------------------------------------------------------- debts: jail or a fine
+# {0} who, {1} the house, {2} gold owed, {3} days
+msg.jailed = {0} of {1} went to jail for {2} gold in unpaid taxes ({3} days).
+# {0} the house, {1} gold owed, {2} the fine
+msg.fined = {0} paid the {1} gold it owed and a {2} gold fine (someone there couldn't be taken to jail).
+# {0} someone, {1} their house
+msg.released = {0} is out of jail and home at {1}.
+msg.letOut = You let {0} out of jail: home at {1}.
+
+set.jarlShare = The Jarl's share
+set.jarlShare.hint = Of a house's taxes, the Jarl keeps this percent until you buy the house.
+set.ownedShare = The Jarl's share of houses you own
+set.ownedShare.hint = Once you've bought a house, the Jarl keeps only this percent of its taxes.
+set.jailWeeks = Jail after (tax days behind)
+set.jailWeeks.hint = A household this many tax days behind goes to jail: its grown-ups, for the days below, the debt served. Anyone of them on a quest or following you: a fine instead. 0: never.
+set.jailDays = Days in jail
+set.finePct = Fine (percent of the debt)
+
+# ---------------------------------------------------------------- new tenants, the debt collector
+# {0} someone (moved in with no house of their own)
+msg.sentAway = {0} moves out, back to the life they had.
+# {0} the housecarl, {1} gold, {2} the hold, {3} their cut
+msg.collector = {0} brought in {1} gold of back taxes in {2} (keeping {3}).
+# {0} the hold
+msg.noCarl = {0} has no housecarl to collect for you.
+# {0} the housecarl, {1} the hold
+msg.carlOn = {0} will collect back taxes in {1} on tax days (while not following you).
+msg.carlOff = {0} no longer collects back taxes in {1}.
+# {0} someone
+msg.jailDeal = {0} kept their side of the deal: out of jail, the debt served.
+
+# ---------------------------------------------------------------- standing: rewards and consequences
+# {0} the house, {1} gold
+msg.gift = {0} sent you {1} gold with their thanks.
+# {0} the Jarl, {1} gold, {2} the hold
+msg.jarlGift = {0} sends you {1} gold for how you look after {2}'s people.
+# {0} the hold, {1} the Jarl
+msg.warned = The steward of {0} warns you: {1} is losing patience with how you treat his people.
+# {0} the Jarl, {1} the hold
+msg.revoked = {0} has taken back your right to tax the houses of {1}. Treat its people better to earn it back.
+msg.restored = {0} restores your right to tax the houses of {1}.
+# {0} the hold
+msg.revokedNo = You've lost the right to do that in {0} until the Jarl thinks better of you.
+
+# ---------------------------------------------------------------- removing Thane Lord
+# {0} how many sent home
+msg.uninstall.done = Everything is put back ({0} sent home). Save, quit, and remove Thane Lord.
+# {0} how many sent home, {1} beds or doors still to give back
+msg.uninstall.left = {0} sent home. {1} beds or doors in houses not loaded keep their new owner (harmless). Save, quit, and remove Thane Lord.
+msg.uninstall.resumed = Thane Lord runs again.
+set.uninstall = Prepare to uninstall
+set.uninstall.hint = Sends everyone home (from jail, the streets and other houses), lets go of whoever follows you, and gives back beds, doors and house names. Thane Lord then stays idle so you can save and remove it.
+set.resume = Keep Thane Lord (run again)
+
+# ---------------------------------------------------------------- the SKSE Menu Framework pages: the rest
+menu.ahead = The next tax day is paid ahead.
+# {0} the mood's word, {1} the number
+menu.mood = The household: {0} ({1})
+mood.5 = content
+mood.4 = pleased
+mood.3 = steady
+mood.2 = grumbling
+mood.1 = resentful
+band.5 = honoured
+band.4 = favoured
+band.3 = neutral
+band.2 = disliked
+band.1 = despised
+# {0} the Jarl's share
+menu.owned = Yours: the Jarl keeps {0}% of its taxes.
+menu.jarlKeeps = The Jarl keeps {0}% of its taxes until you buy it.
+# {0} the price
+menu.buy = Buy for {0} gold
+# {0} days
+menu.inJail = In jail, {0} days left
+menu.letOut = Let out
+menu.sendHome = Send home
+menu.move = Move to...
+# {0} the inn
+menu.atInn = nights at {0}
+menu.findTenant = Find a tenant
+menu.tenantPick = Who moves in...
+menu.tenantNone = No one in this hold needs a house.
+menu.tenant.0 = kicked out
+menu.tenant.1 = no house of their own
+menu.tenant.2 = at the inn
+menu.tenant.3 = a follower
+# {0} the Jarl, {1} the word, {2} the number, {3} his share, {4} of houses you own
+menu.standing = {0}: {1} ({2}). He keeps {3}% of the taxes ({4}% of houses you own).
+# {0} the town, {1} the word, {2} the number
+menu.town = {0}: {1} ({2})
+menu.revoked = Your right to tax this hold is taken back until the Jarl thinks better of you.
+menu.warned = His steward has warned you.
+# {0} the housecarl
+menu.collector = {0} collects back taxes on tax days
+menu.collectorAway = (following you: no rounds)
+menu.uninstalled = Thane Lord is ready to be removed: everything is put back and it's idle. Save, quit, and remove it.
+set.innBeds = Nights at the inn (an inn)
+set.innBeds.hint = Those kicked out spend their evenings and nights at their town's inn, this many an inn; the rest on the street. 0: all on the street.
+set.squeeze = Housecarl: more from those behind
+set.carlCut = Housecarl's cut
+set.collector.hint = A housecarl on rounds: each household behind gives up this much of a week's means more; the housecarl keeps the cut.
+set.standing = Rewards and consequences
+set.standing.hint = How you treat a hold's people moves the Jarl's standing, the towns' opinion and each household's mood.
+set.uninstall.sure = I'm removing Thane Lord

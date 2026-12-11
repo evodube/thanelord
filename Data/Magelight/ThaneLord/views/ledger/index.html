@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thane Lord</title>
+<!-- Thane Lord - be the landlord of the holds where you're Thane. GPL-3.0 (LICENSE.txt).
+     Tenants, drawn by Magelight UI. ThaneLord.dll sends the holds, houses and residents with
+     window.tlState(json), the player's language with window.tlLang(json), where to open with window.tlFocus(json), and
+     answers to the page's magelight.send('act', json) (src/WebUi.cpp). -->
+<link rel="stylesheet" href="ledger.css">
+</head>
+<body class="dd">
+<div id="backdrop"></div>
+<canvas id="motes"></canvas>
+<div id="stage">
+	<div class="desk" id="desk">
+		<div class="corner tl"><svg viewBox="0 0 46 46"><path d="M2 44 V10 Q2 2 10 2 H44" fill="none" stroke="#9a7250" stroke-width="1.5"/><path d="M8 40 V14 Q8 8 14 8 H40" fill="none" stroke="#4a1810" stroke-width="3"/><circle cx="10" cy="10" r="2" fill="#a3241a"/></svg></div>
+		<div class="corner tr"><svg viewBox="0 0 46 46"><path d="M2 44 V10 Q2 2 10 2 H44" fill="none" stroke="#9a7250" stroke-width="1.5"/><path d="M8 40 V14 Q8 8 14 8 H40" fill="none" stroke="#4a1810" stroke-width="3"/><circle cx="10" cy="10" r="2" fill="#a3241a"/></svg></div>
+		<div class="corner bl"><svg viewBox="0 0 46 46"><path d="M2 44 V10 Q2 2 10 2 H44" fill="none" stroke="#9a7250" stroke-width="1.5"/><path d="M8 40 V14 Q8 8 14 8 H40" fill="none" stroke="#4a1810" stroke-width="3"/><circle cx="10" cy="10" r="2" fill="#a3241a"/></svg></div>
+		<div class="corner br"><svg viewBox="0 0 46 46"><path d="M2 44 V10 Q2 2 10 2 H44" fill="none" stroke="#9a7250" stroke-width="1.5"/><path d="M8 40 V14 Q8 8 14 8 H40" fill="none" stroke="#4a1810" stroke-width="3"/><circle cx="10" cy="10" r="2" fill="#a3241a"/></svg></div>
+		<aside class="spine" id="spine"></aside>
+		<main class="book">
+			<button class="close" data-act="close" title="Close (Esc)"><svg viewBox="0 0 16 16"><path d="M3 3 L13 13 M13 3 L3 13"/></svg></button>
+			<header class="head" id="head"></header>
+			<nav class="leaves" id="leaves"></nav>
+			<div class="page" id="page"></div>
+		</main>
+		<div id="modal"></div>
+	</div>
+	<div id="toasts"></div>
+</div>
+<script src="mock.js"></script>
+<script src="ledger.js"></script>
+</body>
+</html>
