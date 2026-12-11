@@ -1,0 +1,8 @@
+
+  CommonLibSSE.vcxproj -> D:\a\thanelord\thanelord\build\extern\CommonLibSSE-NG\Release\CommonLibSSE.lib
+  Menu.cpp
+  WebUi.cpp
+  main.cpp
+  Generating Code...
+     Creating library D:/a/thanelord/thanelord/build/Release/ThaneLord.lib and object D:/a/thanelord/thanelord/build/Release/ThaneLord.exp
+  ThaneLord.vcxproj -> D:\a\thanelord\thanelord\build\Release\ThaneLord.dll
