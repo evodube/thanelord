@@ -78,6 +78,7 @@ namespace WebUi
 			j["collected"] = v.collected;
 			j["homeless"] = v.homeless;
 			j["slotsFree"] = v.slotsFree;
+			j["uninstalled"] = v.uninstalled;
 			json days = json::array();
 			for (int d = 0; d < 7; ++d) {
 				days.push_back(Lang::Day(d));
@@ -188,6 +189,12 @@ namespace WebUi
 				Toast(msg, ok ? "" : "warn");
 			} else if (k == "letBack") {
 				Houses::LetBack(Id(m, "house"), Id(m, "id"), msg);
+				Toast(msg);
+			} else if (k == "uninstall") {
+				Houses::PrepareUninstall(msg);
+				Toast(msg, "gold");
+			} else if (k == "resume") {
+				Houses::Resume(msg);
 				Toast(msg);
 			} else if (k == "tenants") {
 				json list = json::array();

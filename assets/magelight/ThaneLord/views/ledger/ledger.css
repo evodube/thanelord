@@ -922,3 +922,7 @@ body.dd .standrow .t { flex: 1; font: 400 calc(19px * var(--fs, 1)) var(--dd-fon
 body.dd .standrow .b { font: 400 calc(14px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dd-muted); }
 body.dd .standrow .eff { margin-top: 6px; font: 300 calc(16px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
 body.dd .sheet.stand h2 .aside { max-width: 60%; text-align: right; }
+
+/* ---------------- help */
+body.dd .helpgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); gap: 18px; align-items: start; }
+body.dd .helpgrid .note { font-size: calc(17px * var(--fs, 1)); line-height: 1.5; }

@@ -70,12 +70,33 @@ namespace Houses
 		std::vector<Resident> residents;
 	};
 
+	struct Standing  // how a hold sees you
+	{
+		int  jarl = 0;           // the Jarl's standing, -100 to 100
+		bool warned = false;     // the steward has warned you
+		bool revoked = false;    // your right to tax the hold taken back (until it's 40 or more again)
+		int  share = 75;         // the Jarl's share now (a house you haven't bought)
+		int  shareOwned = 25;    // ... and one you have
+		std::vector<std::pair<std::string, int>> towns;  // each town's opinion
+	};
+
+	struct Collector  // a hold's debt collector: its housecarl
+	{
+		RE::FormID  id = 0;
+		std::string name;
+		bool        female = false;
+		int         state = 0;   // 0 no housecarl in this hold, 1 ready, 2 following you (not collecting), 3 dead
+		bool        on = false;  // collecting on tax day
+	};
+
 	struct HoldRow
 	{
 		int         i = 0;
 		bool        thane = false;
 		std::string title;
 		std::string jarl;
+		Standing    stand;
+		Collector   carl;
 	};
 
 	struct Line  // the account: a tax day's take from a house
@@ -101,6 +122,7 @@ namespace Houses
 		int                  collected = 0;  // all the taxes paid you in this playthrough
 		int                  homeless = 0;   // kicked out, all told
 		int                  slotsFree = 0;  // more that can be kicked out (the homeless quest's aliases)
+		bool                 uninstalled = false;  // ready to be removed: everything put back, Thane Lord idle
 	};
 
 	struct Candidate  // someone who could move into a house
@@ -114,24 +136,7 @@ namespace Houses
 		RE::FormID  fromCell = 0;
 	};
 
-	struct Standing  // how a hold sees you
-	{
-		int  jarl = 0;           // the Jarl's standing, -100 to 100
-		bool warned = false;     // the steward has warned you
-		bool revoked = false;    // your right to tax the hold taken back (until it's 40 or more again)
-		int  share = 75;         // the Jarl's share now (a house you haven't bought)
-		int  shareOwned = 25;    // ... and one you have
-		std::vector<std::pair<std::string, int>> towns;  // each town's opinion
-	};
 
-	struct Collector  // a hold's debt collector: its housecarl
-	{
-		RE::FormID  id = 0;
-		std::string name;
-		bool        female = false;
-		int         state = 0;   // 0 no housecarl in this hold, 1 ready, 2 following you (not collecting), 3 dead
-		bool        on = false;  // collecting on tax day
-	};
 
 	View Snapshot();            // game thread: everything the ledger shows (the residents counted afresh now and then)
 	View Cached();              // any thread: the last snapshot (for the SKSE Menu Framework page)
@@ -159,6 +164,10 @@ namespace Houses
 	bool      SetCollector(int a_hold, bool a_on, std::string& a_msg);
 	Collector CollectorOf(int a_hold);
 	Standing  StandingOf(int a_hold);
+	// Before removing Thane Lord from a save: everyone home (out of jail, the streets and other houses), no one following
+	// you, the beds, doors and names given back; then Thane Lord stays idle until Resume. a_msg says what's left
+	void PrepareUninstall(std::string& a_msg);
+	void Resume(std::string& a_msg);
 	// A house's name (in the rolls, and in the game: its doors, "Entering ..."); empty: its own name again
 	void Rename(RE::FormID a_cell, std::string a_name, std::string& a_msg);
 	// A tenant of an overdue household settles it in kind: an OStim scene with you, and once it's over what they owe

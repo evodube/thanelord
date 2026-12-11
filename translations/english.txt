@@ -277,3 +277,65 @@ msg.revoked = {0} has taken back your right to tax the houses of {1}. Treat its 
 msg.restored = {0} restores your right to tax the houses of {1}.
 # {0} the hold
 msg.revokedNo = You've lost the right to do that in {0} until the Jarl thinks better of you.
+
+# ---------------------------------------------------------------- removing Thane Lord
+# {0} how many sent home
+msg.uninstall.done = Everything is put back ({0} sent home). Save, quit, and remove Thane Lord.
+# {0} how many sent home, {1} beds or doors still to give back
+msg.uninstall.left = {0} sent home. {1} beds or doors in houses not loaded keep their new owner (harmless). Save, quit, and remove Thane Lord.
+msg.uninstall.resumed = Thane Lord runs again.
+set.uninstall = Prepare to uninstall
+set.uninstall.hint = Sends everyone home (from jail, the streets and other houses), lets go of whoever follows you, and gives back beds, doors and house names. Thane Lord then stays idle so you can save and remove it.
+set.resume = Keep Thane Lord (run again)
+
+# ---------------------------------------------------------------- the SKSE Menu Framework pages: the rest
+menu.ahead = The next tax day is paid ahead.
+# {0} the mood's word, {1} the number
+menu.mood = The household: {0} ({1})
+mood.5 = content
+mood.4 = pleased
+mood.3 = steady
+mood.2 = grumbling
+mood.1 = resentful
+band.5 = honoured
+band.4 = favoured
+band.3 = neutral
+band.2 = disliked
+band.1 = despised
+# {0} the Jarl's share
+menu.owned = Yours: the Jarl keeps {0}% of its taxes.
+menu.jarlKeeps = The Jarl keeps {0}% of its taxes until you buy it.
+# {0} the price
+menu.buy = Buy for {0} gold
+# {0} days
+menu.inJail = In jail, {0} days left
+menu.letOut = Let out
+menu.sendHome = Send home
+menu.move = Move to...
+# {0} the inn
+menu.atInn = nights at {0}
+menu.findTenant = Find a tenant
+menu.tenantPick = Who moves in...
+menu.tenantNone = No one in this hold needs a house.
+menu.tenant.0 = kicked out
+menu.tenant.1 = no house of their own
+menu.tenant.2 = at the inn
+menu.tenant.3 = a follower
+# {0} the Jarl, {1} the word, {2} the number, {3} his share, {4} of houses you own
+menu.standing = {0}: {1} ({2}). He keeps {3}% of the taxes ({4}% of houses you own).
+# {0} the town, {1} the word, {2} the number
+menu.town = {0}: {1} ({2})
+menu.revoked = Your right to tax this hold is taken back until the Jarl thinks better of you.
+menu.warned = His steward has warned you.
+# {0} the housecarl
+menu.collector = {0} collects back taxes on tax days
+menu.collectorAway = (following you: no rounds)
+menu.uninstalled = Thane Lord is ready to be removed: everything is put back and it's idle. Save, quit, and remove it.
+set.innBeds = Nights at the inn (an inn)
+set.innBeds.hint = Those kicked out spend their evenings and nights at their town's inn, this many an inn; the rest on the street. 0: all on the street.
+set.squeeze = Housecarl: more from those behind
+set.carlCut = Housecarl's cut
+set.collector.hint = A housecarl on rounds: each household behind gives up this much of a week's means more; the housecarl keeps the cut.
+set.standing = Rewards and consequences
+set.standing.hint = How you treat a hold's people moves the Jarl's standing, the towns' opinion and each household's mood.
+set.uninstall.sure = I'm removing Thane Lord

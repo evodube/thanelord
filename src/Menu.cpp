@@ -3,7 +3,8 @@
 //
 // SKSE Menu Framework: "Thane Lord" with two pages.
 //   Holdings - the houses of the holds where you're Thane: their taxes, what they can pay and owe, who lives there,
-//              kicking people out and letting them back in (the same as the ledger, for when Magelight UI isn't there)
+//              kicking people out and letting them back in, moving them, buying houses, new tenants, jail, the
+//              collector, standing (the same as Tenants, for when Magelight UI isn't there)
 //   Settings - the key (Bind / Unbind), tax day, back pay, the most tax, the default tax, the message, the language
 #include "Menu.h"
 #include "BuildFlags.h"
@@ -40,6 +41,13 @@ namespace Menu
 		bool                      g_binding = false;
 		std::string               g_note;   // the last word back from the game (kicked out, let back in...)
 		std::mutex                g_noteMx;
+		std::map<RE::FormID, std::vector<Houses::Candidate>> g_tenants;  // who could move in, by house (asked for)
+
+		const char* Band(int a_v, bool a_mood)
+		{
+			const int b = a_v >= 60 ? 5 : a_v >= 20 ? 4 : a_v > -20 ? 3 : a_v > -60 ? 2 : 1;
+			return Lang::T(fmt::format(a_mood ? "mood.{}" : "band.{}", b)).c_str();
+		}
 
 		void Do(std::function<void(std::string&)> a_fn)
 		{
@@ -72,7 +80,7 @@ namespace Menu
 			return Lang::T(a_means < 40 ? "means.poor" : a_means < 90 ? "means.modest" : a_means < 180 ? "means.comfortable" : "means.wealthy");
 		}
 
-		void HouseBody(const Houses::House& h)
+		void HouseBody(const Houses::House& h, const Houses::View& a_v)
 		{
 			const int max = Config::Get().maxTax;
 			int       tax = g_edits.contains(h.cell) ? g_edits[h.cell] : h.tax;
@@ -103,6 +111,23 @@ namespace Menu
 			if (h.prepaid > 0) {
 				UI::TextColored(kGold, "%s", L("menu.prepaid"));
 			}
+			if (h.ahead > 0) {
+				UI::TextColored(kGold, "%s", L("menu.ahead"));
+			}
+			if (Config::Get().standing) {
+				UI::Text("%s", Lang::F("menu.mood", Band(h.mood, true), h.mood).c_str());
+			}
+			const auto row = std::ranges::find_if(a_v.holds, [&](const auto& x) { return x.i == h.hold; });
+			if (h.owned) {
+				UI::TextColored(kGold, "%s", Lang::F("menu.owned", row != a_v.holds.end() ? row->stand.shareOwned : Config::Get().ownedJarlShare).c_str());
+			} else {
+				UI::TextDisabled("%s", Lang::F("menu.jarlKeeps", row != a_v.holds.end() ? row->stand.share : Config::Get().jarlShare).c_str());
+				UI::SameLine();
+				if (UI::SmallButton(Lang::F("menu.buy", h.price).c_str())) {
+					const auto cell = h.cell;
+					Do([cell](std::string& m) { Houses::Buy(cell, m); });
+				}
+			}
 
 			if (UI::BeginTable("res", 4, UI::ImGuiTableFlags_RowBg | UI::ImGuiTableFlags_SizingStretchProp)) {
 				UI::TableSetupColumn(L("col.name"));
@@ -130,7 +155,13 @@ namespace Menu
 					UI::TableNextColumn();
 					const auto cell = h.cell;
 					const auto id = r.id;
-					if (r.evicted) {
+					if (r.jailed) {
+						UI::TextColored(kBad, "%s", Lang::F("menu.inJail", static_cast<int>(std::ceil(r.jailLeft))).c_str());
+						UI::SameLine();
+						if (UI::SmallButton(L("menu.letOut"))) {
+							Do([id](std::string& m) { Houses::LetOut(id, m); });
+						}
+					} else if (r.evicted) {
 						if (UI::SmallButton(L("menu.letBack"))) {
 							Do([cell, id](std::string& m) { Houses::LetBack(cell, id, m); });
 						}
@@ -140,6 +171,10 @@ namespace Menu
 						} else if (!r.child && Config::Get().inKind && InKind::Available()) {
 							UI::SameLine();
 							UI::TextDisabled("%s", Lang::T("menu.backFavors").c_str());
+						}
+						if (!r.inn.empty()) {
+							UI::SameLine();
+							UI::TextDisabled("%s", Lang::F("menu.atInn", r.inn).c_str());
 						}
 					} else if (r.canEvict) {
 						if (UI::SmallButton(L("menu.evict"))) {
@@ -152,9 +187,63 @@ namespace Menu
 						UI::SameLine();
 						UI::TextColored(kBad, "%s", L("menu.overdue"));
 					}
+					if (!r.jailed) {
+						if (r.moved) {
+							UI::SameLine();
+							if (UI::SmallButton(L("menu.sendHome"))) {
+								Do([id](std::string& m) { Houses::SendHome(id, m); });
+							}
+						}
+						UI::SameLine();
+						UI::SetNextItemWidth(150.0f);
+						if (UI::BeginCombo("##move", L("menu.move"))) {
+							for (const auto& o : a_v.houses) {
+								if (o.hold == h.hold && o.cell != h.cell && UI::Selectable(o.name.c_str())) {
+									const auto to = o.cell;
+									Do([cell, id, to](std::string& m) { Houses::MoveTo(cell, id, to, m); });
+								}
+							}
+							UI::EndCombo();
+						}
+					}
 					UI::PopID();
 				}
 				UI::EndTable();
+			}
+			{
+				const auto cell = h.cell;
+				if (UI::SmallButton(L("menu.findTenant"))) {
+					Houses::Queue([cell] {
+						auto list = Houses::Tenants(cell);
+						std::lock_guard lk(g_noteMx);
+						g_tenants[cell] = std::move(list);
+					});
+				}
+				std::vector<Houses::Candidate> list;
+				{
+					std::lock_guard lk(g_noteMx);
+					if (const auto it = g_tenants.find(cell); it != g_tenants.end()) {
+						list = it->second;
+					}
+				}
+				if (g_tenants.contains(cell)) {
+					UI::SameLine();
+					UI::SetNextItemWidth(320.0f);
+					if (list.empty()) {
+						UI::TextDisabled("%s", L("menu.tenantNone"));
+					} else if (UI::BeginCombo("##tenant", L("menu.tenantPick"))) {
+						for (const auto& c : list) {
+							const auto label = fmt::format("{}  ({}{})##{}", c.name, Lang::T(fmt::format("menu.tenant.{}", c.kind)), c.from.empty() ? "" : ": " + c.from, c.id);
+							if (UI::Selectable(label.c_str())) {
+								const auto id = c.id, from = c.fromCell;
+								Do([cell, id, from](std::string& m) { Houses::MoveTo(from, id, cell, m); });
+								std::lock_guard lk(g_noteMx);
+								g_tenants.erase(cell);
+							}
+						}
+						UI::EndCombo();
+					}
+				}
 			}
 			if (std::ranges::count_if(h.residents, [](const auto& r) { return r.canEvict; }) > 1) {
 				if (UI::Button(L("menu.evictAll"))) {
@@ -183,6 +272,13 @@ namespace Menu
 					UI::TextColored(kGold, "%s", g_note.c_str());
 				}
 			}
+			if (v.uninstalled) {
+				UI::TextColored(kGold, "%s", L("menu.uninstalled"));
+				if (UI::Button(L("set.resume"))) {
+					Do([](std::string& m) { Houses::Resume(m); });
+				}
+				return;
+			}
 			const auto day = Lang::Day(Config::Get().taxDay);
 			UI::Text("%s", Lang::F("menu.taxDay", day, When(v.daysToTaxDay)).c_str());
 			UI::Text("%s", Lang::F("menu.collected", v.collected).c_str());
@@ -203,6 +299,29 @@ namespace Menu
 				}
 				UI::PushID(hold.i);
 				if (UI::CollapsingHeader(fmt::format("{}  -  {}###hold", hold.title, Lang::F("menu.holdLine", n, weekly, behind)).c_str())) {
+					if (Config::Get().standing) {
+						const auto& st = hold.stand;
+						UI::Text("%s", Lang::F("menu.standing", hold.jarl, Band(st.jarl, false), st.jarl, st.share, st.shareOwned).c_str());
+						if (st.revoked) {
+							UI::TextColored(kBad, "%s", L("menu.revoked"));
+						} else if (st.warned) {
+							UI::TextColored(kWarn, "%s", L("menu.warned"));
+						}
+						for (const auto& [town, o] : st.towns) {
+							UI::TextDisabled("%s", Lang::F("menu.town", town, Band(o, false), o).c_str());
+						}
+					}
+					if (hold.carl.state > 0 && hold.carl.state != 3) {
+						bool on = hold.carl.on;
+						if (UI::Checkbox(Lang::F("menu.collector", hold.carl.name).c_str(), &on)) {
+							const int i = hold.i;
+							Do([i, on](std::string& m) { Houses::SetCollector(i, on, m); });
+						}
+						if (hold.carl.state == 2 && hold.carl.on) {
+							UI::SameLine();
+							UI::TextColored(kWarn, "%s", L("menu.collectorAway"));
+						}
+					}
 					static std::array<int, Holds::kCount> all{};
 					UI::SetNextItemWidth(200.0f);
 					UI::SliderInt(W("menu.taxEvery").c_str(), &all[hold.i], 0, Config::Get().maxTax, Lang::T("menu.taxFormat").c_str());
@@ -219,7 +338,7 @@ namespace Menu
 						const auto label = fmt::format("{}  ({}{})###house", h.name, Lang::F("menu.houseLine", h.tax, h.athome),
 							h.arrears > 0 ? Lang::F("menu.houseOwes", h.arrears) : std::string{});
 						if (UI::TreeNode(label.c_str())) {
-							HouseBody(h);
+							HouseBody(h, v);
 							UI::TreePop();
 						}
 						UI::PopID();
@@ -297,6 +416,13 @@ namespace Menu
 			Hint(Lang::T("set.jailWeeks.hint"));
 			c |= UI::SliderInt(W("set.jailDays").c_str(), &v.jailDays, 1, 30);
 			c |= UI::SliderInt(W("set.finePct").c_str(), &v.finePercent, 0, 300, "%d%%");
+			c |= UI::SliderInt(W("set.innBeds").c_str(), &v.innBeds, 0, 20);
+			Hint(Lang::T("set.innBeds.hint"));
+			c |= UI::SliderInt(W("set.squeeze").c_str(), &v.collectorSqueeze, 0, 200, "%d%%");
+			c |= UI::SliderInt(W("set.carlCut").c_str(), &v.collectorCut, 0, 100, "%d%%");
+			Hint(Lang::T("set.collector.hint"));
+			c |= UI::Checkbox(W("set.standing").c_str(), &v.standing);
+			Hint(Lang::T("set.standing.hint"));
 			if (UI::SliderInt(W("set.maxTax").c_str(), &v.maxTax, 10, 2000)) {
 				v.defaultTax = (std::min)(v.defaultTax, v.maxTax);
 				c = true;
@@ -363,6 +489,24 @@ namespace Menu
 			}
 			UI::Spacing();
 			Hint(Lang::T("set.saved"));
+
+			UI::SeparatorText(L("set.uninstall"));
+			Hint(Lang::T("set.uninstall.hint"));
+			static bool sure = false;
+			UI::Checkbox(L("set.uninstall.sure"), &sure);
+			if (sure) {
+				UI::SameLine();
+				if (UI::Button(L("set.uninstall"))) {
+					sure = false;
+					Do([](std::string& m) { Houses::PrepareUninstall(m); });
+				}
+			}
+			{
+				std::lock_guard lk(g_noteMx);
+				if (!g_note.empty()) {
+					UI::TextColored(kGold, "%s", g_note.c_str());
+				}
+			}
 		}
 	}
 

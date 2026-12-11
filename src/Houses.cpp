@@ -27,6 +27,7 @@ namespace Houses
 		constexpr std::uint32_t kRecClaims = 'CLAM';// beds and doors given to those moved in (and what they had before)
 		constexpr std::uint32_t kRecCollect = 'COLL';// the holds whose housecarl collects back taxes
 		constexpr std::uint32_t kRecMood = 'MOOD';  // each household's mood, and tax days paid ahead
+		constexpr std::uint32_t kRecUninstall = 'UNIN'; // ready to be removed (idle)
 		constexpr std::uint32_t kRecRepute = 'REPU';// the Jarls' standing, warnings and revoked rights, the towns' opinions
 		constexpr std::uint32_t kCosaveVersion = 1;
 		constexpr std::size_t   kAccountLines = 120;
@@ -91,6 +92,7 @@ namespace Houses
 		}
 
 		std::array<bool, Holds::kCount> g_collect{};  // the holds whose housecarl collects back taxes on tax day
+		bool g_uninstalled = false;  // ready to be removed: everything put back, Thane Lord idle
 
 		std::mutex                            g_mtx;     // g_cached (the menu reads it)
 		std::map<RE::FormID, State>           g_state;   // by the house's cell
@@ -1997,7 +1999,7 @@ namespace Houses
 				return;
 			}
 			std::unordered_set<RE::FormID> owe;
-			if (Config::Get().inKind && InKind::Available()) {
+			if (Config::Get().inKind && InKind::Available() && !g_uninstalled) {
 				CountResidents(false, 60s);  // (who lives where hardly changes: counted again a minute later at most)
 				for (auto& [cell, list] : g_lives) {
 					const auto it = g_state.find(cell);
@@ -2218,6 +2220,9 @@ namespace Houses
 				}
 				a_intfc->WriteRecordData(mask);
 			}
+			if (a_intfc->OpenRecord(kRecUninstall, kCosaveVersion)) {
+				a_intfc->WriteRecordData(static_cast<std::uint8_t>(g_uninstalled ? 1 : 0));
+			}
 			if (a_intfc->OpenRecord(kRecMood, kCosaveVersion)) {
 				std::uint32_t n = 0;
 				for (auto& [cell, st] : g_state) {
@@ -2308,6 +2313,7 @@ namespace Houses
 			g_collect = {};
 			g_atInn.clear();
 			g_jarlStanding = {};
+			g_uninstalled = false;
 			g_standFlags = {};
 			g_giftWait = {};
 			g_townOpinion.clear();
@@ -2394,6 +2400,10 @@ namespace Houses
 						}
 						g_account.push_back(std::move(l));
 					}
+				} else if (type == kRecUninstall) {
+					std::uint8_t u = 0;
+					a_intfc->ReadRecordData(u);
+					g_uninstalled = u != 0;
 				} else if (type == kRecMood) {
 					std::uint32_t n = 0;
 					a_intfc->ReadRecordData(n);
@@ -2675,6 +2685,15 @@ namespace Houses
 			return;
 		}
 		g_now = Holds::Check();
+		if (g_uninstalled) {
+			// (idle: only what's still being given back, and no one left overdue)
+			ClaimTick();
+			SyncOverdue();
+			if (g_inKindOn) {
+				g_inKindOn->value = 0.0f;
+			}
+			return;
+		}
 		PendingTick();
 		JailTick(GameDays());
 		ClaimTick();
@@ -2718,8 +2737,9 @@ namespace Houses
 		v.daysToTaxDay = g_nextTax >= 0.0f ? (std::max)(0.0f, g_nextTax - v.now) : 0.0f;
 		v.collected = g_collected;
 		v.slotsFree = SlotsFree();
+		v.uninstalled = g_uninstalled;
 		for (std::size_t h = 0; h < Holds::kCount; ++h) {
-			v.holds.push_back({ static_cast<int>(h), g_now[h].thane, Holds::Title(h), Holds::JarlName(h, g_now[h].side) });
+			v.holds.push_back({ static_cast<int>(h), g_now[h].thane, Holds::Title(h), Holds::JarlName(h, g_now[h].side), StandingOf(static_cast<int>(h)), CollectorOf(static_cast<int>(h)) });
 		}
 		for (const auto& i : g_catalog) {
 			const auto  cell = i.cell->GetFormID();
@@ -3417,6 +3437,71 @@ namespace Houses
 			Affect(*i, 10, 2, 1, "let out of jail");
 		}
 		return true;
+	}
+
+	void PrepareUninstall(std::string& a_msg)
+	{
+		std::string m;
+		int         home = 0;
+		if (g_escort) {
+			Release(RE::TESForm::LookupByID<RE::Actor>(g_escort));
+		}
+		std::vector<RE::FormID> ids;
+		for (auto& [id, j] : g_jail) {
+			ids.push_back(id);
+		}
+		for (auto id : ids) {
+			Release(id, true);
+			++home;
+		}
+		ids.clear();
+		for (auto& [id, mv] : g_moves) {
+			ids.push_back(id);
+		}
+		for (auto id : ids) {
+			home += SendHome(id, m) ? 1 : 0;
+		}
+		std::vector<std::pair<RE::FormID, RE::FormID>> out;
+		for (auto& [cell, st] : g_state) {
+			for (auto id : st.evicted) {
+				out.emplace_back(cell, id);
+			}
+		}
+		for (auto& [cell, id] : out) {
+			home += LetBack(cell, id, m) ? 1 : 0;
+		}
+		g_pending.clear();
+		for (auto& [ref, c] : g_claims) {
+			c.back = true;
+		}
+		ClaimTick();
+		const auto names = g_names;
+		for (auto& [cell, name] : names) {
+			g_names.erase(cell);
+			if (const auto* i = InfoOf(cell)) {
+				ApplyName(*i);
+			}
+		}
+		g_collect = {};
+		g_uninstalled = true;
+		SyncOverdue();
+		if (g_inKindOn) {
+			g_inKindOn->value = 0.0f;
+		}
+		if (g_returnPrice) {
+			g_returnPrice->value = 0.0f;
+		}
+		g_livesDirty = true;
+		const int left = static_cast<int>(g_claims.size());
+		spdlog::info("Uninstall: {} sent home, {} names given back, {} beds or doors still to give back", home, names.size(), left);
+		a_msg = left > 0 ? Lang::F("msg.uninstall.left", home, left) : Lang::F("msg.uninstall.done", home);
+	}
+
+	void Resume(std::string& a_msg)
+	{
+		g_uninstalled = false;
+		spdlog::info("Uninstall: called off, Thane Lord runs again");
+		a_msg = Lang::T("msg.uninstall.resumed");
 	}
 
 	void CollectNow()
