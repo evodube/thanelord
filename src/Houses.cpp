@@ -1638,7 +1638,106 @@ namespace Houses
 			return false;
 		}
 
-		// Who could move into a house of a hold: those kicked out of its houses; its townsfolk with no house of their own
+		// ---------------------------------------------------------------- orphans, and children you adopt
+		// Hearthfire's orphans (in Honorhall, and on the streets) are in BYOHRelationshipAdoptableFaction (HearthFires.esm
+		// 004290); a child you've adopted is in an alias of its adoption quest (the quest with BYOHRelationshipAdoptionScript)
+		RE::TESFaction* Adoptable()
+		{
+			static RE::TESFaction* f = [] {
+				auto* dh = RE::TESDataHandler::GetSingleton();
+				return dh ? dh->LookupForm<RE::TESFaction>(0x004290, "HearthFires.esm") : nullptr;
+			}();
+			return f;
+		}
+
+		bool HasScript(RE::TESQuest* a_q, const char* a_script)
+		{
+			auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+			auto* policy = vm ? vm->GetObjectHandlePolicy() : nullptr;
+			if (!policy) {
+				return false;
+			}
+			const auto handle = policy->GetHandleForObject(RE::TESQuest::FORMTYPE, a_q);
+			if (handle == policy->EmptyHandle()) {
+				return false;
+			}
+			RE::BSTSmartPointer<RE::BSScript::Object> obj;
+			return vm->FindBoundObject(handle, a_script, obj) && obj;
+		}
+
+		bool IsAdopted(RE::Actor* a)
+		{
+			auto* aliases = a ? a->extraList.GetByType<RE::ExtraAliasInstanceArray>() : nullptr;
+			if (!aliases || !InKind::IsMinor(a)) {
+				return false;
+			}
+			RE::BSReadLockGuard lk(aliases->lock);
+			for (auto* d : aliases->aliases) {
+				auto* q = d ? const_cast<RE::TESQuest*>(d->quest) : nullptr;
+				auto* file = q ? q->GetFile(0) : nullptr;
+				if (!q || !file || !q->IsRunning() || _stricmp(std::string(file->GetFilename()).c_str(), "HearthFires.esm") != 0) {
+					continue;
+				}
+				if (HasScript(q, "BYOHRelationshipAdoptionScript")) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		// an orphan: a child Hearthfire counts as one, or a child with no house of their own (and one you placed who had none)
+		bool IsOrphan(RE::Actor* a)
+		{
+			if (!a || !InKind::IsMinor(a) || IsAdopted(a)) {
+				return false;
+			}
+			if (auto* f = Adoptable(); f && a->IsInFaction(f)) {
+				return true;
+			}
+			if (const auto mv = g_moves.find(a->GetFormID()); mv != g_moves.end()) {
+				return mv->second.from == 0;
+			}
+			for (auto& [cell, list] : g_lives) {
+				if (std::ranges::any_of(list, [&](const Who& w) { return w.actor == a; })) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		// Children you've adopted (Hearthfire) are yours to look after: Thane Lord lets go of them (out of other houses,
+		// off the streets and out of the inn), once a few seconds
+		void AdoptedTick()
+		{
+			std::vector<RE::FormID> ids;
+			for (auto& [id, mv] : g_moves) {
+				ids.push_back(id);
+			}
+			for (auto& [cell, st] : g_state) {
+				for (auto id : st.evicted) {
+					ids.push_back(id);
+				}
+			}
+			for (auto id : ids) {
+				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+				if (!a || !IsAdopted(a)) {
+					continue;
+				}
+				for (auto& [cell, st] : g_state) {
+					st.evicted.erase(id);
+				}
+				GiveBack(id);
+				g_moves.erase(id);
+				std::erase_if(g_pending, [&](const Pending& p) { return p.actor == id; });
+				Unapply(a);
+				g_livesDirty = true;
+				spdlog::info("Adopted: {} ({:08X}) is yours now: Thane Lord lets them be", a->GetDisplayFullName(), id);
+				Notify(Lang::F("msg.adopted", a->GetDisplayFullName()));
+			}
+		}
+
+		// Who could move into a house of a hold: orphans from anywhere (Hearthfire's, and children with no house of their
+		// own); those kicked out of its houses; its townsfolk with no house of their own
 		// (their editor location the town or the hold itself, not a house, a farm, a shop, a castle, a temple, a guild,
 		// barracks or a camp; no guards); those living at its inns who don't keep them (not the innkeeper, the cook, the
 		// inn's staff); and followers (any, modded ones too) who are in the hold now and not following you. Nobody already
@@ -1648,11 +1747,14 @@ namespace Houses
 			CountResidents(false, 5s);
 			std::vector<Candidate> out;
 			std::set<RE::FormID> housed;
+			std::map<RE::FormID, RE::FormID> houseOf;
 			for (auto& [cell, list] : g_lives) {
 				for (const auto& w : list) {
 					housed.insert(w.actor->GetFormID());
+					houseOf[w.actor->GetFormID()] = cell;
 				}
 			}
+			auto* adoptable = Adoptable();
 			for (auto& [cell, st] : g_state) {
 				const auto* i = InfoOf(cell);
 				if (!i || i->hold != a_hold) {
@@ -1678,7 +1780,7 @@ namespace Houses
 				}
 				auto* a = form->As<RE::Actor>();
 				auto* base = a ? a->GetActorBase() : nullptr;
-				if (!a || !base || a == player || a->IsDead(false) || a->IsDeleted() || a->IsDisabled() || housed.contains(a->GetFormID()) ||
+				if (!a || !base || a == player || a->IsDead(false) || a->IsDeleted() || a->IsDisabled() ||
 					g_moves.contains(a->GetFormID()) || Jailed(a->GetFormID()) || a->IsPlayerTeammate() || a->IsGuard()) {
 					continue;
 				}
@@ -1689,7 +1791,19 @@ namespace Houses
 					continue;
 				}
 				const auto name = [](RE::BGSLocation* l) { return std::string(l && l->GetFullName() ? l->GetFullName() : ""); };
+				// an orphan, from any hold (Hearthfire's, even in Honorhall; or a child with no house of their own)
+				if (InKind::IsMinor(a) && base->IsUnique() && !IsAdopted(a) &&
+					((adoptable && a->IsInFaction(adoptable)) || !housed.contains(a->GetFormID()))) {
+					const auto hc = houseOf.find(a->GetFormID());
+					const auto* hi = hc != houseOf.end() ? InfoOf(hc->second) : nullptr;
+					auto*       where = a->GetEditorLocation() ? a->GetEditorLocation() : a->GetCurrentLocation();
+					out.push_back({ a->GetFormID(), a->GetDisplayFullName(), true, base->IsFemale(), 4, hi ? HouseName(*hi) : name(where), hc != houseOf.end() ? hc->second : 0 });
+					continue;
+				}
 				auto*      loc = a->GetEditorLocation();
+				if (housed.contains(a->GetFormID())) {
+					continue;
+				}
 				// a follower (PotentialFollowerFaction / CurrentFollowerFaction: modded ones join them too), here now
 				const bool follower = (potential && a->IsInFaction(potential)) || (current && a->IsInFaction(current));
 				if (follower) {
@@ -2698,6 +2812,12 @@ namespace Houses
 		JailTick(GameDays());
 		ClaimTick();
 		InnTick();
+		{
+			static int n = 0;
+			if (++n % 5 == 0) {  // (every ten seconds or so)
+				AdoptedTick();
+			}
+		}
 		SyncOverdue();
 		EscortTick();
 		Portraits::Tick();
@@ -2818,6 +2938,7 @@ namespace Houses
 				if (r.evicted) {
 					r.inn = InnName(r.id);
 				}
+				r.orphan = r.child && IsOrphan(a);
 				r.back = r.evicted && !r.child ? BackPrice(cell) : 0;  // (a child has no lines: let back in from the rolls; owing nothing, no price)
 				h.residents.push_back(std::move(r));
 			}
@@ -3245,13 +3366,17 @@ namespace Houses
 			a_msg = Lang::F("msg.cantMove", name, busy);
 			return false;
 		}
+		if (IsAdopted(a)) {
+			a_msg = Lang::F("msg.adoptedNo", name);
+			return false;
+		}
 		const auto mv = g_moves.find(a_actor);
 		const RE::FormID home = mv != g_moves.end() ? mv->second.from : a_from;
 		if (a_to == home) {
 			return SendHome(a_actor, a_msg);  // (into their own house: home)
 		}
 		// only within the hold they're from (a Whiterun family doesn't move to Eastmarch)
-		if (const auto* own = InfoOf(home); own && own->hold != to->hold) {
+		if (const auto* own = InfoOf(home); own && own->hold != to->hold && !IsOrphan(a)) {
 			a_msg = Lang::F("msg.otherHold", name, Holds::Title(static_cast<std::size_t>(own->hold)));
 			return false;
 		}

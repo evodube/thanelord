@@ -40,6 +40,7 @@ namespace Houses
 		int         back = 0;   // kicked out: the gold they'd pay you to go home (double what's owed, or the weekly tax)
 		bool        jailed = false; // in the hold's jail for the household's debts
 		std::string inn;            // kicked out: the inn they spend their nights at ("": the street)
+		bool        orphan = false; // a child with no family of their own (may move to any hold)
 		float       jailLeft = 0;   // jailed: game days left
 		bool        moved = false;  // moved in here by you
 		std::string from;           // moved: the house they came from (their own)
@@ -131,7 +132,7 @@ namespace Houses
 		std::string name;
 		bool        child = false;
 		bool        female = false;
-		int         kind = 0;    // 0 kicked out (of `from`), 1 townsfolk with no house of their own, 2 living at an inn, 3 a follower (from: where)
+		int         kind = 0;    // 0 kicked out (of `from`), 1 townsfolk with no house of their own, 2 living at an inn, 3 a follower, 4 an orphan (from: where)
 		std::string from;
 		RE::FormID  fromCell = 0;
 	};

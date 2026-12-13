@@ -339,3 +339,9 @@ set.collector.hint = A housecarl on rounds: each household behind gives up this 
 set.standing = Rewards and consequences
 set.standing.hint = How you treat a hold's people moves the Jarl's standing, the towns' opinion and each household's mood.
 set.uninstall.sure = I'm removing Thane Lord
+
+# ---------------------------------------------------------------- orphans
+# {0} the child
+msg.adopted = {0} is your child now: Thane Lord lets them be.
+msg.adoptedNo = {0} is your child: Thane Lord won't move them.
+menu.tenant.4 = an orphan
