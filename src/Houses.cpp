@@ -1710,24 +1710,11 @@ namespace Houses
 			return false;
 		}
 
-		// an orphan: a child Hearthfire counts as one, or a child with no house of their own (and one you placed who had none)
+		// an orphan: only a child you could adopt (Hearthfire's adoptable faction), not yet adopted
 		bool IsOrphan(RE::Actor* a)
 		{
-			if (!a || !InKind::IsMinor(a) || IsAdopted(a)) {
-				return false;
-			}
-			if (auto* f = Adoptable(); f && a->IsInFaction(f)) {
-				return true;
-			}
-			if (const auto mv = g_moves.find(a->GetFormID()); mv != g_moves.end()) {
-				return mv->second.from == 0;
-			}
-			for (auto& [cell, list] : g_lives) {
-				if (std::ranges::any_of(list, [&](const Who& w) { return w.actor == a; })) {
-					return false;
-				}
-			}
-			return true;
+			auto* f = Adoptable();
+			return a && f && InKind::IsMinor(a) && a->IsInFaction(f) && !IsAdopted(a);
 		}
 
 		// Children you've adopted (Hearthfire) are yours to look after: Hearthlord lets go of them (out of other houses,
@@ -1761,8 +1748,7 @@ namespace Houses
 			}
 		}
 
-		// Who could move into a house of a hold: orphans from anywhere (Hearthfire's, and children with no house of their
-		// own); those kicked out of its houses; its townsfolk with no house of their own
+		// Who could move into a house of a hold: its orphans (children you could adopt); those kicked out of its houses; its townsfolk with no house of their own
 		// (their editor location the town or the hold itself, not a house, a farm, a shop, a castle, a temple, a guild,
 		// barracks or a camp; no guards); those living at its inns who don't keep them (not the innkeeper, the cook, the
 		// inn's staff); and followers (any, modded ones too) who are in the hold now and not following you. Nobody already
@@ -1779,7 +1765,6 @@ namespace Houses
 					houseOf[w.actor->GetFormID()] = cell;
 				}
 			}
-			auto* adoptable = Adoptable();
 			for (auto& [cell, st] : g_state) {
 				const auto* i = InfoOf(cell);
 				if (!i || i->hold != a_hold) {
@@ -1816,9 +1801,13 @@ namespace Houses
 					continue;
 				}
 				const auto name = [](RE::BGSLocation* l) { return std::string(l && l->GetFullName() ? l->GetFullName() : ""); };
-				// an orphan, from any hold (Hearthfire's, even in Honorhall; or a child with no house of their own)
-				if (InKind::IsMinor(a) && base->IsUnique() && !IsAdopted(a) &&
-					((adoptable && a->IsInFaction(adoptable)) || !housed.contains(a->GetFormID()))) {
+				// an orphan of this hold: a child you could adopt (Hearthfire's, even in Honorhall), not yet adopted, and not
+				// already given a house
+				if (base->IsUnique() && IsOrphan(a)) {
+					auto* whose = a->GetEditorLocation() ? a->GetEditorLocation() : a->GetCurrentLocation();
+					if (housed.contains(a->GetFormID()) || !whose || Holds::HoldOf(whose) != a_hold) {
+						continue;
+					}
 					const auto hc = houseOf.find(a->GetFormID());
 					const auto* hi = hc != houseOf.end() ? InfoOf(hc->second) : nullptr;
 					auto*       where = a->GetEditorLocation() ? a->GetEditorLocation() : a->GetCurrentLocation();
@@ -3412,7 +3401,7 @@ namespace Houses
 			return SendHome(a_actor, a_msg);  // (into their own house: home)
 		}
 		// only within the hold they're from (a Whiterun family doesn't move to Eastmarch)
-		if (const auto* own = InfoOf(home); own && own->hold != to->hold && !IsOrphan(a)) {
+		if (const auto* own = InfoOf(home); own && own->hold != to->hold) {
 			a_msg = Lang::F("msg.otherHold", name, Holds::Title(static_cast<std::size_t>(own->hold)));
 			return false;
 		}
