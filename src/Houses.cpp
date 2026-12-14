@@ -1048,14 +1048,14 @@ namespace Houses
 			for (auto& [cell, s] : g_state) {
 				for (auto id : s.evicted) {
 					auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
-					if (a && !a->IsDead(false) && (!a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
+					if (a && !a->IsDead(false) && !a->IsPlayerTeammate() && (!a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
 						g_pending.push_back({ cell, id, 0 });
 					}
 				}
 			}
 			for (auto& [id, m] : g_moves) {
 				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
-				if (a && !a->IsDead(false) && !Evicted(m.to, id) && !Jailed(id) && (!g_movedFaction || !a->IsInFaction(g_movedFaction) || a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
+				if (a && !a->IsDead(false) && !a->IsPlayerTeammate() && !Evicted(m.to, id) && !Jailed(id) && (!g_movedFaction || !a->IsInFaction(g_movedFaction) || a->IsInFaction(g_evictedFaction) || !a->extraList.GetLinkedRef(g_link))) {
 					g_pending.push_back({ m.to, id, 0, true });
 				}
 			}
@@ -1528,6 +1528,59 @@ namespace Houses
 
 		// Those kicked out spend their evenings and nights at their town's inn, InnBeds of them an inn at most (the rest on
 		// the street); a place frees up when someone goes home, moves or goes to jail, and the next one takes it
+		// Following you: Hearthlord's nights (the new house's, the street's, the inn's) stop while they do, so they
+		// follow you day and night; let go, they go back to them (the new house you gave them, or the street)
+		void FollowTick()
+		{
+			if (!g_evictedFaction) {
+				return;
+			}
+			const auto pending = [](RE::FormID id) { return std::ranges::any_of(g_pending, [&](const Pending& p) { return p.actor == id; }); };
+			const auto drop = [](RE::Actor* a) {
+				bool changed = false;
+				if (g_movedFaction && a->IsInFaction(g_movedFaction)) {
+					a->RemoveFromFaction(g_movedFaction);
+					changed = true;
+				}
+				if (a->IsInFaction(g_evictedFaction)) {
+					a->RemoveFromFaction(g_evictedFaction);
+					changed = true;
+				}
+				if (g_innFaction && a->IsInFaction(g_innFaction)) {
+					LeaveInn(a);
+					changed = true;
+				}
+				if (changed) {
+					a->EvaluatePackage(false, false);
+					spdlog::info("{} is following you: their nights wait till you let them go", a->GetDisplayFullName());
+				}
+			};
+			for (auto& [cell, s] : g_state) {
+				for (auto id : s.evicted) {
+					auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+					if (!a || a->IsDead(false) || Jailed(id)) {
+						continue;
+					}
+					if (a->IsPlayerTeammate()) {
+						drop(a);
+					} else if (!a->IsInFaction(g_evictedFaction) && !pending(id)) {
+						g_pending.push_back({ cell, id, 0 });  // (let go: back on the street)
+					}
+				}
+			}
+			for (auto& [id, m] : g_moves) {
+				auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+				if (!a || a->IsDead(false) || Jailed(id) || Evicted(m.to, id)) {
+					continue;
+				}
+				if (a->IsPlayerTeammate()) {
+					drop(a);
+				} else if (g_movedFaction && !a->IsInFaction(g_movedFaction) && !pending(id)) {
+					g_pending.push_back({ m.to, id, 0, true });  // (let go: back to the house you gave them)
+				}
+			}
+		}
+
 		void InnTick()
 		{
 			if (!g_innFaction || !g_innLink || !g_evictedFaction) {
@@ -2890,6 +2943,7 @@ namespace Houses
 		PendingTick();
 		JailTick(GameDays());
 		ClaimTick();
+		FollowTick();
 		InnTick();
 		{
 			static int n = 0;
