@@ -7,10 +7,10 @@
 // later weeks (or forgiven). You can kick a resident out: they're homeless in their own town from then on (the
 // homeless quest's alias sandbox round the town's centre) until you let them back in.
 //
-//   - A house: an interior cell whose location is a dwelling, a shop or a farm (not an inn, a castle, a temple, a
+//   - A house: an interior cell whose location is a dwelling, a shop, a farm or an inn (not a castle, a temple, a
 //     barracks, a jail, a guild hall, nor a player home), in one of the nine holds, with someone living there.
 //   - Who lives there: whoever owns the cell (an NPC, or a family faction's members), and whoever the game places there
-//     (their editor location is the house's own).
+//     (their editor location is the house's own); at an inn, only its keeper and staff (its lodgers are homeless).
 //   - What a household can pay a week: each grown-up living there earns by what they wear (their outfit's worth) and
 //     more if they keep a shop; children and those kicked out earn nothing for it.
 //

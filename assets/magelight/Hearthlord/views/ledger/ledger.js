@@ -30,7 +30,7 @@
 		"ui.tile.out": "Kicked out", "ui.tile.out.s": "living on the streets",
 		"ui.every": "Tax every house", "ui.every.s": "The same weekly tax on every house in {hold}. You can still change each one after.",
 		"ui.every.go": "Set every house",
-		"ui.kind.0": "House", "ui.kind.1": "Shop", "ui.kind.2": "Farm",
+		"ui.kind.0": "House", "ui.kind.1": "Shop", "ui.kind.2": "Farm", "ui.kind.3": "Inn",
 		"ui.chip.untaxed": "Untaxed", "ui.chip.paying": "Paying", "ui.chip.cantPay": "Can't pay it all",
 		"ui.chip.empty": "No one at home", "ui.chip.out": "{count} kicked out", "ui.chip.default": "Default tax",
 		"ui.lives": "{count} living there", "ui.livesOne": "1 living there",
@@ -123,10 +123,11 @@
 		lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 		street: '<path d="M4 21l4-18M20 21L16 3M12 5v2M12 11v2M12 17v2"/>',
 		back: '<path d="M15 5l-7 7 7 7"/>', door: '<path d="M6 21V4h12v17M3 21h18M14 13h.01"/>',
+		inn: '<path d="M4 20V9l8-5 8 5v11M4 20h16M9 20v-5h6v5M8 11h8M15 6.5V4h2v3.8"/>',
 		crown: '<path d="M4 18h16M5 18l-1-9 5 4 3-7 3 7 5-4-1 9"/>',
 	};
 	const ico = (n) => '<svg viewBox="0 0 24 24">' + (ICON[n] || "") + "</svg>";
-	const KIND = ["house", "shop", "farm"];
+	const KIND = ["house", "shop", "farm", "inn"];
 	// how someone kicked out gets home: double what was owed (nothing owed: no price), or sexual favors with OStim
 	function homeText(r) {
 		const favors = S.cfg.ostim && S.cfg.inKind;
@@ -439,7 +440,7 @@
 		const c = S.cfg, day = (c.days && c.days[c.taxDay]) || "";
 		const favors = c.ostim;
 		const H = [
-			["Taxes", "Every house in a hold where you're Thane can be taxed: set a house's weekly tax on its page, or every house of a hold at once on the hold's page. On tax day (" + (day || "once a week") + ") each household pays what it can of the tax and what it owes; what it can't pay is written down as owed. What a household can pay comes from who lives there and what they do. Children and those kicked out earn nothing for it."],
+			["Taxes", "Every home, shop, farm and inn in a hold where you're Thane can be taxed (an inn's keeper and staff pay; its lodgers are only staying, and are among the homeless): set a house's weekly tax on its page, or every house of a hold at once on the hold's page. On tax day (" + (day || "once a week") + ") each household pays what it can of the tax and what it owes; what it can't pay is written down as owed. What a household can pay comes from who lives there and what they do. Children and those kicked out earn nothing for it."],
 			["The Jarl's share and buying houses", "Until you buy a house, the Jarl keeps " + c.jarlShare + "% of its taxes and you get the rest. Buy it on its page (its price shows there) and he keeps only " + c.ownedShare + "%. The account shows what he took."],
 			["Debts, jail and fines", c.jailWeeks > 0 ? "A household " + c.jailWeeks + " tax days behind in a row has its grown-ups taken to the hold's jail for " + c.jailDays + " days; then they go home with the debt served. Children stay home and are never jailed or fined. If one of the grown-ups is on a quest or following you, nobody is taken: the household pays its debt and a fine (" + c.finePct + "% of it) instead. Let out on a jailed tenant's card brings them home early." : "Jail for debts is off in Settings."],
 			["The debt collector", "On a hold's page, send its housecarl on rounds: on tax day every household behind gives up " + c.squeeze + "% of a week's means more toward its debt, and the housecarl keeps " + c.carlCut + "% of it. Not while the housecarl is following you. Winterhold has no housecarl."],

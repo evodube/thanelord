@@ -256,7 +256,10 @@ namespace Houses
 			Info i;
 			i.cell = a_cell;
 			i.loc = loc;
-			if (HasAny(loc, g_kwShop)) {
+			if (HasAny(loc, g_kwInn)) {
+				i.kind = 3;  // (an inn: its keeper and staff live there and pay; its lodgers are only staying)
+				i.ownLoc = true;
+			} else if (HasAny(loc, g_kwShop)) {
 				i.kind = 1;
 				i.ownLoc = true;
 			} else if (HasAny(loc, g_kwHouse)) {
@@ -445,6 +448,8 @@ namespace Houses
 			}
 		}
 
+		bool KeepsInn(RE::Actor* a, RE::BGSLocation* a_inn);  // (below: the innkeeper and the inn's own people)
+
 		void CountResidents(bool a_force, std::chrono::seconds a_maxAge = 5s)
 		{
 			const auto now = std::chrono::steady_clock::now();
@@ -460,7 +465,11 @@ namespace Houses
 			std::unordered_map<RE::FormID, RE::FormID>              byNpc;  // owner NPC -> cell
 			std::unordered_map<RE::TESFaction*, std::vector<RE::FormID>> byFaction;
 			std::unordered_map<RE::BGSLocation*, RE::FormID>        byLoc;  // the house's own location -> cell
+			std::unordered_set<RE::FormID>                          inns;   // the inns' cells
 			for (const auto& i : g_catalog) {
+				if (i.kind == 3) {
+					inns.insert(i.cell->GetFormID());
+				}
 				auto* owner = i.cell->GetOwner();
 				if (owner && owner->Is(RE::FormType::NPC)) {
 					byNpc.try_emplace(owner->GetFormID(), i.cell->GetFormID());
@@ -501,6 +510,9 @@ namespace Houses
 					} else if (auto in = byNpc.find(a->GetActorBase()->GetFormID()); in != byNpc.end()) {
 						home = in->second;
 					} else if (auto il = byLoc.find(a->GetEditorLocation()); il != byLoc.end()) {
+						if (inns.contains(il->second) && !KeepsInn(a, il->first)) {
+							continue;  // (a lodger: staying at the inn, not living there; one of the homeless)
+						}
 						home = il->second;
 					}
 					if (home) {
@@ -1059,12 +1071,12 @@ namespace Houses
 			return static_cast<int>(std::lround(a_gold * (100 - jarl) / 100.0));
 		}
 
-		// what a house costs to buy: a home 2000, a farm 3000, a shop 3500, and 25 gold more for each gold a week the
+		// what a house costs to buy: a home 2000, a farm 3000, a shop 3500, an inn 4500, and 25 gold more for each gold a week the
 		// household can pay (BuyPrice percent of it, to the nearest 50)
 		int BuyPrice(const Info& a_i)
 		{
-			static constexpr std::array<int, 3> kBase{ 2000, 3500, 3000 };
-			const int worth = kBase[static_cast<std::size_t>(std::clamp(a_i.kind, 0, 2))] + 25 * Means(a_i.cell->GetFormID());
+			static constexpr std::array<int, 4> kBase{ 2000, 3500, 3000, 4500 };
+			const int worth = kBase[static_cast<std::size_t>(std::clamp(a_i.kind, 0, 3))] + 25 * Means(a_i.cell->GetFormID());
 			return (std::max)(50, static_cast<int>(std::lround(worth * Config::Get().buyPrice / 100.0 / 50.0)) * 50);
 		}
 
@@ -1470,7 +1482,7 @@ namespace Houses
 					continue;
 				}
 				const auto* i = InfoOf(cell);
-				auto*       innCell = i ? InnOf(TownOf(i->loc)) : nullptr;
+				auto*       innCell = i && i->kind != 3 ? InnOf(TownOf(i->loc)) : nullptr;  // (kicked out of the inn: the street)
 				if (!innCell) {
 					continue;
 				}
@@ -2731,7 +2743,7 @@ namespace Houses
 		g_kwFarm = Keywords({ "LocTypeFarm" });
 		g_kwInn = Keywords({ "LocTypeInn" });
 		g_kwSettled = Keywords({ "LocTypeCity", "LocTypeTown", "LocTypeSettlement", "LocTypeHabitation" });
-		g_kwNot = Keywords({ "LocTypePlayerHouse", "LocTypeInn", "LocTypeCastle", "LocTypeJail", "LocTypeBarracks", "LocTypeTemple",
+		g_kwNot = Keywords({ "LocTypePlayerHouse", "LocTypeCastle", "LocTypeJail", "LocTypeBarracks", "LocTypeTemple",
 			"LocTypeGuild", "LocTypeDungeon", "LocTypeMine", "LocTypeShip", "LocTypeOrcStronghold", "LocTypeMilitaryFort",
 			"LocTypeMilitaryCamp", "LocTypeStewardsDwelling", "LocTypeJarlsDwelling" });
 		const bool holds = Holds::Init();

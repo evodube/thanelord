@@ -408,6 +408,7 @@ ui.every.go = Set every house
 ui.kind.0 = House
 ui.kind.1 = Shop
 ui.kind.2 = Farm
+ui.kind.3 = Inn
 ui.chip.untaxed = Untaxed
 ui.chip.paying = Paying
 ui.chip.cantPay = Can't pay it all
