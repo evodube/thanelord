@@ -52,6 +52,12 @@ hold.Winterhold.title = Winterhold
 area.outskirts = {0} outskirts
 area.district = {0}: {1}
 
+# homes from other mods: who gives it ({0} a house, in what Hearthlord had for them)
+other.spouse = your marriage
+other.was.home = Lived in {0}
+other.was.moved = Moved into {0} by you
+other.was.out = Kicked out of {0}
+
 jarl.Balgruuf = Balgruuf the Greater
 jarl.Vignar = Vignar Gray-Mane
 jarl.Elisif = Elisif the Fair
@@ -393,6 +399,13 @@ ui.notThane = Become Thane of this hold to see its tenants
 ui.leaf.houses = Houses
 ui.leaf.standing = Standing
 ui.leaf.people = Homeless
+ui.leaf.others = Other homes
+ui.others.s = People of {hold} another mod gives a home (a follower framework's set home, a spouse mod), or your spouse. Hearthlord steps aside for them: their old household doesn't count them, and Hearthlord's evenings and nights don't pull them anywhere. When the other mod lets go, they're Hearthlord's again.
+ui.others.none = No one in {hold} has a home from another mod.
+ui.others.by = Home from {by}
+ui.others.keep = Keep Hearthlord's
+ui.others.let = Let the other mod
+ui.others.kept = Hearthlord's home all the same: the two may pull at them.
 ui.people.s = Those of {hold} with no house of their own: kicked out, living on the streets or at the inn, and its orphans. Give them a house and they pay its taxes.
 ui.people.none = Everyone in {hold} has a roof.
 ui.people.give = Give a house

@@ -23,7 +23,7 @@
 		"ui.taxDay": "Tax day", "ui.taxDay.in": "{day}, {when}",
 		"ui.when.hour": "within the hour", "ui.when.hours": "in {hours} hours", "ui.when.tomorrow": "tomorrow", "ui.when.days": "in {days} days",
 		"ui.jarl": "Jarl {name}", "ui.thaneHere": "You are Thane here", "ui.notThane": "Become Thane of this hold to see its tenants",
-		"ui.leaf.houses": "Houses", "ui.leaf.standing": "Standing", "ui.leaf.people": "Homeless", "ui.people.s": "Those of {hold} with no house of their own: kicked out, living on the streets or at the inn, and its orphans. Give them a house and they pay its taxes.", "ui.people.none": "Everyone in {hold} has a roof.", "ui.people.give": "Give a house", "ui.people.title": "A house for {name}", "ui.people.pick": "They'll live in the house you pick from now on, and pay its taxes.", "ui.people.empty": "Empty", "ui.leaf.account": "Account",
+		"ui.leaf.houses": "Houses", "ui.leaf.standing": "Standing", "ui.leaf.people": "Homeless", "ui.leaf.others": "Other homes", "ui.others.s": "People of {hold} another mod gives a home (a follower framework's set home, a spouse mod), or your spouse. Hearthlord steps aside for them: their old household doesn't count them, and Hearthlord's evenings and nights don't pull them anywhere. When the other mod lets go, they're Hearthlord's again.", "ui.others.none": "No one in {hold} has a home from another mod.", "ui.others.by": "Home from {by}", "ui.others.keep": "Keep Hearthlord's", "ui.others.let": "Let the other mod", "ui.others.kept": "Hearthlord's home all the same: the two may pull at them.", "ui.people.s": "Those of {hold} with no house of their own: kicked out, living on the streets or at the inn, and its orphans. Give them a house and they pay its taxes.", "ui.people.none": "Everyone in {hold} has a roof.", "ui.people.give": "Give a house", "ui.people.title": "A house for {name}", "ui.people.pick": "They'll live in the house you pick from now on, and pay its taxes.", "ui.people.empty": "Empty", "ui.leaf.account": "Account",
 		"ui.tile.weekly": "Taxes a week", "ui.tile.weekly.s": "from the houses with people at home",
 		"ui.tile.houses": "Households", "ui.tile.houses.s": "{taxed} taxed",
 		"ui.tile.behind": "Behind", "ui.tile.behind.s": "owe {gold} gold in all",
@@ -125,6 +125,7 @@
 		street: '<path d="M4 21l4-18M20 21L16 3M12 5v2M12 11v2M12 17v2"/>',
 		back: '<path d="M15 5l-7 7 7 7"/>', door: '<path d="M6 21V4h12v17M3 21h18M14 13h.01"/>',
 		inn: '<path d="M4 20V9l8-5 8 5v11M4 20h16M9 20v-5h6v5M8 11h8M15 6.5V4h2v3.8"/>',
+		door: '<path d="M6 21V4.5L14 3v18M6 21h12M14 5h4v16M11 12.5v1"/>',
 		crown: '<path d="M4 18h16M5 18l-1-9 5 4 3-7 3 7 5-4-1 9"/>',
 	};
 	const ico = (n) => '<svg viewBox="0 0 24 24">' + (ICON[n] || "") + "</svg>";
@@ -196,7 +197,7 @@
 	}
 
 	function renderLeaves() {
-		const L = typeof U.where === "number" && !U.house ? [["houses", "ui.leaf.houses", "house"], ["people", "ui.leaf.people", "street"]].concat(S.cfg.standing ? [["standing", "ui.leaf.standing", "crown"]] : [], [["account", "ui.leaf.account", "book"]]) : [];
+		const L = typeof U.where === "number" && !U.house ? [["houses", "ui.leaf.houses", "house"], ["people", "ui.leaf.people", "street"], ["others", "ui.leaf.others", "door"]].concat(S.cfg.standing ? [["standing", "ui.leaf.standing", "crown"]] : [], [["account", "ui.leaf.account", "book"]]) : [];
 		$("leaves").innerHTML = L.map((l) => '<button class="leaf' + (U.leaf === l[0] ? " on" : "") + '" data-act="leaf" data-v="' + l[0] + '">' + ico(l[2]) + esc(t(l[1])) + "</button>").join("");
 		$("leaves").style.display = L.length ? "" : "none";
 	}
@@ -245,6 +246,17 @@
 		return x + "</div></div>";
 	}
 
+	// a hold's Other homes tab: those another mod (or your marriage) gives a home; Hearthlord steps aside for them
+	function pageOthers(i) {
+		const hl = hold(i), list = (S.others || []).filter((o) => o.hold === i);
+		let x = '<div><div class="sheet"><h2>' + esc(t("ui.leaf.others")) + '</h2><div class="note" style="margin:-4px 0 10px">' + esc(tf("ui.others.s", { hold: hl.title })) + "</div>";
+		if (!list.length) x += '<div class="empty-note">' + esc(tf("ui.others.none", { hold: hl.title })) + "</div>";
+		else x += '<div class="plist">' + list.map((o, k) => '<div class="prow item" style="--i:' + k + '"><span class="hic">' + ico("people") + '</span><span class="grow pcol"><span class="t">' + esc(o.name) + '</span><span class="k">' +
+			esc(tf("ui.others.by", { by: o.by }) + (o.was ? " · " + o.was : "")) + "</span>" + (o.keep ? '<span class="k warnk">' + esc(t("ui.others.kept")) + "</span>" : "") + '</span><button class="btn sm" data-act="keepOurs" data-v="' + o.id + '" data-k="' + (o.keep ? 0 : 1) + '">' +
+			esc(t(o.keep ? "ui.others.let" : "ui.others.keep")) + "</button></div>").join("") + "</div>";
+		return x + "</div></div>";
+	}
+
 	// a hold's Standing tab: the Jarl and each town
 	function pageStanding(i) {
 		const hl = hold(i);
@@ -266,6 +278,7 @@
 		if (U.leaf === "account") return pageAccount(i);
 		if (U.leaf === "standing" && S.cfg.standing) return pageStanding(i);
 		if (U.leaf === "people") return pagePeople(i);
+		if (U.leaf === "others") return pageOthers(i);
 		const owed = hs.reduce((a, h) => a + h.arrears, 0);
 		let x = '<div><div class="tiles">' +
 			'<div class="tile till"><div class="l">' + ico("coin") + esc(t("ui.tile.weekly")) + '</div><div class="v num">' + num(hl.weekly) + '</div><div class="s">' + esc(t("ui.tile.weekly.s")) + "</div></div>" +
@@ -474,7 +487,7 @@
 			["Debts, jail and fines", c.jailWeeks > 0 ? "A household " + c.jailWeeks + " tax days behind in a row has its grown-ups taken to the hold's jail for " + c.jailDays + " days; then they go home with the debt served. Children stay home and are never jailed or fined. If one of the grown-ups is on a quest or following you, nobody is taken: the household pays its debt and a fine (" + c.finePct + "% of it) instead. Let out on a jailed tenant's card brings them home early." : "Jail for debts is off in Settings."],
 			["The debt collector", "On a hold's page, send its housecarl on rounds: on tax day every household behind gives up " + c.squeeze + "% of a week's means more toward its debt, and the housecarl keeps " + c.carlCut + "% of it. Not while the housecarl is following you. Winterhold has no housecarl."],
 			["Kicking out, going home, the inn", "Kick out anyone from their card: they live on the streets of their town, and up to " + c.innBeds + " a town spend their evenings and nights at its inn. Let them back in from their card any time." + (favors ? " A grown-up kicked out whose household owed something can be talked to: they pay double to go home." : "")],
-			["Moving house and new tenants", "Move someone into another house of the same hold from their card; Send home puts them back. Find a tenant on a house's page lists who could move in: those kicked out, townsfolk with no house of their own, those lodging at the inns, and followers in town who aren't following you. A hold's Homeless tab lists its kicked out, homeless and those at the inn, and its orphans (children you could adopt): give any of them a house from there. Moved tenants keep their days as before and spend their evenings and nights at the new house, in a bed of their own."],
+			["Moving house and new tenants", "Move someone into another house of the same hold from their card; Send home puts them back. Find a tenant on a house's page lists who could move in: those kicked out, townsfolk with no house of their own, those lodging at the inns, and followers in town who aren't following you. A hold's Homeless tab lists its kicked out, homeless and those at the inn, and its orphans (children you could adopt): give any of them a house from there. Moved tenants keep their days as before and spend their evenings and nights at the new house, in a bed of their own. A hold's Other homes tab lists those another mod (a follower framework's set home, a spouse mod) or your marriage gives a home: Hearthlord steps aside for them till that lets go, or keeps its own if you ask."],
 		];
 		if (favors) H.push(["Sexual favors (OStim)", "An overdue grown-up can be told \"You can pay your taxes in other ways.\"; someone kicked out, \"You can earn your way back home in other ways.\"; someone in jail for debts, \"I can get you out of here. For a price.\" They follow you to a spot of your choosing, and \"I think this spot is good enough.\" starts the scene there. Never offered to children. Switch it off in Settings."]);
 		if (c.standing) H.push(["Rewards and consequences", "How you treat a hold's people moves each household's mood, each town's opinion and the Jarl's standing (shown on the hold's and the house's pages). Pleased households sometimes pay a week ahead; content ones send gifts. A Jarl who favours you keeps less of the taxes and sends gold; one who doesn't keeps more, warns you, and at worst takes back your right to tax his hold until you mend things."]);
@@ -529,7 +542,7 @@
 		if (U.house) return { lvl: 1, i: 0 };
 		if (typeof U.where === "number") {
 			const order = S.holds.filter((h) => h.thane).concat(S.holds.filter((h) => !h.thane)).map((h) => h.i);
-			return { lvl: 0, i: order.indexOf(U.where) * 4 + ({ houses: 0, people: 1, standing: 2, account: 3 }[U.leaf] || 0) };
+			return { lvl: 0, i: order.indexOf(U.where) * 5 + ({ houses: 0, people: 1, others: 2, standing: 3, account: 4 }[U.leaf] || 0) };
 		}
 		return { lvl: 0, i: U.where === "account" ? 100 : U.where === "settings" ? 101 : 102 };
 	}
@@ -592,7 +605,7 @@
 		U.tenants = null;
 		U.where = where;
 		U.house = house || null;
-		if (!house && typeof where === "number" && !["account", "standing", "people"].includes(U.leaf)) U.leaf = "houses";
+		if (!house && typeof where === "number" && !["account", "standing", "people", "others"].includes(U.leaf)) U.leaf = "houses";
 		U.giving = null;
 		U.drag = null;
 		remember();
@@ -654,6 +667,7 @@
 			toast(tf("ui.aWeek", { gold: num(v) }), "gold"); render("keep");
 		},
 		filter: (el) => { U.filter = el.dataset.v; sound("uimenufocus"); render("keep"); },
+		keepOurs: (el) => { const o = (S.others || []).find((x) => x.id === +el.dataset.v); act("keepOurs", { id: +el.dataset.v, keep: +el.dataset.k }); if (o) o.keep = +el.dataset.k === 1; sound("uimenuok"); render("keep"); },
 		area: (el) => { U.areas[U.where] = el.dataset.v; remember(); sound("uimenufocus"); render("keep"); },
 		areaFold: (el) => { const key = U.where + "|" + el.dataset.v; if (U.closed[key]) delete U.closed[key]; else U.closed[key] = 1; remember(); sound("uimenufocus"); render("keep"); },
 		carl: (el) => { const hl = hold(U.where); if (!hl) return; const on = +el.dataset.v === 1; act("collector", { hold: hl.i, on: on ? 1 : 0 }); if (hl.carl) hl.carl.on = on; sound("uimenuok"); render("keep"); },

@@ -971,3 +971,4 @@ body.dd .areahead::after { content: ""; flex: 1; height: 1px; background: linear
 body.dd .areahead:hover .t { color: var(--dd-bright); }
 body.dd .areahead.shut { opacity: 0.8; }
 body.dd .houses + .areahead { margin-top: 22px; }
+body.dd .prow .k.warnk { color: var(--dd-warn); }

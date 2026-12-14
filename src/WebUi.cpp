@@ -128,6 +128,11 @@ namespace WebUi
 					{ "athome", h.athome }, { "prepaid", h.prepaid }, { "res", std::move(res) } });
 			}
 			j["houses"] = std::move(houses);
+			json others = json::array();
+			for (const auto& o : v.others) {
+				others.push_back({ { "id", o.id }, { "name", o.name }, { "hold", o.hold }, { "c", o.child }, { "f", o.female }, { "by", o.by }, { "was", o.was }, { "keep", o.keep } });
+			}
+			j["others"] = std::move(others);
 			json acct = json::array();
 			for (const auto& l : v.account) {
 				acct.push_back({ { "ago", static_cast<int>(std::floor(v.now) - std::floor(l.day)) }, { "house", l.house }, { "hold", l.hold }, { "paid", l.paid }, { "short", l.shortBy }, { "kind", l.kind }, { "jarl", l.jarl }, { "note", l.note } });
@@ -218,6 +223,8 @@ namespace WebUi
 			} else if (k == "buy") {
 				const bool ok = Houses::Buy(Id(m, "house"), msg);
 				Toast(msg, ok ? "gold" : "warn");
+			} else if (k == "keepOurs") {
+				Houses::KeepOurs(Id(m, "id"), m.value("keep", 0) != 0);
 			} else if (k == "letOut") {
 				Houses::LetOut(Id(m, "id"), msg);
 				Toast(msg);

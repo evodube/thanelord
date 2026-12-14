@@ -28,7 +28,8 @@ namespace Houses
 		constexpr std::uint32_t kRecCollect = 'COLL';// the holds whose housecarl collects back taxes
 		constexpr std::uint32_t kRecMood = 'MOOD';  // each household's mood, and tax days paid ahead
 		constexpr std::uint32_t kRecUninstall = 'UNIN'; // ready to be removed (idle)
-		constexpr std::uint32_t kRecRepute = 'REPU';// the Jarls' standing, warnings and revoked rights, the towns' opinions
+		constexpr std::uint32_t kRecRepute = 'REPU';
+		constexpr std::uint32_t kRecKeep = 'KEEP';  // those another mod gives a home whom you keep in Hearthlord's// the Jarls' standing, warnings and revoked rights, the towns' opinions
 		constexpr std::uint32_t kCosaveVersion = 1;
 		constexpr std::size_t   kAccountLines = 120;
 		constexpr int           kFactionHouseCap = 10;  // a faction owning a house with more members than this isn't a family
@@ -93,6 +94,21 @@ namespace Houses
 
 		std::array<bool, Holds::kCount> g_collect{};  // the holds whose housecarl collects back taxes on tax day
 		bool g_uninstalled = false;  // ready to be removed: everything put back, Hearthlord idle
+
+		// Homes from other mods (a follower framework's "set home", Spouses Live Everywhere...; or the game's own, a
+		// spouse): someone in a running quest's alias with AI packages of its own (not the game's, not Hearthlord's),
+		// for half a minute or more, and not following you. Hearthlord steps aside: their household doesn't count
+		// them, Hearthlord's nights stop, and they're on their hold's Other homes tab, till the other mod lets go
+		struct Other
+		{
+			std::string by;
+			int         hold = -1;
+			RE::FormID  was = 0;  // the house Hearthlord had them in (lived in, moved into, kicked out of)
+			int         kind = 0;  // 0 lived there, 1 moved there, 2 kicked out of it
+		};
+		std::map<RE::FormID, Other> g_others;
+		std::map<RE::FormID, int>   g_otherSeen;  // checks in a row they've had one (- : without)
+		std::set<RE::FormID>        g_keepOurs;   // kept in Hearthlord's home all the same
 
 		std::mutex                            g_mtx;     // g_cached (the menu reads it)
 		std::map<RE::FormID, State>           g_state;   // by the house's cell
@@ -579,7 +595,14 @@ namespace Houses
 						home = il->second;
 					}
 					if (home) {
+						if (auto io = g_others.find(a->GetFormID()); io != g_others.end() && !g_keepOurs.contains(a->GetFormID())) {
+							io->second.was = home;  // (another mod's home: not counted in this one)
+							continue;
+						}
 						g_lives[home].push_back({ a, 0 });
+						continue;
+					}
+					if (g_others.contains(a->GetFormID()) && !g_keepOurs.contains(a->GetFormID())) {
 						continue;
 					}
 					if (byFaction.empty()) {
@@ -1552,16 +1575,17 @@ namespace Houses
 				}
 				if (changed) {
 					a->EvaluatePackage(false, false);
-					spdlog::info("{} is following you: their nights wait till you let them go", a->GetDisplayFullName());
+					spdlog::info("{}: following you or in another mod's home: Hearthlord's nights wait", a->GetDisplayFullName());
 				}
 			};
+			const auto paused = [](RE::Actor* a) { return a->IsPlayerTeammate() || (g_others.contains(a->GetFormID()) && !g_keepOurs.contains(a->GetFormID())); };
 			for (auto& [cell, s] : g_state) {
 				for (auto id : s.evicted) {
 					auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
 					if (!a || a->IsDead(false) || Jailed(id)) {
 						continue;
 					}
-					if (a->IsPlayerTeammate()) {
+					if (paused(a)) {
 						drop(a);
 					} else if (!a->IsInFaction(g_evictedFaction) && !pending(id)) {
 						g_pending.push_back({ cell, id, 0 });  // (let go: back on the street)
@@ -1573,11 +1597,94 @@ namespace Houses
 				if (!a || a->IsDead(false) || Jailed(id) || Evicted(m.to, id)) {
 					continue;
 				}
-				if (a->IsPlayerTeammate()) {
+				if (paused(a)) {
 					drop(a);
 				} else if (g_movedFaction && !a->IsInFaction(g_movedFaction) && !pending(id)) {
 					g_pending.push_back({ m.to, id, 0, true });  // (let go: back to the house you gave them)
 				}
+			}
+		}
+
+		// Another mod's home for someone (empty: none): a running quest's alias with packages of its own, the quest
+		// not the game's (nor Creation Club's) nor Hearthlord's; or the game's marriage (PlayerMarriedFaction)
+		std::string OtherHomeOf(RE::Actor* a)
+		{
+			if (!a || a->IsPlayerTeammate() || a->IsDead(false)) {
+				return {};
+			}
+			static auto* married = RE::TESForm::LookupByID<RE::TESFaction>(0x000C6472);
+			if (married && a->IsInFaction(married)) {
+				return Lang::T("other.spouse");
+			}
+			auto* aliases = a->extraList.GetByType<RE::ExtraAliasInstanceArray>();
+			if (!aliases) {
+				return {};
+			}
+			static constexpr std::array<std::string_view, 6> kGame{ "skyrim.esm", "update.esm", "dawnguard.esm", "hearthfires.esm", "dragonborn.esm", "hearthlord.esp" };
+			RE::BSReadLockGuard lk(aliases->lock);
+			for (auto* d : aliases->aliases) {
+				auto* q = d ? const_cast<RE::TESQuest*>(d->quest) : nullptr;
+				if (!q || !q->IsRunning() || !d->instancedPackages || d->instancedPackages->empty()) {
+					continue;
+				}
+				auto* file = q->GetFile(0);
+				std::string plugin = file ? std::string(file->GetFilename()) : std::string{};
+				std::string low = plugin;
+				std::ranges::transform(low, low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+				if (plugin.empty() || std::ranges::find(kGame, std::string_view(low)) != kGame.end() || low.rfind("cc", 0) == 0) {
+					continue;
+				}
+				const char* qn = q->GetFullName();
+				return qn && *qn ? fmt::format("{} ({})", qn, plugin) : plugin;
+			}
+			return {};
+		}
+
+		// once ten seconds or so: who has another mod's home now (three checks in a row to come in, or go)
+		void OthersTick()
+		{
+			std::map<RE::FormID, std::pair<RE::FormID, int>> who;  // actor -> Hearthlord's house for them, how
+			for (auto& [cell, list] : g_lives) {
+				for (const auto& w : list) {
+					who.try_emplace(w.actor->GetFormID(), cell, 0);
+				}
+			}
+			for (auto& [id, m] : g_moves) {
+				who[id] = { m.to, 1 };
+			}
+			for (auto& [cell, s] : g_state) {
+				for (auto id : s.evicted) {
+					who[id] = { cell, 2 };
+				}
+			}
+			for (auto& [id, o] : g_others) {
+				who.try_emplace(id, o.was, o.kind);
+			}
+			bool changed = false;
+			for (auto& [id, place] : who) {
+				auto*      a = RE::TESForm::LookupByID<RE::Actor>(id);
+				const auto by = a && !Jailed(id) ? OtherHomeOf(a) : std::string{};
+				int&       seen = g_otherSeen[id];
+				seen = by.empty() ? std::min(seen, 0) - 1 : std::max(seen, 0) + 1;
+				const auto it = g_others.find(id);
+				if (!by.empty() && seen >= 3) {
+					const auto* i = InfoOf(place.first);
+					if (it == g_others.end()) {
+						g_others[id] = { by, i ? i->hold : -1, place.first, place.second };
+						spdlog::info("{} has a home from {}: Hearthlord steps aside", a->GetDisplayFullName(), by);
+						changed = true;
+					} else if (it->second.by != by) {
+						it->second.by = by;
+					}
+				} else if (by.empty() && seen <= -3 && it != g_others.end()) {
+					spdlog::info("{}: {}'s home let go: Hearthlord's again", a ? a->GetDisplayFullName() : "?", it->second.by);
+					g_others.erase(it);
+					changed = true;
+				}
+			}
+			std::erase_if(g_otherSeen, [&](const auto& kv) { return !who.contains(kv.first); });
+			if (changed) {
+				CountResidents(true);
 			}
 		}
 
@@ -1907,7 +2014,7 @@ namespace Houses
 				auto* a = form->As<RE::Actor>();
 				auto* base = a ? a->GetActorBase() : nullptr;
 				if (!a || !base || a == player || a->IsDead(false) || a->IsDeleted() || a->IsDisabled() ||
-					g_moves.contains(a->GetFormID()) || Jailed(a->GetFormID()) || a->IsPlayerTeammate() || a->IsGuard()) {
+					g_moves.contains(a->GetFormID()) || Jailed(a->GetFormID()) || a->IsPlayerTeammate() || a->IsGuard() || g_others.contains(a->GetFormID())) {
 					continue;
 				}
 				if (npcKw && !a->HasKeyword(npcKw)) {
@@ -2464,6 +2571,12 @@ namespace Houses
 				}
 				a_intfc->WriteRecordData(mask);
 			}
+			if (a_intfc->OpenRecord(kRecKeep, kCosaveVersion)) {
+				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_keepOurs.size()));
+				for (auto id : g_keepOurs) {
+					a_intfc->WriteRecordData(id);
+				}
+			}
 			if (a_intfc->OpenRecord(kRecUninstall, kCosaveVersion)) {
 				a_intfc->WriteRecordData(static_cast<std::uint8_t>(g_uninstalled ? 1 : 0));
 			}
@@ -2558,6 +2671,9 @@ namespace Houses
 			g_atInn.clear();
 			g_jarlStanding = {};
 			g_uninstalled = false;
+			g_keepOurs.clear();
+			g_others.clear();
+			g_otherSeen.clear();
 			g_standFlags = {};
 			g_giftWait = {};
 			g_townOpinion.clear();
@@ -2643,6 +2759,16 @@ namespace Houses
 							l.note = note;
 						}
 						g_account.push_back(std::move(l));
+					}
+				} else if (type == kRecKeep) {
+					std::uint32_t n = 0;
+					a_intfc->ReadRecordData(n);
+					for (std::uint32_t k = 0; k < n; ++k) {
+						RE::FormID id = 0;
+						a_intfc->ReadRecordData(id);
+						if (resolve(id)) {
+							g_keepOurs.insert(id);
+						}
 					}
 				} else if (type == kRecUninstall) {
 					std::uint8_t u = 0;
@@ -2949,6 +3075,7 @@ namespace Houses
 			static int n = 0;
 			if (++n % 5 == 0) {  // (every ten seconds or so)
 				AdoptedTick();
+				OthersTick();
 			}
 		}
 		SyncOverdue();
@@ -2983,6 +3110,17 @@ namespace Houses
 		v.ready = g_ready && g_inGame;
 		if (!v.ready) {
 			return v;
+		}
+		for (auto& [id, o] : g_others) {
+			auto* a = RE::TESForm::LookupByID<RE::Actor>(id);
+			if (!a) {
+				continue;
+			}
+			const auto* i = InfoOf(o.was);
+			auto*       base = a->GetActorBase();
+			const auto  house = i ? HouseName(*i) : std::string{};
+			v.others.push_back({ id, a->GetDisplayFullName(), o.hold, InKind::IsMinor(a), base && base->IsFemale(), o.by,
+				house.empty() ? std::string{} : Lang::F(o.kind == 1 ? "other.was.moved" : o.kind == 2 ? "other.was.out" : "other.was.home", house), g_keepOurs.contains(id) });
 		}
 		g_now = Holds::Check();
 		CountResidents(false);
@@ -3661,6 +3799,16 @@ namespace Houses
 	{
 		const auto* i = InfoOf(a_cell);
 		return i ? FindTenants(i->hold) : std::vector<Candidate>{};
+	}
+
+	void KeepOurs(RE::FormID a_actor, bool a_keep)
+	{
+		if (a_keep) {
+			g_keepOurs.insert(a_actor);
+		} else {
+			g_keepOurs.erase(a_actor);
+		}
+		CountResidents(true);
 	}
 
 	std::vector<Candidate> People(int a_hold)
