@@ -926,3 +926,18 @@ body.dd .sheet.stand h2 .aside { max-width: 60%; text-align: right; }
 /* ---------------- help */
 body.dd .helpgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr)); gap: 18px; align-items: start; }
 body.dd .helpgrid .note { font-size: calc(17px * var(--fs, 1)); line-height: 1.5; }
+
+
+/* ---------------- other scripts: Cyrillic (Fira Sans Condensed, shipped: Barlow has none), and Chinese, Japanese and
+   Korean from the fonts Windows has. The browser takes each character from the first font in the list that has it */
+@font-face { font-family: "Fira Sans Condensed"; src: url("../../fonts/FiraSansCondensed-Light.ttf"); font-weight: 300; unicode-range: U+0400-052F, U+1C80-1C88, U+2DE0-2DFF, U+A640-A69F, U+20BD, U+2116; }
+@font-face { font-family: "Fira Sans Condensed"; src: url("../../fonts/FiraSansCondensed-Regular.ttf"); font-weight: 400; unicode-range: U+0400-052F, U+1C80-1C88, U+2DE0-2DFF, U+A640-A69F, U+20BD, U+2116; }
+@font-face { font-family: "Fira Sans Condensed"; src: url("../../fonts/FiraSansCondensed-Medium.ttf"); font-weight: 500; unicode-range: U+0400-052F, U+1C80-1C88, U+2DE0-2DFF, U+A640-A69F, U+20BD, U+2116; }
+@font-face { font-family: "Fira Sans Condensed"; src: url("../../fonts/FiraSansCondensed-SemiBold.ttf"); font-weight: 600; unicode-range: U+0400-052F, U+1C80-1C88, U+2DE0-2DFF, U+A640-A69F, U+20BD, U+2116; }
+body.dd { --dd-font: "Barlow Condensed", "Fira Sans Condensed", "Microsoft YaHei UI", "Microsoft YaHei", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Malgun Gothic", "SimHei", "Futura Condensed", "Arial Narrow", sans-serif; }
+html:lang(ja) body.dd { --dd-font: "Barlow Condensed", "Fira Sans Condensed", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Microsoft YaHei UI", "Malgun Gothic", sans-serif; }
+html:lang(ko) body.dd { --dd-font: "Barlow Condensed", "Fira Sans Condensed", "Malgun Gothic", "Microsoft YaHei UI", "Yu Gothic UI", sans-serif; }
+html:lang(zh-tw) body.dd, html:lang(zh-hant) body.dd { --dd-font: "Barlow Condensed", "Fira Sans Condensed", "Microsoft JhengHei UI", "Microsoft JhengHei", "Microsoft YaHei UI", sans-serif; }
+/* Chinese, Japanese, Korean: no capitals to space out, a touch heavier (their light weights are thin at these sizes) */
+html:lang(zh) body.dd *, html:lang(ja) body.dd *, html:lang(ko) body.dd *, html:lang(zh-tw) body.dd *, html:lang(zh-hant) body.dd * { letter-spacing: 0 !important; }
+html:lang(zh) body.dd .note, html:lang(ja) body.dd .note, html:lang(ko) body.dd .note, html:lang(zh) body.dd .wg, html:lang(ja) body.dd .wg { font-weight: 400; }

@@ -75,6 +75,13 @@ jobs:
           git -c core.autocrlf=false diff --exit-code --stat -- ThaneLord.esp SEQ/ThaneLord.seq src/EspIds.h
           if ($LASTEXITCODE -ne 0) { Write-Output "::error::run python tools/make_esp.py and commit the plugin it writes"; exit 1 }
 
+      # every line of the Tenants page is in translations/english.txt too (for translators)
+      - name: english.txt has the page's strings
+        shell: pwsh
+        run: |
+          python tools/ui_strings.py --check
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::run python tools/ui_strings.py and commit translations/english.txt"; exit 1 }
+
       - name: Date CommonLib's sources and the CMake files back
         shell: pwsh
         run: |

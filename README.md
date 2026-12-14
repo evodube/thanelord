@@ -55,4 +55,8 @@ Every word the DLL shows is in `translations/english.txt` (UTF-8, `key = value`;
 
 ## License
 
-GPL-3.0 (LICENSE.txt). Fonts: Barlow Condensed, Cormorant Garamond and Inter (SIL OFL, `assets/fonts`).
+GPL-3.0 (LICENSE.txt). Fonts: Barlow Condensed, Fira Sans Condensed (its Cyrillic, for Russian and the like), Cormorant Garamond and Inter (SIL OFL, `assets/fonts`). Chinese, Japanese and Korean use the fonts Windows has (Microsoft YaHei, Yu Gothic, Meiryo, Malgun Gothic).
+
+## Translations
+
+Every line Thane Lord shows is in `translations/english.txt` (the messages, the SKSE Menu Framework pages, Hearthhub's entry, and the Tenants page's `ui.*` lines, which `tools/ui_strings.py` copies from the page). Copy it as the game names your language (`russian.txt`, `japanese.txt`, `chinese.txt`, ...), translate after each `=`, save as UTF-8, and set `language.code` (`ru`, `ja`, `zh`...) so the Tenants page picks fonts that have your script. A line left out shows in English.

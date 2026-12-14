@@ -71,8 +71,8 @@ namespace Hub
 		HearthhubAPI::EntryV1 e{};
 		e.id = kEntryId;
 		e.modName = "Thane Lord";
-		e.label = "Tenants";
-		e.description = "Tax the houses of your holds and manage their tenants";
+		e.label = Lang::T("hub.label").c_str();              // (Lang's strings stay put: safe to hand over)
+		e.description = Lang::T("hub.description").c_str();
 		e.nativeKey = Config::KeyName(Config::Get().key);
 		e.accent = 0xD3AB55;
 		e.Open = [](void*) {

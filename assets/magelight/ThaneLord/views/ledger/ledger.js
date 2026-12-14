@@ -818,7 +818,12 @@
 		U.drag = null;
 		render();
 	};
-	window.tlLang = function (json) { try { LANG = JSON.parse(json) || {}; } catch (e) { LANG = {}; } if (S) render("keep"); };
+	window.tlLang = function (json) {
+		try { LANG = JSON.parse(json) || {}; } catch (e) { LANG = {}; }
+		// the page's language: its fonts (Chinese, Japanese, Korean from Windows; Cyrillic shipped) and no capitals spacing
+		document.documentElement.lang = (LANG["language.code"] || "en").toLowerCase();
+		if (S) render("keep");
+	};
 	window.tlOpen = function (on) {
 		U.open = on === "1" || on === 1 || on === true;
 		U.openedAt = Date.now(); U.keyArmed = false;
