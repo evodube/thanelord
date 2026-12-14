@@ -162,6 +162,7 @@ namespace Houses
 	bool Buy(RE::FormID a_cell, std::string& a_msg);        // buy the house: more of its taxes yours from then on
 	bool LetOut(RE::FormID a_actor, std::string& a_msg);    // out of jail early (home again, the debt still served)
 	std::vector<Candidate> Tenants(RE::FormID a_cell);      // who could move into it (its hold's kicked out and homeless)
+	std::vector<Candidate> People(int a_hold);              // a hold's people without a house of their own (and the orphans)
 	bool      SetCollector(int a_hold, bool a_on, std::string& a_msg);
 	Collector CollectorOf(int a_hold);
 	Standing  StandingOf(int a_hold);

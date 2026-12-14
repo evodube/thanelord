@@ -202,6 +202,13 @@ namespace WebUi
 					list.push_back({ { "id", c.id }, { "name", c.name }, { "c", c.child }, { "f", c.female }, { "kind", c.kind }, { "from", c.from }, { "fromCell", c.fromCell } });
 				}
 				Call("tlTenants", json{ { "house", Id(m, "house") }, { "list", std::move(list) } }.dump(-1, ' ', false, json::error_handler_t::replace));
+			} else if (k == "people") {
+				const int hold = m.value("hold", -1);
+				json      list = json::array();
+				for (const auto& c : Houses::People(hold)) {
+					list.push_back({ { "id", c.id }, { "name", c.name }, { "c", c.child }, { "f", c.female }, { "kind", c.kind }, { "from", c.from }, { "fromCell", c.fromCell } });
+				}
+				Call("tlPeople", json{ { "hold", hold }, { "list", std::move(list) } }.dump(-1, ' ', false, json::error_handler_t::replace));
 			} else if (k == "moveIn") {
 				const bool ok = Houses::MoveTo(Id(m, "from"), Id(m, "id"), Id(m, "house"), msg);
 				Toast(msg, ok ? "" : "warn");

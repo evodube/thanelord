@@ -941,3 +941,14 @@ html:lang(zh-tw) body.dd, html:lang(zh-hant) body.dd { --dd-font: "Barlow Conden
 /* Chinese, Japanese, Korean: no capitals to space out, a touch heavier (their light weights are thin at these sizes) */
 html:lang(zh) body.dd *, html:lang(ja) body.dd *, html:lang(ko) body.dd *, html:lang(zh-tw) body.dd *, html:lang(zh-hant) body.dd * { letter-spacing: 0 !important; }
 html:lang(zh) body.dd .note, html:lang(ja) body.dd .note, html:lang(ko) body.dd .note, html:lang(zh) body.dd .wg, html:lang(ja) body.dd .wg { font-weight: 400; }
+
+/* a hold's Without a home tab */
+body.dd .plist { display: grid; gap: 6px; margin-bottom: 14px; }
+body.dd .prow { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--dd-frame); border-radius: 2px; background: rgba(0, 0, 0, 0.3); }
+body.dd .prow:hover { border-color: rgba(196, 148, 106, 0.7); background: rgba(255, 220, 180, 0.03); }
+body.dd .prow .hic svg { width: 22px; height: 22px; fill: none; stroke: var(--dd-bronze-hi); stroke-width: 1.5; }
+body.dd .prow .grow { display: flex; flex-direction: column; min-width: 0; }
+body.dd .prow .t { font: 400 calc(19px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.03em; text-transform: uppercase; color: var(--dd-text); }
+body.dd .prow .k { font: 300 calc(15px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
+body.dd .mvhold .n { color: var(--dd-faint); margin-left: 6px; }
+body.dd .prow .pcol { display: flex; flex: 1; flex-direction: column; align-items: flex-start; text-align: left; }

@@ -3513,6 +3513,14 @@ namespace Houses
 		return i ? FindTenants(i->hold) : std::vector<Candidate>{};
 	}
 
+	std::vector<Candidate> People(int a_hold)
+	{
+		if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount)) {
+			return {};
+		}
+		return FindTenants(a_hold);
+	}
+
 	bool SetCollector(int a_hold, bool a_on, std::string& a_msg)
 	{
 		if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount)) {

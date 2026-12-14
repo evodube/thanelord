@@ -23,7 +23,7 @@
 		"ui.taxDay": "Tax day", "ui.taxDay.in": "{day}, {when}",
 		"ui.when.hour": "within the hour", "ui.when.hours": "in {hours} hours", "ui.when.tomorrow": "tomorrow", "ui.when.days": "in {days} days",
 		"ui.jarl": "Jarl {name}", "ui.thaneHere": "You are Thane here", "ui.notThane": "Become Thane of this hold to see its tenants",
-		"ui.leaf.houses": "Houses", "ui.leaf.standing": "Standing", "ui.leaf.account": "Account",
+		"ui.leaf.houses": "Houses", "ui.leaf.standing": "Standing", "ui.leaf.people": "Without a home", "ui.people.s": "Those of {hold} with no house of their own: kicked out, living on the streets or at the inn, and the orphans (of any hold). Give them a house and they pay its taxes.", "ui.people.none": "Everyone in {hold} has a roof.", "ui.people.give": "Give a house", "ui.people.title": "A house for {name}", "ui.people.pick": "They'll live in the house you pick from now on, and pay its taxes.", "ui.people.empty": "Empty", "ui.leaf.account": "Account",
 		"ui.tile.weekly": "Taxes a week", "ui.tile.weekly.s": "from the houses with people at home",
 		"ui.tile.houses": "Households", "ui.tile.houses.s": "{taxed} taxed",
 		"ui.tile.behind": "Behind", "ui.tile.behind.s": "owe {gold} gold in all",
@@ -194,7 +194,7 @@
 	}
 
 	function renderLeaves() {
-		const L = typeof U.where === "number" && !U.house ? [["houses", "ui.leaf.houses", "house"]].concat(S.cfg.standing ? [["standing", "ui.leaf.standing", "crown"]] : [], [["account", "ui.leaf.account", "book"]]) : [];
+		const L = typeof U.where === "number" && !U.house ? [["houses", "ui.leaf.houses", "house"], ["people", "ui.leaf.people", "street"]].concat(S.cfg.standing ? [["standing", "ui.leaf.standing", "crown"]] : [], [["account", "ui.leaf.account", "book"]]) : [];
 		$("leaves").innerHTML = L.map((l) => '<button class="leaf' + (U.leaf === l[0] ? " on" : "") + '" data-act="leaf" data-v="' + l[0] + '">' + ico(l[2]) + esc(t(l[1])) + "</button>").join("");
 		$("leaves").style.display = L.length ? "" : "none";
 	}
@@ -219,6 +219,30 @@
 		return '<div class="chips">' + c.map((x) => '<span class="chip ' + x[0] + '">' + esc(x[1]) + "</span>").join("") + "</div>";
 	}
 
+	// a hold's Without a home tab: its kicked out, homeless, those at the inn, and the orphans; each can be given a house
+	function askPeople(i) {
+		if (U.people && U.people.hold === i && U.people.asked && Date.now() - U.people.asked < 1500) return;
+		U.people = { hold: i, list: U.people && U.people.hold === i ? U.people.list : null, asked: Date.now() };
+		act("people", { hold: i });
+		if (!IN_GAME) setTimeout(() => window.tlPeople(JSON.stringify({ hold: i, list: MOCK_TENANTS.filter((c) => c.kind !== 3) })), 250);
+	}
+	function pagePeople(i) {
+		const hl = hold(i);
+		if (!U.people || U.people.hold !== i) askPeople(i);
+		const list = U.people && U.people.hold === i ? U.people.list : null;
+		let x = '<div><div class="sheet"><h2>' + esc(t("ui.leaf.people")) + '</h2><div class="note" style="margin:-4px 0 10px">' + esc(tf("ui.people.s", { hold: hl.title })) + "</div>";
+		if (!list) x += '<div class="note">' + esc(t("ui.tenant.reading")) + "</div>";
+		else if (!list.length) x += '<div class="empty-note">' + esc(tf("ui.people.none", { hold: hl.title })) + "</div>";
+		else [0, 1, 2, 4].forEach((kind) => {
+			const part = list.filter((c) => c.kind === kind);
+			if (!part.length) return;
+			x += '<div class="mvhold">' + esc(t(["ui.tenant.out", "ui.tenant.homeless", "ui.tenant.inn", "", "ui.tenant.orphan"][kind])) + ' <span class="n">' + part.length + "</span></div>";
+			x += '<div class="plist">' + part.map((c, k) => '<div class="prow item" style="--i:' + k + '"><span class="hic">' + ico("people") + '</span><span class="grow pcol"><span class="t">' + esc(c.name) + '</span><span class="k">' +
+				esc((c.c ? t("ui.childRole") + " · " : "") + (kind === 0 ? tf("ui.tenant.fromHouse", { house: c.from }) : c.from)) + '</span></span><button class="btn sm" data-act="giveHouse" data-v="' + c.id + '">' + esc(t("ui.people.give")) + "</button></div>").join("") + "</div>";
+		});
+		return x + "</div></div>";
+	}
+
 	// a hold's Standing tab: the Jarl and each town
 	function pageStanding(i) {
 		const hl = hold(i);
@@ -239,6 +263,7 @@
 		const hs = housesIn(i);
 		if (U.leaf === "account") return pageAccount(i);
 		if (U.leaf === "standing" && S.cfg.standing) return pageStanding(i);
+		if (U.leaf === "people") return pagePeople(i);
 		const owed = hs.reduce((a, h) => a + h.arrears, 0);
 		let x = '<div><div class="tiles">' +
 			'<div class="tile till"><div class="l">' + ico("coin") + esc(t("ui.tile.weekly")) + '</div><div class="v num">' + num(hl.weekly) + '</div><div class="s">' + esc(t("ui.tile.weekly.s")) + "</div></div>" +
@@ -419,7 +444,7 @@
 			["Debts, jail and fines", c.jailWeeks > 0 ? "A household " + c.jailWeeks + " tax days behind in a row has its grown-ups taken to the hold's jail for " + c.jailDays + " days; then they go home with the debt served. Children stay home and are never jailed or fined. If one of the grown-ups is on a quest or following you, nobody is taken: the household pays its debt and a fine (" + c.finePct + "% of it) instead. Let out on a jailed tenant's card brings them home early." : "Jail for debts is off in Settings."],
 			["The debt collector", "On a hold's page, send its housecarl on rounds: on tax day every household behind gives up " + c.squeeze + "% of a week's means more toward its debt, and the housecarl keeps " + c.carlCut + "% of it. Not while the housecarl is following you. Winterhold has no housecarl."],
 			["Kicking out, going home, the inn", "Kick out anyone from their card: they live on the streets of their town, and up to " + c.innBeds + " a town spend their evenings and nights at its inn. Let them back in from their card any time." + (favors ? " A grown-up kicked out whose household owed something can be talked to: they pay double to go home." : "")],
-			["Moving house and new tenants", "Move someone into another house of the same hold from their card; Send home puts them back. Find a tenant on a house's page lists who could move in: those kicked out, townsfolk with no house of their own, those lodging at the inns, and followers in town who aren't following you. Moved tenants keep their days as before and spend their evenings and nights at the new house, in a bed of their own."],
+			["Moving house and new tenants", "Move someone into another house of the same hold from their card; Send home puts them back. Find a tenant on a house's page lists who could move in: those kicked out, townsfolk with no house of their own, those lodging at the inns, and followers in town who aren't following you. A hold's Without a home tab lists its kicked out, homeless and those at the inn, and the orphans: give any of them a house from there. Moved tenants keep their days as before and spend their evenings and nights at the new house, in a bed of their own."],
 		];
 		if (favors) H.push(["Sexual favors (OStim)", "An overdue grown-up can be told \"You can pay your taxes in other ways.\"; someone kicked out, \"You can earn your way back home in other ways.\"; someone in jail for debts, \"I can get you out of here. For a price.\" They follow you to a spot of your choosing, and \"I think this spot is good enough.\" starts the scene there. Never offered to children. Switch it off in Settings."]);
 		if (c.standing) H.push(["Rewards and consequences", "How you treat a hold's people moves each household's mood, each town's opinion and the Jarl's standing (shown on the hold's and the house's pages). Pleased households sometimes pay a week ahead; content ones send gifts. A Jarl who favours you keeps less of the taxes and sends gold; one who doesn't keeps more, warns you, and at worst takes back your right to tax his hold until you mend things."]);
@@ -449,11 +474,15 @@
 		if (S.uninstalled) body = '<div class="alert" style="margin-bottom:18px"><span>' + esc(t("ui.uninstalled")) + '</span></div><div class="row" style="margin-bottom:20px"><button class="btn gold" data-act="resume">' + esc(t("ui.resume")) + "</button></div>" + (U.where === "help" ? body : "");
 		if (S.esp === false) body = '<div class="alert" style="margin-bottom:18px"><svg viewBox="0 0 24 24">' + ICON.warn + "</svg><span>" + esc(t("ui.noEsp")) + "</span></div>" + body;
 		pg.innerHTML = body;
+		const view = U.where + "|" + (U.house || 0) + "|" + U.leaf, headView = U.where + "|" + (U.house || 0);
+		if (!keep && view === U.lastView) keep = "keep";  // (the same page asked for again: it stays as it is)
+		const headChanged = headView !== U.lastHead;
+		U.lastView = view; U.lastHead = headView;
 		if (keep) { pg.classList.remove("enter"); pg.scrollTop = top; }  // (drawn again in place: nothing slides in again)
 		else {
 			turn(pg);
 			pg.scrollTop = 0; pg.classList.remove("enter"); void pg.offsetWidth; pg.classList.add("enter");
-			const hd = $("head"); hd.classList.remove("swap"); void hd.offsetWidth; hd.classList.add("swap");
+			if (headChanged) { const hd = $("head"); hd.classList.remove("swap"); void hd.offsetWidth; hd.classList.add("swap"); }
 			if (!REDUCED) countUp(pg);
 		}
 		glide();
@@ -470,7 +499,7 @@
 		if (U.house) return { lvl: 1, i: 0 };
 		if (typeof U.where === "number") {
 			const order = S.holds.filter((h) => h.thane).concat(S.holds.filter((h) => !h.thane)).map((h) => h.i);
-			return { lvl: 0, i: order.indexOf(U.where) * 3 + ({ houses: 0, standing: 1, account: 2 }[U.leaf] || 0) };
+			return { lvl: 0, i: order.indexOf(U.where) * 4 + ({ houses: 0, people: 1, standing: 2, account: 3 }[U.leaf] || 0) };
 		}
 		return { lvl: 0, i: U.where === "account" ? 100 : U.where === "settings" ? 101 : 102 };
 	}
@@ -533,7 +562,8 @@
 		U.tenants = null;
 		U.where = where;
 		U.house = house || null;
-		if (!house && typeof where === "number" && U.leaf !== "account" && U.leaf !== "standing") U.leaf = "houses";
+		if (!house && typeof where === "number" && !["account", "standing", "people"].includes(U.leaf)) U.leaf = "houses";
+		U.giving = null;
 		U.drag = null;
 		remember();
 		sound("uijournaltabssd");
@@ -578,7 +608,7 @@
 	const H = {
 		close: () => send("ui", { close: 1 }),
 		where: (el) => { const v = el.dataset.v; goTo(isNaN(+v) ? v : +v); },
-		leaf: (el) => { U.leaf = el.dataset.v; remember(); sound("uijournaltabssd"); render(); },
+		leaf: (el) => { if (U.leaf === el.dataset.v) return; U.leaf = el.dataset.v; if (U.leaf === "people" && typeof U.where === "number") { U.people = null; askPeople(U.where); } remember(); sound("uijournaltabssd"); render(); },
 		house: (el) => goTo(U.where, +el.dataset.v),
 		back: () => goTo(U.where),
 		step: (el) => { const h = houseOf(U.house); if (h) { setTax(h.tax + +el.dataset.v); sound("uimenufocus"); } },
@@ -595,6 +625,17 @@
 		},
 		filter: (el) => { U.filter = el.dataset.v; sound("uimenufocus"); render("keep"); },
 		carl: (el) => { const hl = hold(U.where); if (!hl) return; const on = +el.dataset.v === 1; act("collector", { hold: hl.i, on: on ? 1 : 0 }); if (hl.carl) hl.carl.on = on; sound("uimenuok"); render("keep"); },
+		giveHouse: (el) => { const p = U.people, c = p && p.list ? p.list.find((x) => x.id === +el.dataset.v) : null; if (!c) return; U.giving = { hold: p.hold, c }; sound("uimenuok"); renderModal(); },
+		giveTo: (el) => {
+			const g = U.giving; U.giving = null; renderModal();
+			if (!g) return;
+			const h = houseOf(+el.dataset.v);
+			act("moveIn", { house: +el.dataset.v, id: g.c.id, from: g.c.fromCell || 0 });
+			if (U.people && U.people.list) U.people.list = U.people.list.filter((x) => x.id !== g.c.id);
+			if (!IN_GAME && h) h.res.push({ id: g.c.id, name: g.c.name, role: g.c.c ? "Child" : "Citizen", f: g.c.f, c: g.c.c, ev: false, home: false, can: true, why: "", inc: g.c.c ? 0 : 15, mv: true, from: "" });
+			sound("itmkeyupsd"); render("keep");
+		},
+		giveCancel: () => { U.giving = null; renderModal(); },
 		findTenant: () => { const h = houseOf(U.house); if (!h) return; U.tenants = { house: h.id, list: null }; act("tenants", { house: h.id }); sound("uimenuok"); renderModal(); if (!IN_GAME) setTimeout(() => window.tlTenants(JSON.stringify({ house: h.id, list: MOCK_TENANTS })), 300); },
 		tenantPick: (el) => {
 			const h = houseOf(U.house), tt = U.tenants, c = tt && tt.list ? tt.list.find((x) => x.id === +el.dataset.v) : null;
@@ -658,6 +699,16 @@
 	function renderModal() {
 		const m = $("modal");
 		if (!m) return;
+		if (U.giving) {
+			const g = U.giving, opts = housesIn(g.hold).slice().sort((a, b) => (a.athome ? 1 : 0) - (b.athome ? 1 : 0) || a.name.localeCompare(b.name));
+			let x = '<div class="dlg move"><h3>' + esc(tf("ui.people.title", { name: g.c.name })) + "</h3><p>" + esc(t("ui.people.pick")) + '</p><div class="mvlist">';
+			x += opts.map((o) => '<button class="mvopt" data-act="giveTo" data-v="' + o.id + '"><span class="hic">' + ico(KIND[o.kind] || "house") + '</span><span class="t">' + esc(o.name) + '</span><span class="k">' +
+				esc(t("ui.kind." + o.kind) + " · " + (o.athome === 0 ? t("ui.people.empty") : o.athome === 1 ? t("ui.livesOne") : tf("ui.lives", { count: o.athome }))) + "</span></button>").join("");
+			if (!opts.length) x += '<div class="note">' + esc(t("ui.move.none")) + "</div>";
+			x += '</div><div class="acts"><button class="btn" data-act="giveCancel">' + esc(t("ui.move.cancel")) + "</button></div></div>";
+			m.innerHTML = x; m.className = "on"; escCapture(true);
+			return;
+		}
 		const h = houseOf(U.house), r = h && U.moving ? h.res.find((x) => x.id === U.moving) : null;
 		if (h && U.tenants && U.tenants.house === h.id) {
 			const list = U.tenants.list, hl = hold(h.hold);
@@ -757,7 +808,7 @@
 			else if (e.key === "Escape") { U.renaming = false; escCapture(!!U.moving); render("keep"); e.preventDefault(); }
 			return;  // (typing: no shortcuts)
 		}
-		if (e.key === "Escape" && (U.moving || U.tenants)) { U.moving = null; U.tenants = null; renderModal(); e.preventDefault(); return; }
+		if (e.key === "Escape" && (U.moving || U.tenants || U.giving)) { U.moving = null; U.tenants = null; U.giving = null; renderModal(); e.preventDefault(); return; }
 		if (e.target.type === "range" && /^Arrow/.test(e.key)) return;
 		if (e.key === "Backspace" && U.house) { goTo(U.where); e.preventDefault(); return; }
 		if (IN_GAME && !e.repeat && S && S.cfg.key && DIK[e.code] === S.cfg.key && (U.keyArmed || Date.now() - (U.openedAt || 0) > 600)) send("ui", { close: 1 });
@@ -815,6 +866,7 @@
 		if (wasBinding && !S.cfg.binding) { escCapture(false); toast(tf("ui.keyBound", { key: S.cfg.key > 0 ? S.cfg.keyName : t("ui.set.unbound") })); }
 		if (U.drag != null || (!first && U.pressing && Date.now() - U.pressAt < 2000)) { U.drawAfter = true; return; }
 		if (!first && U.house && Date.now() < (U.quietUntil || 0)) { renderSpine(); return; }  // (a tax just set: shown already)
+		if (!first && U.leaf === "people" && typeof U.where === "number" && !U.house) askPeople(U.where);
 		render(first ? undefined : "keep");
 	};
 	window.tlFocus = function (json) {
@@ -840,6 +892,10 @@
 	window.tlTenants = function (json) {
 		let v; try { v = JSON.parse(json); } catch (e) { return; }
 		if (U.tenants && U.tenants.house === v.house) { U.tenants.list = v.list || []; renderModal(); }
+	};
+	window.tlPeople = function (json) {
+		let v; try { v = JSON.parse(json); } catch (e) { return; }
+		if (U.people && U.people.hold === v.hold) { U.people.list = v.list || []; if (U.leaf === "people" && U.where === v.hold && !U.house) render("keep"); }
 	};
 	window.tlToast = function (json) { let v; try { v = JSON.parse(json); } catch (e) { v = { text: json }; } toast(v.text, v.kind); if (v.sound) sound(v.sound); };
 
