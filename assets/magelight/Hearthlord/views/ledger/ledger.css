@@ -942,7 +942,7 @@ html:lang(zh-tw) body.dd, html:lang(zh-hant) body.dd { --dd-font: "Barlow Conden
 html:lang(zh) body.dd *, html:lang(ja) body.dd *, html:lang(ko) body.dd *, html:lang(zh-tw) body.dd *, html:lang(zh-hant) body.dd * { letter-spacing: 0 !important; }
 html:lang(zh) body.dd .note, html:lang(ja) body.dd .note, html:lang(ko) body.dd .note, html:lang(zh) body.dd .wg, html:lang(ja) body.dd .wg { font-weight: 400; }
 
-/* a hold's Without a home tab */
+/* a hold's Homeless tab */
 body.dd .plist { display: grid; gap: 6px; margin-bottom: 14px; }
 body.dd .prow { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--dd-frame); border-radius: 2px; background: rgba(0, 0, 0, 0.3); }
 body.dd .prow:hover { border-color: rgba(196, 148, 106, 0.7); background: rgba(255, 220, 180, 0.03); }
