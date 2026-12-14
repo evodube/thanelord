@@ -952,3 +952,22 @@ body.dd .prow .t { font: 400 calc(19px * var(--fs, 1)) var(--dd-font); letter-sp
 body.dd .prow .k { font: 300 calc(15px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); }
 body.dd .mvhold .n { color: var(--dd-faint); margin-left: 6px; }
 body.dd .prow .pcol { display: flex; flex: 1; flex-direction: column; align-items: flex-start; text-align: left; }
+
+/* a hold's areas: chips to pick one, and a head to fold each */
+body.dd .areabar { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 16px; }
+body.dd .area-chip { height: 30px; padding: 0 12px; border: 1px solid #3b2b1f; border-radius: 2px; background: rgba(0, 0, 0, 0.45); cursor: pointer;
+	font: 400 calc(14px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dd-muted); }
+body.dd .area-chip:hover { color: var(--dd-text-hi); border-color: var(--dd-bronze); }
+body.dd .area-chip.on { background: linear-gradient(180deg, #7a1810, #4e0e09); color: var(--dd-text-hi); box-shadow: inset 0 0 0 1px var(--dd-red-edge); border-color: transparent; }
+body.dd .area-chip .n { color: var(--dd-faint); margin-left: 4px; }
+body.dd .area-chip.on .n { color: var(--dd-text); }
+body.dd .areahead { display: flex; align-items: center; gap: 12px; width: 100%; margin: 6px 0 12px; padding: 4px 2px; background: none; border: 0; cursor: pointer; text-align: left; }
+body.dd .areahead .caret { width: 9px; height: 9px; border: solid var(--dd-bronze-hi); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin: -4px 4px 0 4px; transition: transform 0.2s; }
+body.dd .areahead.shut .caret { transform: rotate(-45deg); margin-top: 0; }
+body.dd .areahead .t { font: 400 calc(19px * var(--fs, 1)) var(--dd-font); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dd-text-hi); white-space: nowrap; }
+body.dd .areahead .s { font: 300 calc(15px * var(--fs, 1)) var(--dd-font); color: var(--dd-muted); white-space: nowrap; }
+body.dd .areahead .s .bad { color: #e8907c; }
+body.dd .areahead::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(160, 118, 84, 0.55), rgba(160, 118, 84, 0)); }
+body.dd .areahead:hover .t { color: var(--dd-bright); }
+body.dd .areahead.shut { opacity: 0.8; }
+body.dd .houses + .areahead { margin-top: 22px; }

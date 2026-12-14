@@ -132,7 +132,7 @@ namespace Houses
 		}
 		RE::TESQuest*              g_quest = nullptr;     // the homeless quest: its aliases carry the sandbox
 		RE::BGSLocationRefType*    g_centre = nullptr;    // LocationCenterMarker
-		std::vector<RE::BGSKeyword*> g_kwHouse, g_kwShop, g_kwFarm, g_kwNot, g_kwSettled, g_kwInn;
+		std::vector<RE::BGSKeyword*> g_kwHouse, g_kwShop, g_kwFarm, g_kwNot, g_kwSettled, g_kwInn, g_kwTown, g_kwCity;
 
 		// Hearthlord.esp's forms: the plugin's load-order prefix, found from a form of ours the game loaded (as Hearthshop
 		// does), because on 1.5.97 light plugins load through Backported ESL Support, whose numbering CommonLib's lookup
@@ -234,6 +234,7 @@ namespace Houses
 			int                kind = 0;
 		};
 		std::vector<Info>                         g_catalog;
+		std::array<RE::BGSLocation*, Holds::kCount> g_capital{};  // each hold's main town
 		std::unordered_map<RE::FormID, std::size_t> g_byCell;
 		bool                                      g_catalogued = false;
 
@@ -305,6 +306,68 @@ namespace Houses
 				counts += fmt::format("{}{} {}", h ? ", " : "", Holds::kHolds[h].title, per[h]);
 			}
 			spdlog::info("Houses: {} interior cells that could be lived in ({})", g_catalog.size(), counts);
+			// each hold's main town: its city (LocTypeCity), else the town with the most houses; and, in the log, where
+			// every house sits (location > parent > ...), to see the game's areas
+			std::array<std::map<RE::BGSLocation*, int>, Holds::kCount> towns;
+			for (const auto& i : g_catalog) {
+				std::string chain;
+				for (auto* l = i.loc; l; l = l->parentLoc) {
+					chain += fmt::format("{}{} [{:08X}]", chain.empty() ? "" : " > ", l->GetFullName() ? l->GetFullName() : "", l->GetFormID());
+				}
+				spdlog::info("  {} ({}): {}", i.cell->GetFullName() ? i.cell->GetFullName() : "", Holds::kHolds[i.hold].key, chain);
+				for (auto* l = i.loc; l; l = l->parentLoc) {
+					if (HasAny(l, g_kwTown)) {
+						++towns[i.hold][l];
+						break;
+					}
+				}
+			}
+			for (std::size_t h = 0; h < Holds::kCount; ++h) {
+				RE::BGSLocation* best = nullptr;
+				int              most = -1;
+				for (auto& [l, n] : towns[h]) {
+					const int score = n + (HasAny(l, g_kwCity) ? 10000 : 0);
+					if (score > most) {
+						best = l;
+						most = score;
+					}
+				}
+				g_capital[h] = best;
+			}
+		}
+
+		// Which part of its hold a house is in: its town (and the district within it, when the game has one between
+		// the house and the town), or, with no town of its own, the main town's outskirts. order: 0 the main town,
+		// 1 its outskirts, 2 any other town
+		struct Area
+		{
+			std::string name;
+			RE::FormID  key = 0;
+			int         order = 2;
+		};
+		Area AreaOf(const Info& a_i)
+		{
+			RE::BGSLocation* town = nullptr;
+			RE::BGSLocation* below = nullptr;
+			for (auto* l = a_i.loc; l; below = l, l = l->parentLoc) {
+				if (HasAny(l, g_kwTown)) {
+					town = l;
+					break;
+				}
+			}
+			auto* capital = a_i.hold >= 0 ? g_capital[static_cast<std::size_t>(a_i.hold)] : nullptr;
+			const auto nameOf = [](RE::BGSLocation* l) { return std::string(l && l->GetFullName() ? l->GetFullName() : ""); };
+			if (!town) {
+				return { Lang::F("area.outskirts", capital ? nameOf(capital) : Holds::Title(static_cast<std::size_t>(a_i.hold))), 0, 1 };
+			}
+			Area a{ nameOf(town), town->GetFormID(), town == capital ? 0 : 2 };
+			// a district: a place between the house and its town that's no house, shop, farm or inn itself
+			if (below && a_i.ownLoc && below != a_i.loc && !HasAny(below, g_kwSettled) && !HasAny(below, g_kwHouse) &&
+				!HasAny(below, g_kwShop) && !HasAny(below, g_kwFarm) && !HasAny(below, g_kwInn) && !nameOf(below).empty()) {
+				a.name = Lang::F("area.district", a.name, nameOf(below));
+				a.key = below->GetFormID();
+			}
+			return a;
 		}
 
 		const Info* InfoOf(RE::FormID a_cell)
@@ -2745,6 +2808,8 @@ namespace Houses
 		g_kwFarm = Keywords({ "LocTypeFarm" });
 		g_kwInn = Keywords({ "LocTypeInn" });
 		g_kwSettled = Keywords({ "LocTypeCity", "LocTypeTown", "LocTypeSettlement", "LocTypeHabitation" });
+		g_kwTown = Keywords({ "LocTypeCity", "LocTypeTown", "LocTypeSettlement" });
+		g_kwCity = Keywords({ "LocTypeCity" });
 		g_kwNot = Keywords({ "LocTypePlayerHouse", "LocTypeCastle", "LocTypeJail", "LocTypeBarracks", "LocTypeTemple",
 			"LocTypeGuild", "LocTypeDungeon", "LocTypeMine", "LocTypeShip", "LocTypeOrcStronghold", "LocTypeMilitaryFort",
 			"LocTypeMilitaryCamp", "LocTypeStewardsDwelling", "LocTypeJarlsDwelling" });
@@ -2908,6 +2973,12 @@ namespace Houses
 			}
 			h.owned = g_owned.contains(cell);
 			h.price = h.owned ? 0 : BuyPrice(i);
+			{
+				auto ar = AreaOf(i);
+				h.area = std::move(ar.name);
+				h.areaKey = ar.key;
+				h.areaOrder = ar.order;
+			}
 			h.means = Means(cell);
 			h.athome = AtHome(cell);
 			for (const auto& w : lives) {

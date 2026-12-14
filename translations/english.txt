@@ -48,6 +48,10 @@ hold.Pale.title = The Pale
 hold.Winterhold.name = Winterhold
 hold.Winterhold.title = Winterhold
 
+# the parts of a hold, on its page: {0} the main town ("Whiterun outskirts"); {0} a town, {1} a district within it
+area.outskirts = {0} outskirts
+area.district = {0}: {1}
+
 jarl.Balgruuf = Balgruuf the Greater
 jarl.Vignar = Vignar Gray-Mane
 jarl.Elisif = Elisif the Fair
@@ -526,6 +530,11 @@ ui.filter.out = Kicked out
 ui.filter.jail = In jail
 ui.filter.untaxed = Untaxed
 ui.filter.none = No house matches.
+ui.area.all = All areas
+ui.area.houses = {count} houses
+ui.area.house = 1 house
+ui.area.owed = {gold} owed
+ui.area.out = {count} kicked out
 ui.stand = Standing
 ui.stand.jarl = The Jarl
 ui.stand.towns = The townsfolk

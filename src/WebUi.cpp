@@ -123,7 +123,7 @@ namespace WebUi
 						{ "mv", r.moved }, { "from", r.from }, { "jail", r.jailed ? r.jailLeft : -1.0f }, { "inn", r.inn }, { "orphan", r.orphan },
 						{ "pic", h.cell == g_shownHouse ? Portraits::Url(r.id) : std::string{} } });
 				}
-				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "orig", h.orig }, { "renamed", h.renamed }, { "owned", h.owned }, { "price", h.price }, { "behind", h.behind }, { "mood", h.mood }, { "ahead", h.ahead }, { "tax", h.tax }, { "set", h.taxSet },
+				houses.push_back({ { "id", h.cell }, { "hold", h.hold }, { "kind", h.kind }, { "name", h.name }, { "orig", h.orig }, { "renamed", h.renamed }, { "owned", h.owned }, { "price", h.price }, { "area", h.area }, { "areaKey", h.areaKey }, { "areaOrder", h.areaOrder }, { "behind", h.behind }, { "mood", h.mood }, { "ahead", h.ahead }, { "tax", h.tax }, { "set", h.taxSet },
 					{ "means", h.means }, { "arrears", h.arrears }, { "paid", h.paid }, { "lastPaid", h.lastPaid }, { "lastDue", h.lastDue },
 					{ "athome", h.athome }, { "prepaid", h.prepaid }, { "res", std::move(res) } });
 			}
