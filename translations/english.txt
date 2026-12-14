@@ -104,6 +104,8 @@ why.child = a child
 why.noEsp = Hearthlord.esp isn't enabled
 why.follower = following you
 why.jailed = in jail
+why.innkeeper = the innkeeper, protected by the Jarl
+why.innStaff = keeps the inn with the innkeeper, protected by the Jarl
 # {0} the quest's name
 why.busy = busy with {0}
 why.aQuest = a quest

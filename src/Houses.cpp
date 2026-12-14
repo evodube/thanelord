@@ -660,6 +660,19 @@ namespace Houses
 			return {};
 		}
 
+		// An inn's keeper and its own people (the cook, the server) are under the Jarl's protection: never kicked out of
+		// the inn or moved from it
+		std::string Guarded(RE::Actor* a, const Info* a_house)
+		{
+			if (!a_house || a_house->kind != 3) {
+				return {};
+			}
+			if (IsVendor(a)) {
+				return Lang::T("why.innkeeper");
+			}
+			return KeepsInn(a, a_house->loc) ? Lang::T("why.innStaff") : std::string{};
+		}
+
 		// ---------------------------------------------------------------- kicking out
 		// Where someone kicked out lives now: the centre of their town (the first place above the house with a centre
 		// marker out of doors), else the door to the street the house was last looked at through
@@ -2935,7 +2948,10 @@ namespace Houses
 				if (r.jailed) {
 					r.why = Lang::T("why.jailed");
 				} else if (!r.evicted) {
-					r.why = Busy(a);
+					r.why = Guarded(a, &i);
+					if (r.why.empty()) {
+						r.why = Busy(a);
+					}
 				}
 				if (!r.evicted && r.why.empty() && !g_espOk) {
 					r.why = Lang::T("why.noEsp");
@@ -3085,6 +3101,10 @@ namespace Houses
 		}
 		if (!g_espOk) {
 			a_msg = Lang::T("msg.noEsp");
+			return false;
+		}
+		if (auto guard = Guarded(a, i); !guard.empty()) {
+			a_msg = Lang::F("msg.cantEvict", name, guard);
 			return false;
 		}
 		if (auto busy = Busy(a); !busy.empty()) {
@@ -3372,6 +3392,10 @@ namespace Houses
 		}
 		if (!g_now[to->hold].thane) {
 			a_msg = Lang::F("why.notThane", Holds::Title(static_cast<std::size_t>(to->hold)));
+			return false;
+		}
+		if (auto guard = Guarded(a, InfoOf(a_from)); !guard.empty()) {
+			a_msg = Lang::F("msg.cantMove", name, guard);
 			return false;
 		}
 		if (auto busy = Busy(a); !busy.empty()) {
