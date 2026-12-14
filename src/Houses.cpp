@@ -1605,25 +1605,28 @@ namespace Houses
 			}
 		}
 
-		// What might give someone another home (by empty: nothing): a running quest's alias with packages of its own,
-		// the quest not the game's (nor Creation Club's) nor Hearthlord's (strong: it steers them); or being married to
-		// you (weak: some marriage mods move a spouse in, some don't)
+		// Another mod's home for someone: a running quest's alias with AI packages of its own (the quest not the game's,
+		// Creation Club's or Hearthlord's; married to you, the game's own marriage quest counts too). by: who (empty:
+		// nothing); steering: one of those packages is the one they're running now (the mod has sent them somewhere)
 		struct OtherSign
 		{
 			std::string by;
-			bool        strong = false;
+			bool        steering = false;
 		};
 		OtherSign OtherHomeOf(RE::Actor* a)
 		{
 			if (!a || a->IsPlayerTeammate() || a->IsDead(false)) {
 				return {};
 			}
-			static auto* married = RE::TESForm::LookupByID<RE::TESFaction>(0x000C6472);
 			auto* aliases = a->extraList.GetByType<RE::ExtraAliasInstanceArray>();
 			if (!aliases) {
-				return married && a->IsInFaction(married) ? OtherSign{ Lang::T("other.spouse"), false } : OtherSign{};
+				return {};
 			}
-			static constexpr std::array<std::string_view, 6> kGame{ "skyrim.esm", "update.esm", "dawnguard.esm", "hearthfires.esm", "dragonborn.esm", "hearthlord.esp" };
+			static auto*  married = RE::TESForm::LookupByID<RE::TESFaction>(0x000C6472);
+			const bool    spouse = married && a->IsInFaction(married);
+			auto*         now = a->GetCurrentPackage();
+			static constexpr std::array<std::string_view, 5> kGame{ "skyrim.esm", "update.esm", "dawnguard.esm", "hearthfires.esm", "dragonborn.esm" };
+			OtherSign     out;
 			RE::BSReadLockGuard lk(aliases->lock);
 			for (auto* d : aliases->aliases) {
 				auto* q = d ? const_cast<RE::TESQuest*>(d->quest) : nullptr;
@@ -1634,23 +1637,25 @@ namespace Houses
 				std::string plugin = file ? std::string(file->GetFilename()) : std::string{};
 				std::string low = plugin;
 				std::ranges::transform(low, low.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-				if (plugin.empty() || std::ranges::find(kGame, std::string_view(low)) != kGame.end() || low.rfind("cc", 0) == 0) {
+				const bool game = std::ranges::find(kGame, std::string_view(low)) != kGame.end() || low.rfind("cc", 0) == 0;
+				if (plugin.empty() || low == "hearthlord.esp" || (game && !spouse)) {
 					continue;
 				}
-				const char* qn = q->GetFullName();
-				return { qn && *qn ? fmt::format("{} ({})", qn, plugin) : plugin, true };
+				const bool running = now && std::ranges::find(*d->instancedPackages, now) != d->instancedPackages->end();
+				if (out.by.empty() || (running && !out.steering)) {
+					const char* qn = q->GetFullName();
+					out.by = game ? Lang::T("other.spouse") : qn && *qn ? fmt::format("{} ({})", qn, plugin) : plugin;
+					out.steering = running;
+				}
 			}
-			return married && a->IsInFaction(married) ? OtherSign{ Lang::T("other.spouse"), false } : OtherSign{};
+			return out;
 		}
 
-		// once ten seconds or so: who has another mod's home now (three checks in a row to come in, or go). Only once
-		// it's sent them somewhere: at night (22:00-6:00) somewhere else than the home Hearthlord has for them (a mod
-		// that marries without moving in, or a quest that merely holds them, leaves them at home). Let go: three checks
-		// in a row with nothing of another mod's on them
+		// every tick (two seconds or so): who has another mod's home. In: three checks in a row with that mod's package
+		// running (it has sent them somewhere; a mod that marries without moving in, or a quest that merely holds them,
+		// doesn't). Out: three checks in a row with nothing of another mod's on them
 		void OthersTick()
 		{
-			const float hour = RE::Calendar::GetSingleton() ? RE::Calendar::GetSingleton()->GetHour() : 12.0f;
-			const bool  night = hour >= 22.0f || hour < 6.0f;
 			std::map<RE::FormID, std::pair<RE::FormID, int>> who;  // actor -> Hearthlord's house for them, how
 			for (auto& [cell, list] : g_lives) {
 				for (const auto& w : list) {
@@ -1670,20 +1675,18 @@ namespace Houses
 			}
 			bool changed = false;
 			for (auto& [id, place] : who) {
-				auto*      a = RE::TESForm::LookupByID<RE::Actor>(id);
-				const auto sign = a && !Jailed(id) ? OtherHomeOf(a) : OtherSign{};
+				auto*       a = RE::TESForm::LookupByID<RE::Actor>(id);
+				const auto  sign = a && !Jailed(id) ? OtherHomeOf(a) : OtherSign{};
 				const auto& by = sign.by;
-				// at the home Hearthlord has for them: in its cell; kicked out, out of doors or at the inn
-				auto*      here = a ? a->GetParentCell() : nullptr;
-				const bool atOurs = here && (place.second == 2 ? (!here->IsInteriorCell() || (g_innFaction && a->IsInFaction(g_innFaction))) : here->GetFormID() == place.first);
-				const bool claim = !by.empty() && ((night && !atOurs) || g_others.contains(id));
-				int&       seen = g_otherSeen[id];
-				if (by.empty() || (night && atOurs && !g_others.contains(id))) {
+				const auto  it = g_others.find(id);
+				int&        seen = g_otherSeen[id];
+				if (by.empty()) {
 					seen = std::min(seen, 0) - 1;
-				} else if (claim) {
+				} else if (sign.steering || it != g_others.end()) {
 					seen = std::max(seen, 0) + 1;
-				}  // (by day, a home not shown yet: nothing to tell)
-				const auto it = g_others.find(id);
+				} else {
+					seen = 0;  // (held, not sent anywhere: not yet)
+				}
 				if (!by.empty() && seen >= 3) {
 					const auto* i = InfoOf(place.first);
 					if (it == g_others.end()) {
@@ -3086,13 +3089,13 @@ namespace Houses
 		PendingTick();
 		JailTick(GameDays());
 		ClaimTick();
+		OthersTick();
 		FollowTick();
 		InnTick();
 		{
 			static int n = 0;
 			if (++n % 5 == 0) {  // (every ten seconds or so)
 				AdoptedTick();
-				OthersTick();
 			}
 		}
 		SyncOverdue();
