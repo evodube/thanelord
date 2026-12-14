@@ -385,6 +385,7 @@ ui.jarl = Jarl {name}
 ui.thaneHere = You are Thane here
 ui.notThane = Become Thane of this hold to see its tenants
 ui.leaf.houses = Houses
+ui.leaf.standing = Standing
 ui.leaf.account = Account
 ui.tile.weekly = Taxes a week
 ui.tile.weekly.s = from the houses with people at home

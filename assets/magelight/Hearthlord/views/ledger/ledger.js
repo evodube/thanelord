@@ -23,7 +23,7 @@
 		"ui.taxDay": "Tax day", "ui.taxDay.in": "{day}, {when}",
 		"ui.when.hour": "within the hour", "ui.when.hours": "in {hours} hours", "ui.when.tomorrow": "tomorrow", "ui.when.days": "in {days} days",
 		"ui.jarl": "Jarl {name}", "ui.thaneHere": "You are Thane here", "ui.notThane": "Become Thane of this hold to see its tenants",
-		"ui.leaf.houses": "Houses", "ui.leaf.account": "Account",
+		"ui.leaf.houses": "Houses", "ui.leaf.standing": "Standing", "ui.leaf.account": "Account",
 		"ui.tile.weekly": "Taxes a week", "ui.tile.weekly.s": "from the houses with people at home",
 		"ui.tile.houses": "Households", "ui.tile.houses.s": "{taxed} taxed",
 		"ui.tile.behind": "Behind", "ui.tile.behind.s": "owe {gold} gold in all",
@@ -194,7 +194,7 @@
 	}
 
 	function renderLeaves() {
-		const L = typeof U.where === "number" && !U.house ? [["houses", "ui.leaf.houses", "house"], ["account", "ui.leaf.account", "book"]] : [];
+		const L = typeof U.where === "number" && !U.house ? [["houses", "ui.leaf.houses", "house"]].concat(S.cfg.standing ? [["standing", "ui.leaf.standing", "crown"]] : [], [["account", "ui.leaf.account", "book"]]) : [];
 		$("leaves").innerHTML = L.map((l) => '<button class="leaf' + (U.leaf === l[0] ? " on" : "") + '" data-act="leaf" data-v="' + l[0] + '">' + ico(l[2]) + esc(t(l[1])) + "</button>").join("");
 		$("leaves").style.display = L.length ? "" : "none";
 	}
@@ -219,11 +219,26 @@
 		return '<div class="chips">' + c.map((x) => '<span class="chip ' + x[0] + '">' + esc(x[1]) + "</span>").join("") + "</div>";
 	}
 
+	// a hold's Standing tab: the Jarl and each town
+	function pageStanding(i) {
+		const hl = hold(i);
+		const st = hl && hl.stand;
+		if (!st) return "";
+		return '<div>' +
+		'<div class="sheet stand"><h2>' + esc(t("ui.stand")) + "</h2>" + '<div class="note" style="margin:-4px 0 8px">' + esc(t("ui.stand.s")) + "</div>" +
+			(st.revoked ? '<div class="alert" style="margin-bottom:12px">' + esc(tf("ui.stand.revoked", { hold: hl.title })) + "</div>" : "") +
+			'<div class="standrow"><div class="who"><span class="t">' + esc(hl.jarl || t("ui.stand.jarl")) + '</span><span class="b">' + esc(t("ui.band." + band(st.jarl))) + "</span></div>" + meter(st.jarl) +
+			'<div class="eff">' + esc(tf("ui.stand.share", { share: st.share, owned: st.shareOwned }) + (st.share < S.cfg.jarlShare ? " " + t("ui.stand.better") : st.share > S.cfg.jarlShare ? " " + t("ui.stand.worse") : "") +
+				(st.jarl >= 60 ? " " + t("ui.stand.gift") : "") + (st.warned && !st.revoked ? " " + t("ui.stand.warned") : "")) + "</div></div>" +
+			(st.towns || []).map((tw) => '<div class="standrow"><div class="who"><span class="t">' + esc(tw.name) + '</span><span class="b">' + esc(t("ui.band." + band(tw.o))) + "</span></div>" + meter(tw.o) + "</div>").join("") + "</div>" + "</div>";
+	}
+
 	function pageHold(i) {
 		const hl = hold(i);
 		if (!hl || !hl.thane) return '<div class="empty-note">' + esc(t("ui.notThane")) + "</div>";
 		const hs = housesIn(i);
 		if (U.leaf === "account") return pageAccount(i);
+		if (U.leaf === "standing" && S.cfg.standing) return pageStanding(i);
 		const owed = hs.reduce((a, h) => a + h.arrears, 0);
 		let x = '<div><div class="tiles">' +
 			'<div class="tile till"><div class="l">' + ico("coin") + esc(t("ui.tile.weekly")) + '</div><div class="v num">' + num(hl.weekly) + '</div><div class="s">' + esc(t("ui.tile.weekly.s")) + "</div></div>" +
@@ -234,15 +249,6 @@
 		x += '<div class="sheet" style="margin-bottom:20px"><div class="row"><div class="grow"><h2 style="margin:0">' + esc(t("ui.every")) + '</h2><div class="note">' + esc(tf("ui.every.s", { hold: hl.title })) + "</div></div>" +
 			'<div class="stepper"><button data-act="every" data-v="-5">−</button><b class="num">' + all + '</b><button data-act="every" data-v="5">+</button></div>' +
 			'<button class="btn" data-act="everyGo" data-ml-sound="itmgolddownsd">' + esc(t("ui.every.go")) + "</button></div></div>";
-		const st = hl.stand;
-		if (S.cfg.standing && st) {
-			x += '<div class="sheet stand" style="margin-bottom:20px"><h2>' + esc(t("ui.stand")) + "</h2>" + '<div class="note" style="margin:-4px 0 8px">' + esc(t("ui.stand.s")) + "</div>" +
-				(st.revoked ? '<div class="alert" style="margin-bottom:12px">' + esc(tf("ui.stand.revoked", { hold: hl.title })) + "</div>" : "") +
-				'<div class="standrow"><div class="who"><span class="t">' + esc(hl.jarl || t("ui.stand.jarl")) + '</span><span class="b">' + esc(t("ui.band." + band(st.jarl))) + "</span></div>" + meter(st.jarl) +
-				'<div class="eff">' + esc(tf("ui.stand.share", { share: st.share, owned: st.shareOwned }) + (st.share < S.cfg.jarlShare ? " " + t("ui.stand.better") : st.share > S.cfg.jarlShare ? " " + t("ui.stand.worse") : "") +
-					(st.jarl >= 60 ? " " + t("ui.stand.gift") : "") + (st.warned && !st.revoked ? " " + t("ui.stand.warned") : "")) + "</div></div>" +
-				(st.towns || []).map((tw) => '<div class="standrow"><div class="who"><span class="t">' + esc(tw.name) + '</span><span class="b">' + esc(t("ui.band." + band(tw.o))) + "</span></div>" + meter(tw.o) + "</div>").join("") + "</div>";
-		}
 		const carl = hl.carl || { state: 0 };
 		x += '<div class="sheet carl" style="margin-bottom:20px"><div class="row"><div class="grow"><h2 style="margin:0">' + esc(t("ui.carl")) + (carl.state ? '<span class="aside">' + esc(carl.name) + "</span>" : "") + "</h2>";
 		if (!carl.state) x += '<div class="note">' + esc(tf("ui.carl.none", { hold: hl.title })) + "</div></div></div></div>";
@@ -464,7 +470,7 @@
 		if (U.house) return { lvl: 1, i: 0 };
 		if (typeof U.where === "number") {
 			const order = S.holds.filter((h) => h.thane).concat(S.holds.filter((h) => !h.thane)).map((h) => h.i);
-			return { lvl: 0, i: order.indexOf(U.where) * 2 + (U.leaf === "account" ? 1 : 0) };
+			return { lvl: 0, i: order.indexOf(U.where) * 3 + ({ houses: 0, standing: 1, account: 2 }[U.leaf] || 0) };
 		}
 		return { lvl: 0, i: U.where === "account" ? 100 : U.where === "settings" ? 101 : 102 };
 	}
@@ -527,7 +533,7 @@
 		U.tenants = null;
 		U.where = where;
 		U.house = house || null;
-		if (!house && typeof where === "number" && U.leaf !== "account") U.leaf = "houses";
+		if (!house && typeof where === "number" && U.leaf !== "account" && U.leaf !== "standing") U.leaf = "houses";
 		U.drag = null;
 		remember();
 		sound("uijournaltabssd");
