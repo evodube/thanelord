@@ -52,11 +52,11 @@ hold.Winterhold.title = Winterhold
 area.outskirts = {0} outskirts
 area.district = {0}: {1}
 
-# homes from other mods: who gives it ({0} a house, in what Hearthlord had for them)
-other.spouse = your marriage
-other.was.home = Lived in {0}
+# handed over to another mod's home ({0} the house Hearthlord had them in; msg: {0} someone)
 other.was.moved = Moved into {0} by you
 other.was.out = Kicked out of {0}
+msg.handOver = {0} is handed over: another mod looks after their home now, and Hearthlord stays out of it.
+msg.takeBack = {0} is back with Hearthlord.
 
 jarl.Balgruuf = Balgruuf the Greater
 jarl.Vignar = Vignar Gray-Mane
@@ -400,12 +400,13 @@ ui.leaf.houses = Houses
 ui.leaf.standing = Standing
 ui.leaf.people = Homeless
 ui.leaf.others = Other homes
-ui.others.s = People of {hold} another mod gives a home (a follower framework's set home, a spouse mod), or your spouse. They're listed once the other mod sends them somewhere (its own plans for them running); Hearthlord then steps aside for them: their old household doesn't count them, and Hearthlord's evenings and nights don't pull them anywhere. When the other mod lets go, they're Hearthlord's again.
-ui.others.none = No one in {hold} has a home from another mod.
-ui.others.by = Home from {by}
-ui.others.keep = Keep Hearthlord's
-ui.others.let = Let the other mod
-ui.others.kept = Hearthlord's home all the same: the two may pull at them.
+ui.others.s = People of {hold} you've handed over to another mod's home (a follower framework's set home, a spouse mod). Hearthlord stays out of it: no household counts them, and Hearthlord's evenings and nights don't pull them anywhere. Take them back any time.
+ui.others.none = No one in {hold} is handed over. Hand over someone you've moved or kicked out from their card, once another mod gives them a home.
+ui.others.now = Now in {place}
+ui.others.nowhere = Where they are now is unknown
+ui.others.take = Take back
+ui.handOver = Hand over
+ui.handOver.s = Another mod gives them a home: Hearthlord stays out of it
 ui.people.s = Those of {hold} with no house of their own: kicked out, living on the streets or at the inn, and its orphans. Give them a house and they pay its taxes.
 ui.people.none = Everyone in {hold} has a roof.
 ui.people.give = Give a house

@@ -115,16 +115,15 @@ namespace Houses
 		int         note = 0;     // 0 taxes, 1 a fine, 2 jailed (owed: shortBy), 3 the housecarl's rounds, 4 paid ahead, 5 a gift
 	};
 
-	struct OtherHome  // someone another mod (or the game: a spouse) gives a home: Hearthlord steps aside
+	struct OtherHome  // someone you handed over to another mod's home: Hearthlord steps aside
 	{
 		RE::FormID  id = 0;
 		std::string name;
 		int         hold = -1;
 		bool        child = false;
 		bool        female = false;
-		std::string by;     // the mod (its quest, its plugin), or "your spouse"
-		std::string was;    // what Hearthlord had for them: the house they live in, moved into or were kicked out of
-		bool        keep = false;  // you chose Hearthlord's home over the other mod's
+		std::string now;    // where they are now (the cell, the place)
+		std::string was;    // what Hearthlord had for them: the house they were moved into or kicked out of
 	};
 
 	struct View
@@ -179,7 +178,8 @@ namespace Houses
 	bool LetOut(RE::FormID a_actor, std::string& a_msg);    // out of jail early (home again, the debt still served)
 	std::vector<Candidate> Tenants(RE::FormID a_cell);      // who could move into it (its hold's kicked out and homeless)
 	std::vector<Candidate> People(int a_hold);              // a hold's people without a house of their own (and the orphans)
-	void                   KeepOurs(RE::FormID a_actor, bool a_keep);  // someone another mod gives a home: Hearthlord's home first (or not)
+	bool                   HandOver(RE::FormID a_actor, std::string& a_msg);  // someone moved or kicked out: another mod gives them a home now
+	bool                   TakeBack(RE::FormID a_actor, std::string& a_msg);  // back to Hearthlord's home for them
 	bool      SetCollector(int a_hold, bool a_on, std::string& a_msg);
 	Collector CollectorOf(int a_hold);
 	Standing  StandingOf(int a_hold);
