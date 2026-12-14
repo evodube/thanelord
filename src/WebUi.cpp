@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include "WebUi.h"
 #include "GameCursor.h"
@@ -382,7 +382,7 @@ namespace WebUi
 		{
 			wchar_t buf[MAX_PATH]{};
 			GetModuleFileNameW(nullptr, buf, MAX_PATH);
-			const auto p = std::filesystem::path(buf).parent_path() / L"Data" / L"Magelight" / L"ThaneLord" / L"views" / L"ledger" / L"index.html";
+			const auto p = std::filesystem::path(buf).parent_path() / L"Data" / L"Magelight" / L"Hearthlord" / L"views" / L"ledger" / L"index.html";
 			std::error_code ec;
 			if (!std::filesystem::exists(p, ec)) {
 				return {};
@@ -417,14 +417,14 @@ namespace WebUi
 		}
 		const std::string page = PagePath();
 		if (page.empty()) {
-			spdlog::warn("Magelight UI {} is there, but Data\\Magelight\\ThaneLord\\views\\ledger\\index.html isn't", g_api->hostVersion);
+			spdlog::warn("Magelight UI {} is there, but Data\\Magelight\\Hearthlord\\views\\ledger\\index.html isn't", g_api->hostVersion);
 			g_api = nullptr;
 			return;
 		}
 		ML::ModDesc d{};
 		d.size = sizeof(d);
-		d.modId = "ThaneLord";
-		d.displayName = "Thane Lord";
+		d.modId = "Hearthlord";
+		d.displayName = "Hearthlord";
 		d.modVersion = 0;
 		d.minHostVersion = ML::PackVersion(1, 5, 0);
 		d.callbackThread = ML::CallbackThread::GameThread;
@@ -433,7 +433,7 @@ namespace WebUi
 		d.user = nullptr;
 		d.sessionName = nullptr;
 		if (const auto r = g_api->RegisterMod(&d, &g_mod); r != ML::Result::Ok) {
-			spdlog::warn("Magelight UI {}: Thane Lord couldn't register (result {}; it needs 1.5.0 or newer)", g_api->hostVersion, static_cast<int>(r));
+			spdlog::warn("Magelight UI {}: Hearthlord couldn't register (result {}; it needs 1.5.0 or newer)", g_api->hostVersion, static_cast<int>(r));
 			g_api = nullptr;
 			return;
 		}

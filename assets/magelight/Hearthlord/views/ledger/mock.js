@@ -1,4 +1,4 @@
-/* Thane Lord: sample rolls for looking at the page outside the game (a browser). In game the plugin's own state
+/* Hearthlord: sample rolls for looking at the page outside the game (a browser). In game the plugin's own state
    replaces it: this file does nothing when Magelight is there. */
 (function () {
 	if (window.__MAGELIGHT__) return;

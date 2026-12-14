@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 // (from Hearthsworn's GameCursor, by the same author)
 
@@ -355,7 +355,7 @@ namespace GameCursor
 			return false;
 		}
 		const Layer& base = layers.front();
-		const auto   dir = std::filesystem::path("Data/Magelight/ThaneLord/img");
+		const auto   dir = std::filesystem::path("Data/Magelight/Hearthlord/img");
 		std::filesystem::create_directories(dir, ec);
 		if (!SavePng(dir / "gamecursor.png", Compose(layers, 0.5f), base.bm->w, base.bm->h) ||
 			!SavePng(dir / "gamecursor-pointer.png", Compose(layers, 1.0f), base.bm->w, base.bm->h)) {

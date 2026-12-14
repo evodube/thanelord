@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 //
 // The nine holds, their Jarls and the game's thane flags (the same table as Thane Stipend's).
@@ -47,7 +47,7 @@ namespace Holds
 		int  side = 0;  // the ruling Jarl: 0 the Imperial-side one (or the only one), 1 the Stormcloak-side one
 	};
 
-	bool                       Init();   // kDataLoaded: the forms (false: Thane Lord can't tell where you're Thane)
+	bool                       Init();   // kDataLoaded: the forms (false: Hearthlord can't tell where you're Thane)
 	std::array<Now, kCount>    Check();  // game thread: where you're Thane right now
 	RE::BGSLocation*           Location(std::size_t a_hold);  // the hold's own location (from its Jarl's), or null
 	int                        HoldOf(RE::BGSLocation* a_loc);  // which hold a location is in (-1: none of the nine)

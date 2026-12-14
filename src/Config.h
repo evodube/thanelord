@@ -1,7 +1,7 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 //
-// Settings: Data\SKSE\Plugins\ThaneLord.ini, changed live from the ledger's Settings page or SKSE Menu Framework, and
+// Settings: Data\SKSE\Plugins\Hearthlord.ini, changed live from the ledger's Settings page or SKSE Menu Framework, and
 // saved as they change.
 #pragma once
 

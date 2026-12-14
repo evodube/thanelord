@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include "Hub.h"
 #include "Config.h"
@@ -12,7 +12,7 @@ namespace Hub
 {
 	namespace
 	{
-		constexpr const char* kEntryId = "ThaneLord.Rolls";  // never change it: Hearthhub keeps the player's choices by it
+		constexpr const char* kEntryId = "Hearthlord.Tenants";  // never change it: Hearthhub keeps the player's choices by it
 
 		std::atomic<bool> g_ownKey{ true };
 		bool              g_registered = false;
@@ -65,12 +65,12 @@ namespace Hub
 	{
 		auto* hub = HearthhubAPI::Get();
 		if (!hub) {
-			spdlog::info("Hearthhub isn't installed: Thane Lord's own key");
+			spdlog::info("Hearthhub isn't installed: Hearthlord's own key");
 			return;
 		}
 		HearthhubAPI::EntryV1 e{};
 		e.id = kEntryId;
-		e.modName = "Thane Lord";
+		e.modName = "Hearthlord";
 		e.label = Lang::T("hub.label").c_str();              // (Lang's strings stay put: safe to hand over)
 		e.description = Lang::T("hub.description").c_str();
 		e.nativeKey = Config::KeyName(Config::Get().key);

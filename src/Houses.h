@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 //
 // The houses of the holds where you're Thane: who lives in each, the weekly tax you set on it, what the household can
@@ -20,7 +20,7 @@
 namespace Houses
 {
 	void Install();       // at plugin load: the co-save
-	bool OnDataLoaded();  // the forms (ThaneLord.esp's and Skyrim.esm's); false: Thane Lord does nothing
+	bool OnDataLoaded();  // the forms (Hearthlord.esp's and Skyrim.esm's); false: Hearthlord does nothing
 	void OnGameLoaded();  // a save loaded or a new game started
 	void Tick();          // every couple of seconds: where you're Thane, tax day, evictions waiting on the quest
 
@@ -123,7 +123,7 @@ namespace Houses
 		int                  collected = 0;  // all the taxes paid you in this playthrough
 		int                  homeless = 0;   // kicked out, all told
 		int                  slotsFree = 0;  // more that can be kicked out (the homeless quest's aliases)
-		bool                 uninstalled = false;  // ready to be removed: everything put back, Thane Lord idle
+		bool                 uninstalled = false;  // ready to be removed: everything put back, Hearthlord idle
 	};
 
 	struct Candidate  // someone who could move into a house
@@ -142,10 +142,10 @@ namespace Houses
 	View Snapshot();            // game thread: everything the ledger shows (the residents counted afresh now and then)
 	View Cached();              // any thread: the last snapshot (for the SKSE Menu Framework page)
 	void Refresh();             // game thread: that snapshot made again now
-	bool EspOk();               // ThaneLord.esp is enabled and up to date (else no kicking out, no dialogue lines)
+	bool EspOk();               // Hearthlord.esp is enabled and up to date (else no kicking out, no dialogue lines)
 
 	// A door the player's looking at: the house behind it (or the one it's the way out of). 0, with why (translated), if
-	// it isn't a house Thane Lord keeps, or not in a hold where you're Thane
+	// it isn't a house Hearthlord keeps, or not in a hold where you're Thane
 	RE::FormID HouseAtDoor(RE::TESObjectREFR* a_door, std::string& a_why);
 
 	// From the ledger (game thread). a_msg: a word for the page or the corner of the screen
@@ -165,14 +165,14 @@ namespace Houses
 	bool      SetCollector(int a_hold, bool a_on, std::string& a_msg);
 	Collector CollectorOf(int a_hold);
 	Standing  StandingOf(int a_hold);
-	// Before removing Thane Lord from a save: everyone home (out of jail, the streets and other houses), no one following
-	// you, the beds, doors and names given back; then Thane Lord stays idle until Resume. a_msg says what's left
+	// Before removing Hearthlord from a save: everyone home (out of jail, the streets and other houses), no one following
+	// you, the beds, doors and names given back; then Hearthlord stays idle until Resume. a_msg says what's left
 	void PrepareUninstall(std::string& a_msg);
 	void Resume(std::string& a_msg);
 	// A house's name (in the rolls, and in the game: its doors, "Entering ..."); empty: its own name again
 	void Rename(RE::FormID a_cell, std::string a_name, std::string& a_msg);
 	// A tenant of an overdue household settles it in kind: an OStim scene with you, and once it's over what they owe
-	// is forgiven and the next tax day is paid. From the dialogue line (ThaneLord.esp's info, said): false (a_msg why)
+	// is forgiven and the next tax day is paid. From the dialogue line (Hearthlord.esp's info, said): false (a_msg why)
 	// if it can't start
 	bool PayInKind(RE::FormID a_actor, std::string& a_msg);
 	void CollectNow();          // testing: tax day now (tax days unchanged)

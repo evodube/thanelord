@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 // (Hearthshop's Pictures, its portraits only)
 #include "Portraits.h"
@@ -30,7 +30,7 @@ namespace Portraits
 		std::filesystem::path Folder(const char* a_sub)
 		{
 			std::error_code ec;
-			return std::filesystem::absolute(std::filesystem::path("Data\\Magelight\\ThaneLord") / a_sub, ec);
+			return std::filesystem::absolute(std::filesystem::path("Data\\Magelight\\Hearthlord") / a_sub, ec);
 		}
 
 		std::string Key(const RE::TESForm* a_form)
@@ -287,8 +287,8 @@ namespace Portraits
 			spdlog::info("Portraits: Phantasm isn't installed: silhouettes in Tenants ({} portraits kept from earlier)", g_portraits.size());
 			return;
 		}
-		if (api->RegisterClient("thanelord", &OnEvent, nullptr, &g_client) != PA::Result::Ok) {
-			spdlog::warn("Portraits: Phantasm refused Thane Lord as a client: silhouettes");
+		if (api->RegisterClient("hearthlord", &OnEvent, nullptr, &g_client) != PA::Result::Ok) {
+			spdlog::warn("Portraits: Phantasm refused Hearthlord as a client: silhouettes");
 			return;
 		}
 		g_ph = api;

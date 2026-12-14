@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include <random>
 #include "Houses.h"
@@ -13,7 +13,7 @@ namespace Houses
 {
 	namespace
 	{
-		constexpr std::uint32_t kCosaveId = 'THLD';
+		constexpr std::uint32_t kCosaveId = 'HLRD';
 		constexpr std::uint32_t kRecTaxDay = 'TDAY';
 		constexpr std::uint32_t kRecHouse = 'HOUS';
 		constexpr std::uint32_t kRecAccount = 'ACCT';
@@ -92,7 +92,7 @@ namespace Houses
 		}
 
 		std::array<bool, Holds::kCount> g_collect{};  // the holds whose housecarl collects back taxes on tax day
-		bool g_uninstalled = false;  // ready to be removed: everything put back, Thane Lord idle
+		bool g_uninstalled = false;  // ready to be removed: everything put back, Hearthlord idle
 
 		std::mutex                            g_mtx;     // g_cached (the menu reads it)
 		std::map<RE::FormID, State>           g_state;   // by the house's cell
@@ -105,11 +105,11 @@ namespace Houses
 		std::atomic<std::int64_t>             g_cacheAsked{ 0 };  // when the menu last read g_cached (steady clock)
 		std::atomic<bool>                     g_inGame{ false };
 		bool                                  g_ready = false;
-		bool                                  g_espOk = false;  // ThaneLord.esp's forms were all found
+		bool                                  g_espOk = false;  // Hearthlord.esp's forms were all found
 
 		// ---------------------------------------------------------------- the forms
 		RE::TESBoundObject*        g_gold = nullptr;
-		RE::BGSKeyword*            g_link = nullptr;      // ThaneLord.esp: the linked ref the homeless sandbox round
+		RE::BGSKeyword*            g_link = nullptr;      // Hearthlord.esp: the linked ref the homeless sandbox round
 		RE::TESFaction*            g_evictedFaction = nullptr;
 		RE::TESFaction*            g_movedFaction = nullptr;  // moved into another house: nights there (TLNewHomeSleep / Evening)
 		RE::TESFaction*            g_innFaction = nullptr;    // kicked out with a place at the inn (TLInnSleep / Evening)
@@ -134,7 +134,7 @@ namespace Houses
 		RE::BGSLocationRefType*    g_centre = nullptr;    // LocationCenterMarker
 		std::vector<RE::BGSKeyword*> g_kwHouse, g_kwShop, g_kwFarm, g_kwNot, g_kwSettled, g_kwInn;
 
-		// ThaneLord.esp's forms: the plugin's load-order prefix, found from a form of ours the game loaded (as Hearthshop
+		// Hearthlord.esp's forms: the plugin's load-order prefix, found from a form of ours the game loaded (as Hearthshop
 		// does), because on 1.5.97 light plugins load through Backported ESL Support, whose numbering CommonLib's lookup
 		// by plugin name doesn't follow. The header's numbering is only the last try
 		std::optional<RE::FormID> g_prefix;
@@ -237,7 +237,7 @@ namespace Houses
 		std::unordered_map<RE::FormID, std::size_t> g_byCell;
 		bool                                      g_catalogued = false;
 
-		// Why a cell isn't a house Thane Lord keeps ("" : it is one). a_info filled when it is
+		// Why a cell isn't a house Hearthlord keeps ("" : it is one). a_info filled when it is
 		std::string Judge(RE::TESObjectCELL* a_cell, Info& a_info)
 		{
 			if (!a_cell || !a_cell->IsInteriorCell()) {
@@ -1705,7 +1705,7 @@ namespace Houses
 			return true;
 		}
 
-		// Children you've adopted (Hearthfire) are yours to look after: Thane Lord lets go of them (out of other houses,
+		// Children you've adopted (Hearthfire) are yours to look after: Hearthlord lets go of them (out of other houses,
 		// off the streets and out of the inn), once a few seconds
 		void AdoptedTick()
 		{
@@ -1731,7 +1731,7 @@ namespace Houses
 				std::erase_if(g_pending, [&](const Pending& p) { return p.actor == id; });
 				Unapply(a);
 				g_livesDirty = true;
-				spdlog::info("Adopted: {} ({:08X}) is yours now: Thane Lord lets them be", a->GetDisplayFullName(), id);
+				spdlog::info("Adopted: {} ({:08X}) is yours now: Hearthlord lets them be", a->GetDisplayFullName(), id);
 				Notify(Lang::F("msg.adopted", a->GetDisplayFullName()));
 			}
 		}
@@ -2149,7 +2149,7 @@ namespace Houses
 			}
 		}
 
-		// Talking to someone kicked out or overdue: what Thane Lord's lines would need, in the log (why a line isn't
+		// Talking to someone kicked out or overdue: what Hearthlord's lines would need, in the log (why a line isn't
 		// offered: their faction ranks, TLInKindOn, and each line's own conditions as the game reads them)
 		void LogTalk(RE::Actor* a)
 		{
@@ -2735,7 +2735,7 @@ namespace Houses
 			"LocTypeGuild", "LocTypeDungeon", "LocTypeMine", "LocTypeShip", "LocTypeOrcStronghold", "LocTypeMilitaryFort",
 			"LocTypeMilitaryCamp", "LocTypeStewardsDwelling", "LocTypeJarlsDwelling" });
 		const bool holds = Holds::Init();
-		// ThaneLord.esp: without it the rolls and the taxes still work; kicking out and the dialogue lines don't
+		// Hearthlord.esp: without it the rolls and the taxes still work; kicking out and the dialogue lines don't
 		const std::pair<const char*, bool> forms[]{ { "TLHomelessLink", g_link != nullptr }, { "TLEvictedFaction", g_evictedFaction != nullptr },
 			{ "TLHomelessQuest", g_quest != nullptr }, { "TLOverdueFaction", g_overdueFaction != nullptr }, { "the pay-in-kind line", g_payInKindInfo != 0 },
 			{ "the buy-back line", g_buyBackInfo != 0 }, { "the earn-back line", g_earnBackInfo != 0 }, { "TLReturnPrice", g_returnPrice != nullptr },
@@ -2754,7 +2754,7 @@ namespace Houses
 				EspIds::kPlugin, loaded ? "is out of date" : "isn't enabled in the load order", missing);
 		}
 		if (!holds || !g_gold) {
-			spdlog::critical("Skyrim.esm forms not found (FavorJarlsMakeFriends, GovRuling, Gold): Thane Lord does nothing");
+			spdlog::critical("Skyrim.esm forms not found (FavorJarlsMakeFriends, GovRuling, Gold): Hearthlord does nothing");
 			return false;
 		}
 		g_ready = true;
@@ -3625,7 +3625,7 @@ namespace Houses
 	void Resume(std::string& a_msg)
 	{
 		g_uninstalled = false;
-		spdlog::info("Uninstall: called off, Thane Lord runs again");
+		spdlog::info("Uninstall: called off, Hearthlord runs again");
 		a_msg = Lang::T("msg.uninstall.resumed");
 	}
 

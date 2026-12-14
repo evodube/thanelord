@@ -1,9 +1,9 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 //
 // The mod's text (messages, the SKSE Menu Framework pages) in the player's language:
-// Data\SKSE\Plugins\ThaneLord\Translations\<language>.txt, "key = value" lines in UTF-8 (# notes, \n a new line).
-// The language is the one set in ThaneLord.ini (Language=), else the game's own (sLanguage). Any key a translation
+// Data\SKSE\Plugins\Hearthlord\Translations\<language>.txt, "key = value" lines in UTF-8 (# notes, \n a new line).
+// The language is the one set in Hearthlord.ini (Language=), else the game's own (sLanguage). Any key a translation
 // leaves out comes from english.txt, and from the key's own name if even that's missing.
 #pragma once
 

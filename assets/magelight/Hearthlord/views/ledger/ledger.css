@@ -1,11 +1,11 @@
-/* Thane Lord - Tenants (Magelight UI page). GPL-3.0, see LICENSE.txt.
+/* Hearthlord - Tenants (Magelight UI page). GPL-3.0, see LICENSE.txt.
    VOICE  a Thane's own rolls: plain, exact, a little stern; who lives where, what they owe
    IDEA   Hearthshop's counting-house ledger on its brown leather desk: the holds as brass index tags down a walnut
           spine, a hold's houses as cards, a house's people in their portrait frames, the account on parchment
    COLOUR warm brown ground, walnut spine, brass for gold and the thing that matters, red ink for what's owed
    TYPE   Cormorant Garamond for names and figures, Inter for everything read at a glance
    LAYOUT 1920x1080 stage scaled to the screen: spine 360 left, the book right: head, leaves, the page
-   (the shared pieces are Hearthshop's ledger.css; Thane Lord's own are at the end) */
+   (the shared pieces are Hearthshop's ledger.css; Hearthlord's own are at the end) */
 @font-face { font-family: "Cormorant Garamond"; src: url("../../fonts/CormorantGaramond-SemiBold.ttf"); font-weight: 600; }
 @font-face { font-family: "Cormorant Garamond"; src: url("../../fonts/CormorantGaramond-MediumItalic.ttf"); font-weight: 500; font-style: italic; }
 @font-face { font-family: "Inter"; src: url("../../fonts/Inter-Regular.ttf"); font-weight: 400; }
@@ -534,7 +534,7 @@ body.calm .btn.hold.holding .fill { transition: width 1.1s linear !important; }
 .numpick input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
 
 
-/* ================================================================ Thane Lord's own */
+/* ================================================================ Hearthlord's own */
 .tag.locked { opacity: 0.5; }
 .tag.locked .ic { border-style: dashed; }
 .tag .behind { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: #fff; font: 600 calc(12px * var(--fs, 1))/20px var(--sans); text-align: center; }

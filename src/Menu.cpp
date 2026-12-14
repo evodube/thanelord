@@ -1,7 +1,7 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 //
-// SKSE Menu Framework: "Thane Lord" with two pages.
+// SKSE Menu Framework: "Hearthlord" with two pages.
 //   Holdings - the houses of the holds where you're Thane: their taxes, what they can pay and owe, who lives there,
 //              kicking people out and letting them back in, moving them, buying houses, new tenants, jail, the
 //              collector, standing (the same as Tenants, for when Magelight UI isn't there)
@@ -513,7 +513,7 @@ namespace Menu
 	void Register()
 	{
 		if (!SKSEMenuFramework::IsInstalled()) {
-			spdlog::info("SKSE Menu Framework not installed: settings are in ThaneLord.ini");
+			spdlog::info("SKSE Menu Framework not installed: settings are in Hearthlord.ini");
 			return;
 		}
 		SKSEMenuFramework::SetSection(L("menu.section"));

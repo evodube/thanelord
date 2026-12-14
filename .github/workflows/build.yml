@@ -72,7 +72,7 @@ jobs:
         shell: pwsh
         run: |
           python tools/make_esp.py
-          git -c core.autocrlf=false diff --exit-code --stat -- ThaneLord.esp SEQ/ThaneLord.seq src/EspIds.h
+          git -c core.autocrlf=false diff --exit-code --stat -- Hearthlord.esp SEQ/Hearthlord.seq src/EspIds.h
           if ($LASTEXITCODE -ne 0) { Write-Output "::error::run python tools/make_esp.py and commit the plugin it writes"; exit 1 }
 
       # every line of the Tenants page is in translations/english.txt too (for translators)
@@ -176,37 +176,37 @@ jobs:
         shell: pwsh
         run: |
           $out = "package"
-          $p = "$out/Data/SKSE/Plugins/ThaneLord"
+          $p = "$out/Data/SKSE/Plugins/Hearthlord"
           New-Item -ItemType Directory -Force -Path "$p/Translations" | Out-Null
-          Copy-Item build/Release/ThaneLord.dll "$out/Data/SKSE/Plugins/"
-          Copy-Item ThaneLord.ini "$out/Data/SKSE/Plugins/"
-          Copy-Item ThaneLord.esp "$out/Data/"
+          Copy-Item build/Release/Hearthlord.dll "$out/Data/SKSE/Plugins/"
+          Copy-Item Hearthlord.ini "$out/Data/SKSE/Plugins/"
+          Copy-Item Hearthlord.esp "$out/Data/"
           New-Item -ItemType Directory -Force -Path "$out/Data/SEQ" | Out-Null
-          Copy-Item SEQ/ThaneLord.seq "$out/Data/SEQ/"
+          Copy-Item SEQ/Hearthlord.seq "$out/Data/SEQ/"
           Copy-Item LICENSE.txt "$p/"
           Copy-Item translations/*.txt "$p/Translations/"
           # the rolls (used when Magelight UI is installed): the page, its pictures and fonts
           Copy-Item -Recurse assets/magelight "$out/Data/Magelight"
-          New-Item -ItemType Directory -Force -Path "$out/Data/Magelight/ThaneLord/fonts" | Out-Null
-          Copy-Item assets/fonts/* "$out/Data/Magelight/ThaneLord/fonts/"
+          New-Item -ItemType Directory -Force -Path "$out/Data/Magelight/Hearthlord/fonts" | Out-Null
+          Copy-Item assets/fonts/* "$out/Data/Magelight/Hearthlord/fonts/"
 
       - name: Publish package to dist branch
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[dist]') || contains(github.event.head_commit.message, '[nexus]')
         shell: pwsh
         run: |
           Copy-Item -Recurse package $env:RUNNER_TEMP/dist-out
-          if (Test-Path build/Release/ThaneLord.pdb) { Copy-Item build/Release/ThaneLord.pdb $env:RUNNER_TEMP/dist-out/ }
+          if (Test-Path build/Release/Hearthlord.pdb) { Copy-Item build/Release/Hearthlord.pdb $env:RUNNER_TEMP/dist-out/ }
           $kind = if (Select-String -Path src/BuildFlags.h -Pattern '#define TL_TESTING 0' -Quiet) { "nexus (no testing tools)" } else { "testing (testing tools in)" }
           "run ${{ github.run_id }} sha ${{ github.sha }} $kind" | Out-File $env:RUNNER_TEMP/dist-out/BUILD.txt
           cd $env:RUNNER_TEMP/dist-out
           git init -q -b dist
           git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
-          git add -A; git commit -q -m "ThaneLord build ${{ github.run_id }}"
+          git add -A; git commit -q -m "Hearthlord build ${{ github.run_id }}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dist
 
       - name: Upload package
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[dist]') || contains(github.event.head_commit.message, '[nexus]')
         uses: actions/upload-artifact@v4
         with:
-          name: ThaneLord
+          name: Hearthlord
           path: package/

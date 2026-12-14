@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include "BuildFlags.h"
 #include "Config.h"
@@ -18,7 +18,7 @@ namespace
 		if (!path) {
 			return;
 		}
-		*path /= "ThaneLord.log";
+		*path /= "Hearthlord.log";
 		auto sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>(path->string(), true);
 		auto log = std::make_shared<spdlog::logger>("global log", std::move(sink));
 		log->set_level(spdlog::level::info);
@@ -103,7 +103,7 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 {
 	SKSE::Init(a_skse);
 	SetupLog();
-	spdlog::info("Thane Lord {} loaded, game {}", SKSE::PluginDeclaration::GetSingleton()->GetVersion().string("."sv),
+	spdlog::info("Hearthlord {} loaded, game {}", SKSE::PluginDeclaration::GetSingleton()->GetVersion().string("."sv),
 		REL::Module::get().version().string("."sv));
 	spdlog::info("Testing tools: {}", TL_TESTING ? "in (a build for testing)" : "left out (a Nexus release)");
 	Config::Load();

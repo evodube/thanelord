@@ -1,4 +1,4 @@
-"""Thane Lord: the Tenants page's English (the EN table in ledger.js, keys ui.*) copied into translations/english.txt,
+"""Hearthlord: the Tenants page's English (the EN table in ledger.js, keys ui.*) copied into translations/english.txt,
 so a translator finds every line in one file. Run after changing the page's strings; CI runs it with --check.
 
     python tools/ui_strings.py          write the section into english.txt
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-JS = ROOT / "assets/magelight/ThaneLord/views/ledger/ledger.js"
+JS = ROOT / "assets/magelight/Hearthlord/views/ledger/ledger.js"
 TXT = ROOT / "translations/english.txt"
 BEGIN = "# ================================================================ the Tenants page (Magelight UI)"
 END = "# ================================================================ (end of the Tenants page)"

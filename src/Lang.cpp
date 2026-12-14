@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include "Lang.h"
 
@@ -8,7 +8,7 @@ namespace Lang
 	{
 		using Table = std::unordered_map<std::string, std::string>;
 
-		const std::filesystem::path kDir = L"Data\\SKSE\\Plugins\\ThaneLord\\Translations";
+		const std::filesystem::path kDir = L"Data\\SKSE\\Plugins\\Hearthlord\\Translations";
 
 		std::mutex                                g_mtx;
 		std::vector<std::unique_ptr<const Table>> g_keep;  // every table loaded stays alive: T() hands out references

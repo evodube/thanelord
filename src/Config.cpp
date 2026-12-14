@@ -1,4 +1,4 @@
-// Thane Lord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
+// Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include "Config.h"
 #include "Lang.h"
@@ -9,7 +9,7 @@ namespace Config
 	{
 		Settings    g_s;
 		std::mutex  g_mtx;
-		const char* kPath = "Data\\SKSE\\Plugins\\ThaneLord.ini";
+		const char* kPath = "Data\\SKSE\\Plugins\\Hearthlord.ini";
 
 		int ReadInt(const char* a_sec, const char* a_key, int a_def) { return ::GetPrivateProfileIntA(a_sec, a_key, a_def, kPath); }
 		std::string ReadStr(const char* a_sec, const char* a_key)
