@@ -19,8 +19,10 @@
 		H(0x170a1, 2, 0, "House of Clan Shatter-Shield", 80, true, [R(16, "Torbjorn Shatter-Shield", "Merchant", false, false, 96), R(17, "Tova Shatter-Shield", "Citizen", true, false, 52)]),
 	];
 	// (the areas the game gives: the main town, the outskirts, the other towns)
-	const AREA = { "Pelagia Farm": ["Whiterun outskirts", 0, 1], "Uthgerd's House": ["Riverwood", 0x13163, 2] };
-	houses.forEach((h) => { const a = AREA[h.name] || (h.hold === 0 ? ["Whiterun", 0x1700b, 0] : ["Windhelm", 0x138cd, 0]); h.area = a[0]; h.areaKey = a[1]; h.areaOrder = a[2]; });
+	const AREA = { "Pelagia Farm": ["Whiterun outskirts", 0, 2], "Uthgerd's House": ["Riverwood", 0x13163, 3] };
+	houses.forEach((h) => { const shop = h.kind === 1 || h.kind === 3, town = h.hold === 0 ? "Whiterun" : "Windhelm";
+		const a = AREA[h.name] || [town + (shop ? ": Shops" : ": Homes"), (shop ? 1 : 2) * 4294967296 + (h.hold === 0 ? 0x1700b : 0x138cd), shop ? 0 : 1];
+		h.area = a[0]; h.areaKey = a[1]; h.areaOrder = a[2]; });
 	const holds = [["Whiterun Hold", "Balgruuf the Greater", true], ["Haafingar", "Elisif the Fair", false], ["Eastmarch", "Ulfric Stormcloak", true], ["The Rift", "Laila Law-Giver", false], ["The Reach", "Igmund", false], ["Falkreath Hold", "Siddgeir", false], ["Hjaalmarch", "Idgrod Ravencrone", false], ["The Pale", "Skald the Elder", false], ["Winterhold", "Korir", false]]
 		.map((h, i) => {
 			const hs = houses.filter((x) => x.hold === i);

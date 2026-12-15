@@ -311,7 +311,7 @@
 				(k === "all" ? "" : ' <span class="n">' + hs.filter(test[k]).length + "</span>") + "</button>").join("") + "</div></div>";
 		// the hold's areas: its main town, the outskirts, its other towns (and districts, where the game has them)
 		const areas = [];
-		hs.forEach((h) => { const k = String(h.areaKey || 0); if (!areas.some((a) => a.k === k)) areas.push({ k, name: h.area || "", order: h.areaOrder == null ? 2 : h.areaOrder }); });
+		hs.forEach((h) => { const k = String(h.areaKey || 0); if (!areas.some((a) => a.k === k)) areas.push({ k, name: h.area || "", order: h.areaOrder == null ? 3 : h.areaOrder }); });
 		areas.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
 		let pick = U.areas[i] || "all";
 		if (pick !== "all" && !areas.some((a) => a.k === pick)) pick = "all";

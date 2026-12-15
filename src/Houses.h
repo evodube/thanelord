@@ -69,8 +69,8 @@ namespace Houses
 		int                   mood = 0;         // the household's mood toward you (-100 to 100)
 		int                   ahead = 0;        // tax days paid ahead in gold
 		std::string           area;             // the part of the hold it's in: its town (and district), or the outskirts
-		RE::FormID            areaKey = 0;      // (0: the outskirts)
-		int                   areaOrder = 2;    // 0 the main town, 1 its outskirts, 2 another town
+		std::uint64_t         areaKey = 0;      // (0: the outskirts)
+		int                   areaOrder = 3;    // 0 the main town (a city: its shops), 1 its homes, 2 its outskirts, 3 another town
 		std::vector<Resident> residents;
 	};
 

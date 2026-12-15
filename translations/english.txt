@@ -51,6 +51,9 @@ hold.Winterhold.title = Winterhold
 # the parts of a hold, on its page: {0} the main town ("Whiterun outskirts"); {0} a town, {1} a district within it
 area.outskirts = {0} outskirts
 area.district = {0}: {1}
+# a city's two parts: {0} the city
+area.shops = {0}: Shops
+area.homes = {0}: Homes
 
 # handed over to another mod's home ({0} the house Hearthlord had them in; msg: {0} someone)
 other.was.moved = Moved into {0} by you

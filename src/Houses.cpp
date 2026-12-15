@@ -350,13 +350,14 @@ namespace Houses
 		}
 
 		// Which part of its hold a house is in: its town (and the district within it, when the game has one between
-		// the house and the town), or, with no town of its own, the main town's outskirts. order: 0 the main town,
-		// 1 its outskirts, 2 any other town
+		// the house and the town), or, with no town of its own, the main town's outskirts. A city (Solitude, Whiterun,
+		// Windhelm, Riften, Markarth) splits in two: its shops (and inn), and its homes (and any farm). order: 0 the
+		// main town (its shops), 1 its homes, 2 its outskirts, 3 any other town
 		struct Area
 		{
-			std::string name;
-			RE::FormID  key = 0;
-			int         order = 2;
+			std::string   name;
+			std::uint64_t key = 0;
+			int           order = 3;
 		};
 		Area AreaOf(const Info& a_i)
 		{
@@ -371,15 +372,22 @@ namespace Houses
 			auto* capital = a_i.hold >= 0 ? g_capital[static_cast<std::size_t>(a_i.hold)] : nullptr;
 			const auto nameOf = [](RE::BGSLocation* l) { return std::string(l && l->GetFullName() ? l->GetFullName() : ""); };
 			if (!town) {
-				return { Lang::F("area.outskirts", capital ? nameOf(capital) : Holds::Title(static_cast<std::size_t>(a_i.hold))), 0, 1 };
+				return { Lang::F("area.outskirts", capital ? nameOf(capital) : Holds::Title(static_cast<std::size_t>(a_i.hold))), 0, 2 };
 			}
-			Area a{ nameOf(town), town->GetFormID(), town == capital ? 0 : 2 };
+			Area a{ nameOf(town), town->GetFormID(), town == capital ? 0 : 3 };
 			// a district: a place between the house and its town that's no house, shop, farm or inn itself
 			if (below && a_i.ownLoc && below != a_i.loc && !HasAny(below, g_kwSettled) && !HasAny(below, g_kwHouse) &&
 				!HasAny(below, g_kwShop) && !HasAny(below, g_kwFarm) && !HasAny(below, g_kwInn) && !nameOf(below).empty() &&
 				nameOf(below) != nameOf(town)) {  // (a part named as its town, Solitude's: the town itself)
 				a.name = Lang::F("area.district", a.name, nameOf(below));
 				a.key = below->GetFormID();
+			} else if (HasAny(town, g_kwCity)) {
+				const bool shop = a_i.kind == 1 || a_i.kind == 3;
+				a.name = Lang::F(shop ? "area.shops" : "area.homes", a.name);
+				a.key = (static_cast<std::uint64_t>(shop ? 1 : 2) << 32) | town->GetFormID();
+				if (town == capital && !shop) {
+					a.order = 1;
+				}
 			}
 			return a;
 		}
