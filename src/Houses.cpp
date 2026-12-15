@@ -376,7 +376,8 @@ namespace Houses
 			Area a{ nameOf(town), town->GetFormID(), town == capital ? 0 : 2 };
 			// a district: a place between the house and its town that's no house, shop, farm or inn itself
 			if (below && a_i.ownLoc && below != a_i.loc && !HasAny(below, g_kwSettled) && !HasAny(below, g_kwHouse) &&
-				!HasAny(below, g_kwShop) && !HasAny(below, g_kwFarm) && !HasAny(below, g_kwInn) && !nameOf(below).empty()) {
+				!HasAny(below, g_kwShop) && !HasAny(below, g_kwFarm) && !HasAny(below, g_kwInn) && !nameOf(below).empty() &&
+				nameOf(below) != nameOf(town)) {  // (a part named as its town, Solitude's: the town itself)
 				a.name = Lang::F("area.district", a.name, nameOf(below));
 				a.key = below->GetFormID();
 			}
