@@ -29,7 +29,8 @@ namespace Houses
 		constexpr std::uint32_t kRecMood = 'MOOD';  // each household's mood, and tax days paid ahead
 		constexpr std::uint32_t kRecUninstall = 'UNIN'; // ready to be removed (idle)
 		constexpr std::uint32_t kRecRepute = 'REPU';// the Jarls' standing, warnings and revoked rights, the towns' opinions
-		constexpr std::uint32_t kRecHand = 'HAND';  // those you handed over to another mod's home
+		constexpr std::uint32_t kRecHand = 'HAND';
+		constexpr std::uint32_t kRecJarls = 'JSID';  // which Jarl each hold's standing is with  // those you handed over to another mod's home
 		constexpr std::uint32_t kCosaveVersion = 1;
 		constexpr std::size_t   kAccountLines = 120;
 		constexpr int           kFactionHouseCap = 10;  // a faction owning a house with more members than this isn't a family
@@ -1115,6 +1116,8 @@ namespace Houses
 		// (per town) reach the Jarl; a household's mood decides whether it pays ahead or sends a gift
 		std::array<int, Holds::kCount> g_jarlStanding{};
 		std::array<int, Holds::kCount> g_standFlags{};  // 1 warned, 2 revoked
+		std::array<int, Holds::kCount> g_standSide{ -1, -1, -1, -1, -1, -1, -1, -1, -1 };  // the Jarl it's with (Holds' side; -1 not yet)
+
 		std::array<int, Holds::kCount> g_giftWait{};    // tax days since the Jarl's last gift
 		std::map<RE::FormID, int>      g_townOpinion;   // by the town's location
 
@@ -1125,6 +1128,26 @@ namespace Houses
 			return t ? t->GetFormID() : 0;
 		}
 		bool StandingOn() { return Config::Get().standing; }
+
+		// A new Jarl (the civil war, Season Unending, a mod's): your standing was with the one before. It starts over
+		// with the new one: 0, no warning, the right to tax back (if you're their Thane)
+		void JarlTick()
+		{
+			for (std::size_t h = 0; h < Holds::kCount; ++h) {
+				const int side = g_now[h].side;
+				if (g_standSide[h] < 0) {
+					g_standSide[h] = side;
+				} else if (g_standSide[h] != side) {
+					spdlog::info("Standing: {} has a new Jarl ({}): standing {} starts over", Holds::Title(h), Holds::JarlName(h, side), g_jarlStanding[h]);
+					g_standSide[h] = side;
+					g_jarlStanding[h] = 0;
+					g_standFlags[h] = 0;
+					if (StandingOn()) {
+						Notify(Lang::F("msg.newJarl", Holds::JarlName(h, side), Holds::Name(h)));
+					}
+				}
+			}
+		}
 		void Nudge(int& a_v, int a_d) { a_v = std::clamp(a_v + a_d, -100, 100); }
 
 		// something you did, as the household, its town and the Jarl see it
@@ -2493,6 +2516,11 @@ namespace Houses
 				}
 				a_intfc->WriteRecordData(mask);
 			}
+			if (a_intfc->OpenRecord(kRecJarls, kCosaveVersion)) {
+				for (std::size_t h = 0; h < Holds::kCount; ++h) {
+					a_intfc->WriteRecordData(g_standSide[h]);
+				}
+			}
 			if (a_intfc->OpenRecord(kRecHand, kCosaveVersion)) {
 				a_intfc->WriteRecordData(static_cast<std::uint32_t>(g_others.size()));
 				for (auto& [id, o] : g_others) {
@@ -2597,6 +2625,7 @@ namespace Houses
 			g_jarlStanding = {};
 			g_uninstalled = false;
 			g_others.clear();
+			g_standSide.fill(-1);
 			g_standFlags = {};
 			g_giftWait = {};
 			g_townOpinion.clear();
@@ -2682,6 +2711,10 @@ namespace Houses
 							l.note = note;
 						}
 						g_account.push_back(std::move(l));
+					}
+				} else if (type == kRecJarls) {
+					for (std::size_t h = 0; h < Holds::kCount; ++h) {
+						a_intfc->ReadRecordData(g_standSide[h]);
 					}
 				} else if (type == kRecHand) {
 					std::uint32_t n = 0;
@@ -2985,6 +3018,7 @@ namespace Houses
 			return;
 		}
 		g_now = Holds::Check();
+		JarlTick();
 		if (g_uninstalled) {
 			// (idle: only what's still being given back, and no one left overdue)
 			ClaimTick();

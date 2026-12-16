@@ -60,6 +60,8 @@ other.was.moved = Moved into {0} by you
 other.was.out = Kicked out of {0}
 msg.handOver = {0} is handed over: another mod looks after their home now, and Hearthlord stays out of it.
 msg.takeBack = {0} is back with Hearthlord.
+# a new Jarl rules a hold: {0} the Jarl, {1} the hold
+msg.newJarl = {0} rules {1} now: your standing with the Jarl starts over.
 
 jarl.Balgruuf = Balgruuf the Greater
 jarl.Vignar = Vignar Gray-Mane
