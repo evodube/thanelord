@@ -1,7 +1,9 @@
 // Hearthlord - be the landlord of the holds where you're Thane, in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 //
-// Paying in kind: a grown-up tenant whose household is overdue can settle it with an OStim scene instead of gold, from
+// Paying in kind: a grown-up tenant whose household is overdue can settle it with a scene instead of gold (OStim
+// Standalone, the default; or SexLab, the fallback, through SexLabUtil.GetAPI().QuickStart with the hook
+// "Hearthlord": HookAnimationStart_/HookAnimationEnd_Hearthlord), from
 // the player's line "You can pay your taxes in other ways." in dialogue (OStim Standalone, optional: without it the line
 // never shows). The scene goes through OStim's own Papyrus API, as Frustrated Wives' does (OActor.VerifyActors,
 // OThreadBuilder.Create / NoPostDialogue / NoAutoMode / Start: with ManualScenes on, you pick the scenes yourself), and
@@ -11,7 +13,9 @@
 namespace InKind
 {
 	void Install();      // kDataLoaded: is OStim there; the mod event sink
-	bool Available();    // OStim Standalone is installed (OStim.esp loaded)
+	bool Available();    // a scene framework is installed: OStim Standalone (OStim.esp) or SexLab (SexLab.esm)
+	bool Has(int a_mod); // 0 OStim Standalone, 1 SexLab: installed
+	int  Mod();          // the one the scenes go through: Config's SceneMod if installed, else the other (-1 none)
 	bool IsMinor(RE::Actor* a_actor);  // a child by any measure (the actor's flag, its race's, its class): never a scene, never a payer
 	bool Busy();         // a scene for a tenant is starting or under way
 

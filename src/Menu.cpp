@@ -433,7 +433,13 @@ namespace Menu
 			if (InKind::Available()) {
 				c |= UI::Checkbox(W("set.inKind").c_str(), &v.inKind);
 				Hint(Lang::T("set.inKind.hint"));
-				if (v.inKind) {
+				if (v.inKind && InKind::Has(0) && InKind::Has(1)) {
+					c |= UI::RadioButton(W("set.scene.ostim").c_str(), &v.sceneMod, 0);
+					UI::SameLine();
+					c |= UI::RadioButton(W("set.scene.sexlab").c_str(), &v.sceneMod, 1);
+					Hint(Lang::T("set.sceneMod.hint"));
+				}
+				if (v.inKind && InKind::Mod() == 0) {
 					c |= UI::Checkbox(W("set.manualScenes").c_str(), &v.manualScenes);
 					Hint(Lang::T("set.manualScenes.hint"));
 				}

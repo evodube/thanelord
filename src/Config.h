@@ -19,6 +19,7 @@ namespace Config
 		int  defaultTax = 0;      // a house's weekly tax until you set one (0: untaxed until you set it)
 		bool inKind = true;       // overdue tenants can pay in kind (an OStim scene with you, from a line in dialogue), with OStim Standalone
 		bool manualScenes = true; // in-kind scenes run with OStim's auto mode off: you pick the scenes yourself
+		int  sceneMod = 0;        // the scenes' framework: 0 OStim Standalone, 1 SexLab (one not installed: the other)
 		int  jarlShare = 75;      // percent of a house's taxes the Jarl keeps, until you buy the house
 		int  ownedJarlShare = 25; // ... and once you've bought it
 		int  buyPrice = 100;      // what houses cost to buy, percent of their worth

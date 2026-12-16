@@ -12,6 +12,8 @@ namespace InKind
 		constexpr float kReach = 1500.0f;  // how near a tenant has to be (game units: about 21 m)
 
 		bool                  g_ostim = false;
+		bool                  g_sexlab = false;
+		int                   g_using = 0;   // the framework the scene under way goes through
 		std::atomic<int>      g_state{ 0 };  // 0 nothing, 1 starting, 2 under way
 		std::function<void()> g_done;        // (game thread)
 		std::function<void()> g_started;     // (game thread) the scene began
@@ -74,11 +76,14 @@ namespace InKind
 		public:
 			RE::BSEventNotifyControl ProcessEvent(const SKSE::ModCallbackEvent* a_e, RE::BSTEventSource<SKSE::ModCallbackEvent>*) override
 			{
-				if (!a_e || g_state == 0 || a_e->numArg != 0.0f) {
+				if (!a_e || g_state == 0) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				const std::string_view name = a_e->eventName.c_str();
-				if (name == "ostim_thread_start" && g_state == 1) {
+				// (SexLab: its hook events for our scene; OStim: the player's thread, 0)
+				const bool start = g_using == 1 ? name == "HookAnimationStart_Hearthlord" : (name == "ostim_thread_start" && a_e->numArg == 0.0f);
+				const bool end = g_using == 1 ? name == "HookAnimationEnd_Hearthlord" : (name == "ostim_thread_end" && a_e->numArg == 0.0f);
+				if (start && g_state == 1) {
 					g_state = 2;
 					spdlog::info("In kind: the scene started");
 					Houses::Queue([] {
@@ -89,7 +94,7 @@ namespace InKind
 							started();
 						}
 					});
-				} else if (name == "ostim_thread_end" && g_state == 2) {
+				} else if (end && g_state == 2) {
 					spdlog::info("In kind: the scene ended");
 					Houses::Queue([] {
 						auto done = std::move(g_done);
@@ -110,18 +115,25 @@ namespace InKind
 	{
 		auto* dh = RE::TESDataHandler::GetSingleton();
 		g_ostim = dh && dh->LookupModByName("OStim.esp");
-		if (!g_ostim) {
-			spdlog::info("OStim Standalone isn't installed: no paying in kind");
+		g_sexlab = dh && dh->LookupModByName("SexLab.esm");
+		if (!g_ostim && !g_sexlab) {
+			spdlog::info("Neither OStim Standalone nor SexLab is installed: no paying in kind");
 			return;
 		}
 		static Sink sink;
 		if (auto* src = SKSE::GetModCallbackEventSource()) {
 			src->AddEventSink(&sink);
 		}
-		spdlog::info("OStim Standalone is there: tenants can pay in kind");
+		spdlog::info("Scenes: OStim Standalone {}, SexLab {}: tenants can pay in kind", g_ostim ? "there" : "not there", g_sexlab ? "there" : "not there");
 	}
 
-	bool Available() { return g_ostim; }
+	bool Available() { return g_ostim || g_sexlab; }
+	bool Has(int a_mod) { return a_mod == 0 ? g_ostim : a_mod == 1 ? g_sexlab : false; }
+	int  Mod()
+	{
+		const int want = Config::Get().sceneMod;
+		return Has(want) ? want : g_ostim ? 0 : g_sexlab ? 1 : -1;
+	}
 
 	// a child, by every measure the game has: the actor's own, its race's child flag, its base's race, and a class
 	// called Child (a child race some mod didn't flag)
@@ -163,7 +175,7 @@ namespace InKind
 	std::string Why(RE::Actor* a)
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
-		if (!g_ostim || !a || !player) {
+		if (!Available() || !a || !player) {
 			return Lang::T("kind.noOstim");
 		}
 		if (IsMinor(a)) {
@@ -206,7 +218,39 @@ namespace InKind
 		g_with = a->GetFormID();
 		g_askedAt = std::chrono::steady_clock::now();
 		std::vector<RE::Actor*> actors{ player, a };
-		spdlog::info("In kind: a scene with {} ({:08X})", a->GetDisplayFullName(), a->GetFormID());
+		g_using = Mod();
+		spdlog::info("In kind: a scene with {} ({:08X}), through {}", a->GetDisplayFullName(), a->GetFormID(), g_using == 1 ? "SexLab" : "OStim");
+		if (g_using == 1) {
+			// SexLab: SexLabUtil.GetAPI(), then its QuickStart(player, tenant, ..., hook "Hearthlord"): it answers with the
+			// thread (None: it said no); the start and the end come as the hook's mod events
+			const bool sent = Call("SexLabUtil", "GetAPI", [player, a](RE::BSScript::Variable v) {
+				auto api = v.IsObject() ? v.GetObject() : nullptr;
+				auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+				if (!api || !vm) {
+					Fail("SexLabUtil.GetAPI gave nothing");
+					return;
+				}
+				RE::Actor* none = nullptr;
+				auto* args = RE::MakeFunctionArguments(static_cast<RE::Actor*>(player), static_cast<RE::Actor*>(a), static_cast<RE::Actor*>(none),
+					static_cast<RE::Actor*>(none), static_cast<RE::Actor*>(none), static_cast<RE::Actor*>(none), RE::BSFixedString("Hearthlord"), RE::BSFixedString(""));
+				RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> cb(new Result([](RE::BSScript::Variable t) {
+					if (!t.IsObject() || !t.GetObject()) {
+						Fail("SexLab's QuickStart said no");
+					}
+				}));
+				if (!vm->DispatchMethodCall(api, "QuickStart", args, cb)) {
+					Fail("SexLab's QuickStart not there");
+				}
+			});
+			if (!sent) {
+				g_state = 0;
+				g_done = nullptr;
+				g_started = nullptr;
+				g_failed = nullptr;
+				a_msg = Lang::T("kind.noOstim");
+			}
+			return sent;
+		}
 		// OActor.VerifyActors, then OThreadBuilder.Create, NoPostDialogue, NoAutoMode (scenes picked by hand), Start, each
 		// after the last has answered. A step OStim doesn't have (an older OStim) is skipped
 		const bool manual = Config::Get().manualScenes;
