@@ -253,6 +253,40 @@ namespace Houses
 		bool                                      g_catalogued = false;
 
 		// Why a cell isn't a house Hearthlord keeps ("" : it is one). a_info filled when it is
+		// Where a house's front door opens: the location out of doors of the first load door in it (a mod's house
+		// whose interior has no location of its own)
+		RE::BGSLocation* DoorLocation(RE::TESObjectCELL* a_cell)
+		{
+			RE::BGSLocation* out = nullptr;
+			a_cell->ForEachReference([&](RE::TESObjectREFR* r) {
+				auto other = r ? r->extraList.GetTeleportLinkedDoor().get() : nullptr;
+				if (!other) {
+					return RE::BSContainer::ForEachResult::kContinue;
+				}
+				auto* cell = other->GetParentCell();
+				if (cell && cell->IsInteriorCell()) {
+					return RE::BSContainer::ForEachResult::kContinue;  // (a door to another room)
+				}
+				out = other->GetEditorLocation();
+				if (!out && cell) {
+					out = cell->GetLocation();
+				}
+				return out ? RE::BSContainer::ForEachResult::kStop : RE::BSContainer::ForEachResult::kContinue;
+			});
+			return out;
+		}
+
+		// in a town: the location, or one above it, a city, town, settlement or homestead
+		bool InSettled(RE::BGSLocation* a_loc)
+		{
+			for (auto* l = a_loc; l; l = l->parentLoc) {
+				if (HasAny(l, g_kwSettled)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
 		std::string Judge(RE::TESObjectCELL* a_cell, Info& a_info)
 		{
 			if (!a_cell || !a_cell->IsInteriorCell()) {
@@ -285,10 +319,21 @@ namespace Houses
 				i.ownLoc = true;
 			} else if ((ownerNpc || ownerFac) && HasAny(loc, g_kwSettled)) {
 				i.kind = 0;  // (a house that shares its town's location: known by its owner)
+			} else if ((ownerNpc || ownerFac) && loc && InSettled(loc)) {
+				i.kind = 0;  // (a mod's house: a location of its own with no type, in a town; known by its owner)
+				i.ownLoc = true;
+			} else if ((ownerNpc || ownerFac) && !loc) {
+				// a mod's house with no location at all: the town its front door opens into
+				auto* out = DoorLocation(a_cell);
+				if (!out || !InSettled(out) || HasAny(out, g_kwNot)) {
+					return Lang::T("why.notHouse");
+				}
+				i.loc = out;
+				i.kind = 0;
 			} else {
 				return Lang::T("why.notHouse");
 			}
-			i.hold = Holds::HoldOf(loc);
+			i.hold = Holds::HoldOf(i.loc);
 			if (i.hold < 0) {
 				return Lang::T("why.noHold");
 			}
@@ -2042,6 +2087,11 @@ namespace Houses
 			if (found) {
 				return RE::TESForm::LookupByID<RE::Actor>(found);
 			}
+			static std::array<bool, Holds::kCount> looked{};
+			if (looked[static_cast<std::size_t>(a_hold)]) {
+				return nullptr;  // (searched once: none)
+			}
+			looked[static_cast<std::size_t>(a_hold)] = true;
 			auto* dh = RE::TESDataHandler::GetSingleton();
 			const auto& c = kCarls[static_cast<std::size_t>(a_hold)];
 			auto* fac = dh ? dh->LookupForm<RE::TESFaction>(c.faction, c.file) : nullptr;
@@ -2061,6 +2111,30 @@ namespace Houses
 				}
 			}
 			return nullptr;
+		}
+
+		// Where you're Thane: the game's Thane flags (Holds::Check); and, for a mod that names you Thane some other way,
+		// the hold's housecarl given to you (the five the Jarls give a Thane: in PotentialFollowerFaction, or
+		// following you; not Hearthfire's three, who come with a house, not a title)
+		std::array<Holds::Now, Holds::kCount> ThaneNow()
+		{
+			auto        now = Holds::Check();
+			static auto* potential = RE::TESForm::LookupByID<RE::TESFaction>(0x0005C84D);
+			for (std::size_t h = 0; h < Holds::kCount; ++h) {
+				if (now[h].thane || !kCarls[h].file || std::string_view(kCarls[h].file) != "Skyrim.esm") {
+					continue;
+				}
+				auto* carl = Housecarl(static_cast<int>(h));
+				if (carl && !carl->IsDead(false) && (carl->IsPlayerTeammate() || (potential && carl->IsInFaction(potential)))) {
+					now[h].thane = true;
+					static std::array<bool, Holds::kCount> said{};
+					if (!said[h]) {
+						said[h] = true;
+						spdlog::info("{}: Thane by its housecarl {} (the Thane flags aren't set: a mod's way)", Holds::kHolds[h].title, carl->GetDisplayFullName());
+					}
+				}
+			}
+			return now;
 		}
 
 		// 0 none in this hold, 1 ready, 2 following you (not collecting), 3 dead
@@ -3017,7 +3091,7 @@ namespace Houses
 		if (!InGameNow()) {
 			return;
 		}
-		g_now = Holds::Check();
+		g_now = ThaneNow();
 		JarlTick();
 		if (g_uninstalled) {
 			// (idle: only what's still being given back, and no one left overdue)
@@ -3093,7 +3167,7 @@ namespace Houses
 			v.others.push_back({ id, a->GetDisplayFullName(), o.hold, InKind::IsMinor(a), base && base->IsFemale(), now,
 				i ? Lang::F(o.kind == 2 ? "other.was.out" : "other.was.moved", HouseName(*i)) : std::string{} });
 		}
-		g_now = Holds::Check();
+		g_now = ThaneNow();
 		CountResidents(false);
 		v.now = GameDays();
 		v.daysToTaxDay = g_nextTax >= 0.0f ? (std::max)(0.0f, g_nextTax - v.now) : 0.0f;
@@ -3250,7 +3324,7 @@ namespace Houses
 			a_why = Lang::T("why.notHouse");
 			return 0;
 		}
-		g_now = Holds::Check();
+		g_now = ThaneNow();
 		if (!g_now[i->hold].thane) {
 			a_why = Lang::F("why.notThane", Holds::Title(static_cast<std::size_t>(i->hold)));
 			return 0;
@@ -3934,7 +4008,7 @@ namespace Houses
 		if (!InGameNow()) {
 			return;
 		}
-		g_now = Holds::Check();
+		g_now = ThaneNow();
 		Collect(1, GameDays());
 	}
 }
@@ -3965,7 +4039,7 @@ namespace Houses::Test
 		if (!a_on) {
 			g_testMask = 0;
 		}
-		g_now = Holds::Check();
+		g_now = ThaneNow();
 		spdlog::info("Test: thane of every hold {}", a_on ? "made" : "taken back");
 	}
 
