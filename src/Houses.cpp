@@ -1651,6 +1651,8 @@ namespace Houses
 					spdlog::info("{}: following you or in another mod's home: Hearthlord's nights wait", a->GetDisplayFullName());
 				}
 			};
+			// (handed over, then sent home, let back in or the like: nothing of Hearthlord's left to hand back)
+			std::erase_if(g_others, [](const auto& kv) { return !g_moves.contains(kv.first) && KickedOutOf(kv.first) == 0; });
 			const auto paused = [](RE::Actor* a) { return a->IsPlayerTeammate() || g_others.contains(a->GetFormID()); };
 			for (auto& [cell, s] : g_state) {
 				for (auto id : s.evicted) {
@@ -3982,6 +3984,7 @@ namespace Houses
 			}
 		}
 		g_collect = {};
+		g_others.clear();
 		g_uninstalled = true;
 		SyncOverdue();
 		if (g_inKindOn) {
