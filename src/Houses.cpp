@@ -2106,8 +2106,18 @@ namespace Houses
 				if (!form || form->GetFormType() != RE::FormType::ActorCharacter) {
 					continue;
 				}
+				// (read from the base record only: actors of every mod pass here, some not set up yet, whose own faction
+				// data can't be read safely; a housecarl's faction is on their base record)
 				auto* a = form->As<RE::Actor>();
-				if (a && !a->IsDeleted() && (a->GetCrimeFaction() == fac || a->IsInFaction(fac))) {
+				auto* base = a && form->IsInitialized() && !a->IsDeleted() ? a->GetActorBase() : nullptr;
+				if (!base || !base->IsUnique()) {
+					continue;
+				}
+				bool ours = base->crimeFaction == fac;
+				for (const auto& r : base->factions) {
+					ours = ours || r.faction == fac;
+				}
+				if (ours) {
 					found = a->GetFormID();
 					return a;
 				}
