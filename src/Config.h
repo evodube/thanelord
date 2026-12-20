@@ -48,6 +48,5 @@ namespace Config
 
 	// keys (DirectInput scan codes, as the game numbers them)
 	const char* KeyName(int a_scan);  // "F6"; "Unbound" (translated) for 0
-	void        ResetKeyPoll();       // before waiting for a key to bind
-	int         PollKeyPress();       // a key pressed since the last poll (its scan code), else -1
+	const std::map<int, const char*>& Keys();  // every key that can be bound: scan code -> name
 }

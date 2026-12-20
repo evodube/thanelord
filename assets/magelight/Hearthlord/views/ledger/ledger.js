@@ -130,6 +130,19 @@
 	};
 	const ico = (n) => '<svg viewBox="0 0 24 24">' + (ICON[n] || "") + "</svg>";
 	const KIND = ["house", "shop", "farm", "inn"];
+	// a key, as the page names it (KeyboardEvent.code) -> as the game does (its DirectInput scan code)
+	const DIK = (() => {
+		const m = { Backquote: 0x29, Minus: 0x0c, Equal: 0x0d, Backspace: 0x0e, Tab: 0x0f, BracketLeft: 0x1a, BracketRight: 0x1b, Enter: 0x1c, ControlLeft: 0x1d,
+			Semicolon: 0x27, Quote: 0x28, ShiftLeft: 0x2a, Backslash: 0x2b, Comma: 0x33, Period: 0x34, Slash: 0x35, ShiftRight: 0x36, NumpadMultiply: 0x37,
+			AltLeft: 0x38, Space: 0x39, CapsLock: 0x3a, NumLock: 0x45, ScrollLock: 0x46, NumpadSubtract: 0x4a, NumpadAdd: 0x4e, NumpadDecimal: 0x53,
+			F11: 0x57, F12: 0x58, NumpadEnter: 0x9c, ControlRight: 0x9d, NumpadDivide: 0xb5, AltRight: 0xb8, Home: 0xc7, ArrowUp: 0xc8, PageUp: 0xc9,
+			ArrowLeft: 0xcb, ArrowRight: 0xcd, End: 0xcf, ArrowDown: 0xd0, PageDown: 0xd1, Insert: 0xd2, Delete: 0xd3 };
+		"1234567890".split("").forEach((d, i) => { m["Digit" + d] = 0x02 + i; });
+		[["QWERTYUIOP", 0x10], ["ASDFGHJKL", 0x1e], ["ZXCVBNM", 0x2c]].forEach(([row, at]) => row.split("").forEach((k, i) => { m["Key" + k] = at + i; }));
+		for (let f = 1; f <= 10; ++f) m["F" + f] = 0x3a + f;
+		[[7, 0x47], [8, 0x48], [9, 0x49], [4, 0x4b], [5, 0x4c], [6, 0x4d], [1, 0x4f], [2, 0x50], [3, 0x51], [0, 0x52]].forEach(([n, c]) => { m["Numpad" + n] = c; });
+		return m;
+	})();
 	// how someone kicked out gets home: double what was owed (nothing owed: no price), or sexual favors with OStim
 	function homeText(r) {
 		const favors = S.cfg.ostim && S.cfg.inKind;
@@ -850,7 +863,12 @@
 		}
 	});
 	document.addEventListener("keydown", (e) => {
-		if (S && S.cfg.binding) { e.preventDefault(); return; }  // (the game reads the key)
+		if (S && S.cfg.binding) {  // (binding: the key pressed, as the game numbers it; Esc stops)
+			e.preventDefault();
+			const code = e.code === "Escape" ? 1 : (DIK[e.code] || 0);
+			if (code) { act("bindKey", { code }); S.cfg.binding = false; escCapture(false); render("keep"); }
+			return;
+		}
 		if (e.target && e.target.id === "findIn") {
 			if (e.key === "Escape") { if (U.query) { U.query = ""; render("keep"); } e.target.blur(); e.preventDefault(); }
 			return;  // (typing: no shortcuts)
@@ -866,7 +884,6 @@
 		if (IN_GAME && !e.repeat && S && S.cfg.key && DIK[e.code] === S.cfg.key && (U.keyArmed || Date.now() - (U.openedAt || 0) > 600)) send("ui", { close: 1 });
 	});
 	window.addEventListener("keyup", (e) => { if (S && S.cfg.key && DIK[e.code] === S.cfg.key) U.keyArmed = true; });
-	const DIK = { Digit1: 2, Digit2: 3, Digit3: 4, Digit4: 5, Digit5: 6, Digit6: 7, Digit7: 8, Digit8: 9, Digit9: 10, Digit0: 11, KeyQ: 16, KeyW: 17, KeyE: 18, KeyR: 19, KeyT: 20, KeyY: 21, KeyU: 22, KeyI: 23, KeyO: 24, KeyP: 25, KeyA: 30, KeyS: 31, KeyD: 32, KeyF: 33, KeyG: 34, KeyH: 35, KeyJ: 36, KeyK: 37, KeyL: 38, KeyZ: 44, KeyX: 45, KeyC: 46, KeyV: 47, KeyB: 48, KeyN: 49, KeyM: 50, F1: 59, F2: 60, F3: 61, F4: 62, F5: 63, F6: 64, F7: 65, F8: 66, F9: 67, F10: 68, F11: 87, F12: 88, Home: 199, End: 207, Insert: 210, Delete: 211, PageUp: 201, PageDown: 209 };
 
 	// ------------------------------------------------------------ scale to the window
 	// the Size setting: the rolls drawn bigger or smaller, laid out on a stage that much smaller or bigger, so they still

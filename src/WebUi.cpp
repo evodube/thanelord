@@ -291,8 +291,18 @@ namespace WebUi
 					Hub::KeyChanged();
 				}
 			} else if (k == "bind") {
-				g_binding = true;
-				Config::ResetKeyPoll();
+				g_binding = true;  // (the page reads the next key itself and sends it: bindKey)
+				g_needState = true;
+			} else if (k == "bindKey" && g_binding) {
+				const int code = Int(m, "code");
+				g_binding = false;
+				g_needState = true;
+				if (code > 1 && Config::Keys().contains(code)) {
+					Config::Edit().key = code;
+					Config::Save();
+					Hub::KeyChanged();
+					Toast(Lang::F("msg.keyBound", Config::KeyName(code)));
+				}
 			} else if (k == "testThane" && TL_TESTING) {
 				Houses::Test::Thane(Int(m, "v") != 0);
 			} else if (k == "testCollect" && TL_TESTING) {
@@ -547,20 +557,6 @@ namespace WebUi
 	{
 		if (!g_api || !g_view) {
 			return;
-		}
-		if (g_binding) {
-			const int code = Config::PollKeyPress();
-			if (code == 0x01) {
-				g_binding = false;
-				g_needState = true;
-			} else if (code > 0) {
-				Config::Edit().key = code;
-				Config::Save();
-				Hub::KeyChanged();
-				g_binding = false;
-				g_needState = true;
-				Toast(Lang::F("msg.keyBound", Config::KeyName(code)));
-			}
 		}
 		if (!g_open) {
 			return;

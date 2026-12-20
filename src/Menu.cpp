@@ -38,7 +38,6 @@ namespace Menu
 		const UI::ImVec4 kBad{ 0.89f, 0.44f, 0.36f, 1.0f };
 
 		std::map<RE::FormID, int> g_edits;  // a tax being dragged, until the game's copy has it
-		bool                      g_binding = false;
 		std::string               g_note;   // the last word back from the game (kicked out, let back in...)
 		std::mutex                g_noteMx;
 		std::map<RE::FormID, std::vector<Houses::Candidate>> g_tenants;  // who could move in, by house (asked for)
@@ -367,30 +366,26 @@ namespace Menu
 			UI::SeparatorText(L("set.key"));
 			UI::Text("%s:", L("set.key.label"));
 			UI::SameLine();
-			if (g_binding) {
-				UI::TextColored(kGold, "%s", L("set.key.press"));
-				const int k = Config::PollKeyPress();
-				if (k == 0x01) {
-					g_binding = false;
-				} else if (k > 0) {
-					v.key = k;
-					g_binding = false;
-					c = true;
-					Hub::KeyChanged();
+			// (picked from the list: the keyboard isn't read for it)
+			UI::SetNextItemWidth(180.0f);
+			if (UI::BeginCombo("##hearthlordKey", Config::KeyName(v.key))) {
+				for (const auto& [code, name] : Config::Keys()) {
+					if (code == 0x01) {
+						continue;  // (Esc: the game's)
+					}
+					if (UI::Selectable(name, code == v.key)) {
+						v.key = code;
+						c = true;
+						Hub::KeyChanged();
+					}
 				}
-			} else {
-				UI::Text("%s", Config::KeyName(v.key));
-				UI::SameLine();
-				if (UI::Button(L("set.bind"))) {
-					g_binding = true;
-					Config::ResetKeyPoll();
-				}
-				UI::SameLine();
-				if (UI::Button(L("set.unbind")) && v.key > 0) {
-					v.key = 0;
-					c = true;
-					Hub::KeyChanged();
-				}
+				UI::EndCombo();
+			}
+			UI::SameLine();
+			if (UI::Button(L("set.unbind")) && v.key > 0) {
+				v.key = 0;
+				c = true;
+				Hub::KeyChanged();
 			}
 			Hint(Lang::T("set.key.hint"));
 			if (!Hub::OwnKeyOn()) {

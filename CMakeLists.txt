@@ -23,6 +23,12 @@ add_commonlibsse_plugin(${PROJECT_NAME}
 # would read as the plugin version's fourth number)
 find_package(ZLIB REQUIRED)
 
+# the DLL's version details (Properties > Details: name, author, version): an unsigned DLL without them looks
+# suspicious to antivirus heuristics
+enable_language(RC)
+configure_file(src/version.rc.in ${CMAKE_CURRENT_BINARY_DIR}/version.rc @ONLY)
+target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/version.rc)
+
 target_include_directories(${PROJECT_NAME} PRIVATE src extern/SKSEMenuFramework)
 target_precompile_headers(${PROJECT_NAME} PRIVATE src/PCH.h)
 target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
