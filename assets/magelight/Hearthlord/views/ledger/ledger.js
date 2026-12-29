@@ -204,8 +204,7 @@
 		} else {
 			title = "<h1>" + esc(t("ui.settings")) + "</h1>";
 		}
-		$("head").innerHTML = '<div class="tt">' + title + '<div class="sub">' + sub + "</div></div>" + seal() +
-			'<button class="gear' + (U.where === "settings" ? " on" : "") + '" data-act="where" data-v="settings" title="' + esc(t("ui.settings")) + '">' + ico("settings") + "</button>";
+		$("head").innerHTML = '<div class="tt">' + title + '<div class="sub">' + sub + "</div></div>" + seal();  // (Settings: on the spine)
 	}
 
 	function renderLeaves() {
