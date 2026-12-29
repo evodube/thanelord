@@ -85,7 +85,7 @@ jarl.Korir = Korir
 # {0} the hold (as in hold.*.name), {1} gold, {2} how many households couldn't pay it all
 msg.collected = Taxes from {0}: {1} gold.
 msg.collected.behind = Taxes from {0}: {1} gold ({2} households behind).
-msg.lookAtDoor = Look at the door of a house in a hold where you're Thane.
+msg.whereTenants = Tenants are in SKSE Menu Framework > Hearthlord > Holdings.
 # {0} the house, {1} who lives there
 msg.whoLives = {0}: {1}.
 # {0} the weekly tax, {1} what they can pay, {2} what they owe
@@ -149,7 +149,7 @@ menu.settings = Settings
 menu.load = Load a game to see your holdings.
 menu.openLedger = Open Tenants
 # {0} the key
-menu.openLedger.hint = Tenants opens when you close this menu (or press {0} in the game; at a house's door, at that house).
+menu.openLedger.hint = Tenants opens when you close this menu (or press {0} anywhere in the game).
 # {0} the day, {1} when (when.*)
 menu.taxDay = Tax day: {0}, {1}.
 menu.collected = Collected in all: {0} gold.
@@ -183,10 +183,10 @@ col.pays = Pays a week
 gold = {0} gold
 
 set.key = The key
-set.key.label = At a door: that house; anywhere else: Tenants
+set.key.label = Opens Tenants, anywhere
 set.key.press = Press a key... (Esc: never mind)
-set.key.hint = Look at the door of a house (in reach) and press it: who lives there and its taxes. Without Magelight UI, a word in the corner; the rest is on the Holdings page.
-set.key.hub = Hearthlord is in Hearthhub's launcher, so this key is off: open Tenants from Hearthhub (at a door, that house). Take it out of the launcher in Hearthhub's settings and this key works again.
+set.key.hint = Press it anywhere: Tenants open as you left them. Without Magelight UI, everything is on the Holdings page.
+set.key.hub = Hearthlord is in Hearthhub's launcher, so this key is off: open Tenants from Hearthhub. Take it out of the launcher in Hearthhub's settings and this key works again.
 set.bind = Bind
 set.unbind = Unbind
 key.unbound = Unbound
@@ -608,8 +608,8 @@ ui.acct.byHouse = By house
 ui.acct.days = over {count} tax days
 ui.acct.favTimes = {count}× in sexual favors
 ui.set.key = The key
-ui.set.key.s = At a house's door: who lives there and its taxes. Anywhere else: Tenants.
-ui.set.hub = In Hearthhub's launcher: this key is off, open Tenants from Hearthhub (at a door, that house).
+ui.set.key.s = Press it anywhere: Tenants open as you left them.
+ui.set.hub = In Hearthhub's launcher: this key is off, open Tenants from Hearthhub.
 ui.set.uiScale = Size
 ui.set.uiScale.s = How big everything in Tenants is drawn (it still fills the screen).
 ui.set.fontScale = Text size

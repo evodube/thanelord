@@ -1,13 +1,13 @@
 # Hearthlord
 
-A Skyrim Special Edition mod: being Thane makes you the hold's landlord. Look at the door of a house in a hold where you're Thane and press a key: you see who lives there, set the house's weekly tax, and can kick people out onto the streets (and let them back in).
+A Skyrim Special Edition mod: being Thane makes you the hold's landlord. Press a key anywhere and open your Tenants: you see who lives in each house, set the house's weekly tax, and can kick people out onto the streets (and let them back in).
 
 Works with SE 1.5.97, AE 1.6.x and 1.7.x (Steam and GOG) from one DLL. Changes no vanilla record or script.
 
 ## In game
 
-- **The key** (F6 by default; Bind / Unbind in Settings): Tenants open wherever you are. At a house's door (in reach, under the crosshair), at that house's page; inside a house, its own way out works too. At any other door (a castle, a house in a hold that isn't yours), Tenants open as you left them with a word on why not that door. Anywhere else, Tenants as you left them.
-- **Hearthhub**: with Hearthhub installed, Hearthlord joins its launcher as "Tenants" (Hearthhub's key, F3 by default). While it's in the launcher Hearthlord's own key is off; picked from the launcher it does what the key does (at a house's door, that house; anywhere else, Tenants). Take it out of the launcher in Hearthhub's settings and F6 works again.
+- **The key** (F6 by default; Bind / Unbind in Settings): Tenants open wherever you are, as you left them. No door needed: every hold and house is in there.
+- **Hearthhub**: with Hearthhub installed, Hearthlord joins its launcher as "Tenants" (Hearthhub's key, F3 by default). While it's in the launcher Hearthlord's own key is off; picked from the launcher it opens Tenants. Take it out of the launcher in Hearthhub's settings and F6 works again.
 - **Which houses**: every home, shop, farm and inn in a hold where you're Thane that someone lives in (an inn's keeper and staff live there and pay its taxes, and are protected by the Jarl: they can't be kicked out or moved; its lodgers are only staying, and are among the homeless). Not castles and palaces, temples, barracks, jails, guild halls, or your own homes. Not your hold yet? Tenants tell you whose Thane you'd need to be.
 - **Who lives there**: whoever owns the house (an NPC, or a family's faction), and whoever the game places there. Each grown-up earns toward the household's taxes by what they wear (their outfit's worth), and more if they keep a shop; children earn nothing.
 - **Taxes**: set each house's weekly tax with a slider (0 to 300 gold by default), or tax every house in the hold at once. Tenants show what the household can pay against it.
@@ -36,7 +36,7 @@ Works with SE 1.5.97, AE 1.6.x and 1.7.x (Steam and GOG) from one DLL. Changes n
 
 With **Magelight UI** installed, Tenants is a page in the Dear Diary style (as Hearthsworn's ledger wears it: near-black pages in a bronze frame, warm peach text in Barlow Condensed, capitals on labels, the chosen thing in dark red): your holds down the spine, a hold's houses as cards (tax, what they can pay, who's behind, who's out), a house's page (tax slider, what's owed and Forgive, who lives there with Kick out / Let back in), the account of every tax day, and Settings.
 
-Without Magelight UI, the key gives a word in the corner (who lives there, the tax, what they owe), and everything is in **SKSE Menu Framework > Hearthlord > Holdings** (and **Settings**).
+Without Magelight UI, everything is in **SKSE Menu Framework > Hearthlord > Holdings** (and **Settings**).
 
 ## Builds
 

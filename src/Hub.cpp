@@ -16,47 +16,16 @@ namespace Hub
 
 		std::atomic<bool> g_ownKey{ true };
 		bool              g_registered = false;
-
-		// The house behind the door under the crosshair (0: none, or a door that isn't one of your houses: a_why says why)
-		RE::FormID HouseAhead(std::string& a_why)
-		{
-			a_why.clear();
-			auto* pick = RE::CrosshairPickData::GetSingleton();
-			auto  target = pick ? pick->GetActiveTarget().get() : RE::NiPointer<RE::TESObjectREFR>{};
-			auto* base = target ? target->GetBaseObject() : nullptr;
-			if (!base || !base->Is(RE::FormType::Door)) {
-				return 0;
-			}
-			return Houses::HouseAtDoor(target.get(), a_why);
-		}
 	}
 
-	// The rolls open wherever you are: at a house's door, at that house; at any other door, the rolls as they were with
-	// a word on why not that door; anywhere else, the rolls as they were
+	// Tenants open wherever you are, as you left them (no door needed); without Magelight UI, a word on where they are
 	void Pressed()
 	{
-		std::string why;
-		const auto  house = HouseAhead(why);
 		if (WebUi::Available()) {
-			WebUi::Open(house, -1, why);
+			WebUi::Open(0, -1, std::string{});
 			return;
 		}
-		// (no Magelight UI: a word in the corner; the rest is in SKSE Menu Framework)
-		if (!house) {
-			Houses::Say(why.empty() ? Lang::T("msg.lookAtDoor") : why);
-			return;
-		}
-		for (const auto& h : Houses::Snapshot().houses) {
-			if (h.cell == house) {
-				std::string names;
-				for (const auto& r : h.residents) {
-					names += (names.empty() ? "" : ", ") + r.name;
-				}
-				Houses::Say(Lang::F("msg.whoLives", h.name, names));
-				Houses::Say(Lang::F("msg.taxLine", h.tax, h.means, h.arrears));
-				return;
-			}
-		}
+		Houses::Say(Lang::T("msg.whereTenants"));
 	}
 
 	bool OwnKeyOn() { return g_ownKey; }
