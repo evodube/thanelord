@@ -288,16 +288,10 @@ set.jailWeeks.hint = A household this many tax days behind goes to jail: its gro
 set.jailDays = Days in jail
 set.finePct = Fine (percent of the debt)
 
-# ---------------------------------------------------------------- new tenants, the debt collector
+# ---------------------------------------------------------------- new tenants
 # {0} someone (moved in with no house of their own)
 msg.sentAway = {0} moves out, back to the life they had.
-# {0} the housecarl, {1} gold, {2} the hold, {3} their cut
-msg.collector = {0} brought in {1} gold of back taxes in {2} (keeping {3}).
 # {0} the hold
-msg.noCarl = {0} has no housecarl to collect for you.
-# {0} the housecarl, {1} the hold
-msg.carlOn = {0} will collect back taxes in {1} on tax days (while not following you).
-msg.carlOff = {0} no longer collects back taxes in {1}.
 # {0} someone
 msg.jailDeal = {0} kept their side of the deal: out of jail, the debt served.
 
@@ -363,15 +357,9 @@ menu.standing = {0}: {1} ({2}). He keeps {3}% of the taxes ({4}% of houses you o
 menu.town = {0}: {1} ({2})
 menu.revoked = Your right to tax this hold is taken back until the Jarl thinks better of you.
 menu.warned = His steward has warned you.
-# {0} the housecarl
-menu.collector = {0} collects back taxes on tax days
-menu.collectorAway = (following you: no rounds)
 menu.uninstalled = Hearthlord is ready to be removed: everything is put back and it's idle. Save, quit, and remove it.
 set.innBeds = Nights at the inn (an inn)
 set.innBeds.hint = Those kicked out spend their evenings and nights at their town's inn, this many an inn; the rest on the street. 0: all on the street.
-set.squeeze = Housecarl: more from those behind
-set.carlCut = Housecarl's cut
-set.collector.hint = A housecarl on rounds: each household still in debt from an earlier tax day gives up this much of a week's means more toward it; the housecarl keeps the cut.
 set.standing = Rewards and consequences
 set.standing.hint = How you treat a hold's people moves the Jarl's standing, the towns' opinion and each household's mood.
 set.uninstall.sure = I'm removing Hearthlord
@@ -523,15 +511,6 @@ ui.set.jailDays.s = Then home again, the debt served.
 ui.set.days = {count} days
 ui.set.finePct = Fine
 ui.set.finePct.s = For those who can't be jailed: what they owe, and this much of it on top.
-ui.carl = Debt collector
-ui.carl.none = {hold} has no housecarl to collect for you.
-ui.carl.dead = {name}, your housecarl here, is dead.
-ui.carl.s = On tax days {name} goes round the households still in debt from an earlier tax day: each gives up {pct}% of a week's means more toward that debt. A debt run up that day stays owed till the next. {name} keeps {cut}% of it.
-ui.carl.following = {name} is following you: no rounds while that lasts.
-ui.carl.on = Collecting
-ui.carl.off = Not collecting
-ui.carl.assign = Send on rounds
-ui.carl.dismiss = Call off
 ui.tenant.find = Find a tenant
 ui.tenant.title = A tenant for {house}
 ui.tenant.s = They'll live here from now on and pay its taxes: their days as before, their evenings and nights here, a bed of their own.

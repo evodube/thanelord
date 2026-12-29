@@ -25,7 +25,7 @@ namespace Houses
 		constexpr std::uint32_t kRecBehind = 'BHND';// tax days behind in a row, by house
 		constexpr std::uint32_t kRecJail = 'JAIL';  // who's in jail for their household's debts
 		constexpr std::uint32_t kRecClaims = 'CLAM';// beds and doors given to those moved in (and what they had before)
-		constexpr std::uint32_t kRecCollect = 'COLL';// the holds whose housecarl collects back taxes
+		constexpr std::uint32_t kRecCollect = 'COLL';// (the debt collector, gone: an old save's record is read and dropped)
 		constexpr std::uint32_t kRecMood = 'MOOD';  // each household's mood, and tax days paid ahead
 		constexpr std::uint32_t kRecUninstall = 'UNIN'; // ready to be removed (idle)
 		constexpr std::uint32_t kRecRepute = 'REPU';// the Jarls' standing, warnings and revoked rights, the towns' opinions
@@ -93,7 +93,6 @@ namespace Houses
 			}
 		}
 
-		std::array<bool, Holds::kCount> g_collect{};  // the holds whose housecarl collects back taxes on tax day
 		bool g_uninstalled = false;  // ready to be removed: everything put back, Hearthlord idle
 
 		// Handed over (Hand over on their card): someone you moved or kicked out whom another mod gives a home now (a
@@ -1254,7 +1253,6 @@ namespace Houses
 
 		void       Release(RE::FormID a_actor, bool a_early);
 		RE::Actor* Housecarl(int a_hold);
-		int        CarlState(int a_hold);
 
 		// JailWeeks tax days behind: the grown-ups at home go to the hold's jail for JailDays days, the debt served. If any of
 		// them can't be taken away (on a quest, following you), or the hold has no jail, the household pays what it owes
@@ -1419,7 +1417,7 @@ namespace Houses
 		void Collect(int a_weeks, float a_now)
 		{
 			CountResidents(true);
-			std::array<int, Holds::kCount> gold{}, behind{}, houses{}, carlGot{}, carlCut{};
+			std::array<int, Holds::kCount> gold{}, behind{}, houses{};
 			int                            gifts = 0;
 			for (const auto& i : g_catalog) {
 				if (!g_now[i.hold].thane) {
@@ -1438,7 +1436,6 @@ namespace Houses
 				}
 				auto&     s = g_state[cell];
 				const int means = Means(cell);
-				const int before = s.arrears;  // (owed from earlier tax days: the only debt the housecarl comes for)
 				int       paid = 0, due = 0, kind = 0, aheadUsed = 0;
 				for (int w = 0; w < a_weeks; ++w) {
 					if (s.prepaid > 0) {
@@ -1456,16 +1453,6 @@ namespace Houses
 					s.arrears = (std::max)(0, s.arrears + tax - pay);
 					paid += pay;
 				}
-				// the housecarl, on their rounds: a household still behind from earlier tax days gives up more toward that old
-				// debt, CollectorSqueeze percent of a week's means (their cut, CollectorCut percent, before the shares). A
-				// debt run up today stays owed (shown as a debt) till the next tax day
-				int       got = 0;
-				const int old = (std::min)(before, s.arrears);
-				if (g_collect[static_cast<std::size_t>(i.hold)] && old > 0 && CarlState(i.hold) == 1 && !Revoked(i.hold)) {
-					got = (std::min)(old, (std::max)(1, static_cast<int>(std::lround(means * Config::Get().collectorSqueeze / 100.0))));
-					s.arrears -= got;
-					carlGot[i.hold] += got;
-				}
 				const int mine = Yours(cell, paid);
 				s.paid += mine;
 				s.lastPaid = mine;
@@ -1480,22 +1467,13 @@ namespace Houses
 				if (kind < a_weeks) {
 					AddLine(a_now, i, mine, (std::max)(0, due - paid), false, paid - mine);
 				}
-				if (got > 0) {
-					const int cut = static_cast<int>(std::lround(got * Config::Get().collectorCut / 100.0));
-					const int gm = Yours(cell, got - cut);
-					gold[i.hold] += gm;
-					s.paid += gm;
-					carlCut[i.hold] += cut;
-					AddLine(a_now, i, gm, 0, false, got - cut - gm, 3);
-				}
 				if (Config::Get().jailWeeks > 0 && s.behind >= Config::Get().jailWeeks && s.arrears > 0 && !Revoked(i.hold)) {
 					Punish(i, a_now, gold[i.hold]);
 				}
 				if (StandingOn()) {
-					// the household's week: what the tax is to what they can pay (and the housecarl at the door)
+					// the household's week: what the tax is to what they can pay
 					const double burden = means > 0 ? static_cast<double>(tax) / means : 9.0;
 					int          d = burden <= 0.5 ? 3 : burden <= 0.8 ? 1 : burden <= 1.0 ? -1 : -4;
-					d -= got > 0 ? 3 : 0;
 					Nudge(s.mood, d * a_weeks);
 					Nudge(s.mood, s.mood > 0 ? -1 : s.mood < 0 ? 1 : 0);  // (it fades)
 					// content: now and then a week paid ahead, or a gift
@@ -1525,12 +1503,6 @@ namespace Houses
 					continue;
 				}
 				total += gold[h];
-				if (carlGot[h] > 0) {
-					auto* carl = Housecarl(static_cast<int>(h));
-					const std::string who = carl ? carl->GetDisplayFullName() : std::string{};
-					spdlog::info("Collector: {} brought in {} gold of back taxes in {} (cut {})", who, carlGot[h], Holds::kHolds[h].title, carlCut[h]);
-					Notify(Lang::F("msg.collector", who, carlGot[h], Holds::Name(h), carlCut[h]));
-				}
 				spdlog::info("Tax day: {} pays {} gold from {} house{} ({} behind)", Holds::kHolds[h].title, gold[h], houses[h], houses[h] == 1 ? "" : "s", behind[h]);
 				if (Config::Get().msgCollected) {
 					Notify(behind[h] > 0 ? Lang::F("msg.collected.behind", Holds::Name(h), gold[h], behind[h]) : Lang::F("msg.collected", Holds::Name(h), gold[h]));
@@ -2063,7 +2035,7 @@ namespace Houses
 			return out;
 		}
 
-		// ---------------------------------------------------------------- the debt collector: the hold's housecarl
+		// ---------------------------------------------------------------- the holds' housecarls (Thane by a housecarl)
 		// Found by their crime faction (Housecarl<Town>CrimeFaction; the Hearthfire three in Hearthfires.esm)
 		struct Carl
 		{
@@ -2150,13 +2122,6 @@ namespace Houses
 				}
 			}
 			return now;
-		}
-
-		// 0 none in this hold, 1 ready, 2 following you (not collecting), 3 dead
-		int CarlState(int a_hold)
-		{
-			auto* a = Housecarl(a_hold);
-			return !a ? 0 : a->IsDead(false) ? 3 : a->IsPlayerTeammate() ? 2 : 1;
 		}
 
 		bool InGameNow()
@@ -2600,13 +2565,6 @@ namespace Houses
 					a_intfc->WriteRecordData(static_cast<std::uint8_t>((c.door ? 1 : 0) | (c.back ? 2 : 0)));
 				}
 			}
-			if (a_intfc->OpenRecord(kRecCollect, kCosaveVersion)) {
-				std::uint32_t mask = 0;
-				for (std::size_t h = 0; h < Holds::kCount; ++h) {
-					mask |= g_collect[h] ? (1u << h) : 0u;
-				}
-				a_intfc->WriteRecordData(mask);
-			}
 			if (a_intfc->OpenRecord(kRecJarls, kCosaveVersion)) {
 				for (std::size_t h = 0; h < Holds::kCount; ++h) {
 					a_intfc->WriteRecordData(g_standSide[h]);
@@ -2711,7 +2669,6 @@ namespace Houses
 			g_owned.clear();
 			g_jail.clear();
 			g_claims.clear();
-			g_collect = {};
 			g_atInn.clear();
 			g_jarlStanding = {};
 			g_uninstalled = false;
@@ -2880,11 +2837,7 @@ namespace Houses
 						}
 					}
 				} else if (type == kRecCollect) {
-					std::uint32_t mask = 0;
-					a_intfc->ReadRecordData(mask);
-					for (std::size_t h = 0; h < Holds::kCount; ++h) {
-						g_collect[h] = (mask & (1u << h)) != 0;
-					}
+					// (the debt collector is gone: read past it)
 				} else if (type == kRecOwned) {
 					std::uint32_t n = 0;
 					a_intfc->ReadRecordData(n);
@@ -3203,7 +3156,7 @@ namespace Houses
 		v.slotsFree = SlotsFree();
 		v.uninstalled = g_uninstalled;
 		for (std::size_t h = 0; h < Holds::kCount; ++h) {
-			v.holds.push_back({ static_cast<int>(h), g_now[h].thane, Holds::Title(h), Holds::JarlName(h, g_now[h].side), StandingOf(static_cast<int>(h)), CollectorOf(static_cast<int>(h)) });
+			v.holds.push_back({ static_cast<int>(h), g_now[h].thane, Holds::Title(h), Holds::JarlName(h, g_now[h].side), StandingOf(static_cast<int>(h)) });
 		}
 		for (const auto& i : g_catalog) {
 			const auto  cell = i.cell->GetFormID();
@@ -3915,40 +3868,6 @@ namespace Houses
 		return FindTenants(a_hold);
 	}
 
-	bool SetCollector(int a_hold, bool a_on, std::string& a_msg)
-	{
-		if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount)) {
-			return false;
-		}
-		auto* carl = Housecarl(a_hold);
-		if (a_on && !carl) {
-			a_msg = Lang::F("msg.noCarl", Holds::Name(static_cast<std::size_t>(a_hold)));
-			return false;
-		}
-		g_collect[static_cast<std::size_t>(a_hold)] = a_on;
-		const std::string who = carl ? carl->GetDisplayFullName() : std::string{};
-		a_msg = Lang::F(a_on ? "msg.carlOn" : "msg.carlOff", who, Holds::Name(static_cast<std::size_t>(a_hold)));
-		spdlog::info("Collector: {} {} in {}", who, a_on ? "collects" : "no longer collects", Holds::kHolds[static_cast<std::size_t>(a_hold)].title);
-		return true;
-	}
-
-	Collector CollectorOf(int a_hold)
-	{
-		Collector c;
-		if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount)) {
-			return c;
-		}
-		c.state = CarlState(a_hold);
-		if (auto* a = Housecarl(a_hold)) {
-			c.id = a->GetFormID();
-			c.name = a->GetDisplayFullName();
-			auto* base = a->GetActorBase();
-			c.female = base && base->IsFemale();
-		}
-		c.on = g_collect[static_cast<std::size_t>(a_hold)];
-		return c;
-	}
-
 	bool LetOut(RE::FormID a_actor, std::string& a_msg)
 	{
 		const auto it = g_jail.find(a_actor);
@@ -4009,7 +3928,6 @@ namespace Houses
 				ApplyName(*i);
 			}
 		}
-		g_collect = {};
 		g_others.clear();
 		g_uninstalled = true;
 		SyncOverdue();

@@ -4,7 +4,7 @@
 // SKSE Menu Framework: "Hearthlord" with two pages.
 //   Holdings - the houses of the holds where you're Thane: their taxes, what they can pay and owe, who lives there,
 //              kicking people out and letting them back in, moving them, buying houses, new tenants, jail, the
-//              collector, standing (the same as Tenants, for when Magelight UI isn't there)
+//              standing (the same as Tenants, for when Magelight UI isn't there)
 //   Settings - the key (Bind / Unbind), tax day, back pay, the most tax, the default tax, the message, the language
 #include "Menu.h"
 #include "BuildFlags.h"
@@ -310,17 +310,6 @@ namespace Menu
 							UI::TextDisabled("%s", Lang::F("menu.town", town, Band(o, false), o).c_str());
 						}
 					}
-					if (hold.carl.state > 0 && hold.carl.state != 3) {
-						bool on = hold.carl.on;
-						if (UI::Checkbox(Lang::F("menu.collector", hold.carl.name).c_str(), &on)) {
-							const int i = hold.i;
-							Do([i, on](std::string& m) { Houses::SetCollector(i, on, m); });
-						}
-						if (hold.carl.state == 2 && hold.carl.on) {
-							UI::SameLine();
-							UI::TextColored(kWarn, "%s", L("menu.collectorAway"));
-						}
-					}
 					static std::array<int, Holds::kCount> all{};
 					UI::SetNextItemWidth(200.0f);
 					UI::SliderInt(W("menu.taxEvery").c_str(), &all[hold.i], 0, Config::Get().maxTax, Lang::T("menu.taxFormat").c_str());
@@ -413,9 +402,6 @@ namespace Menu
 			c |= UI::SliderInt(W("set.finePct").c_str(), &v.finePercent, 0, 300, "%d%%");
 			c |= UI::SliderInt(W("set.innBeds").c_str(), &v.innBeds, 0, 20);
 			Hint(Lang::T("set.innBeds.hint"));
-			c |= UI::SliderInt(W("set.squeeze").c_str(), &v.collectorSqueeze, 0, 200, "%d%%");
-			c |= UI::SliderInt(W("set.carlCut").c_str(), &v.collectorCut, 0, 100, "%d%%");
-			Hint(Lang::T("set.collector.hint"));
 			c |= UI::Checkbox(W("set.standing").c_str(), &v.standing);
 			Hint(Lang::T("set.standing.hint"));
 			if (UI::SliderInt(W("set.maxTax").c_str(), &v.maxTax, 10, 2000)) {

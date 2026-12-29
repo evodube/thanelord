@@ -84,15 +84,6 @@ namespace Houses
 		std::vector<std::pair<std::string, int>> towns;  // each town's opinion
 	};
 
-	struct Collector  // a hold's debt collector: its housecarl
-	{
-		RE::FormID  id = 0;
-		std::string name;
-		bool        female = false;
-		int         state = 0;   // 0 no housecarl in this hold, 1 ready, 2 following you (not collecting), 3 dead
-		bool        on = false;  // collecting on tax day
-	};
-
 	struct HoldRow
 	{
 		int         i = 0;
@@ -100,7 +91,6 @@ namespace Houses
 		std::string title;
 		std::string jarl;
 		Standing    stand;
-		Collector   carl;
 	};
 
 	struct Line  // the account: a tax day's take from a house
@@ -180,8 +170,6 @@ namespace Houses
 	std::vector<Candidate> People(int a_hold);              // a hold's people without a house of their own (and the orphans)
 	bool                   HandOver(RE::FormID a_actor, std::string& a_msg);  // someone moved or kicked out: another mod gives them a home now
 	bool                   TakeBack(RE::FormID a_actor, std::string& a_msg);  // back to Hearthlord's home for them
-	bool      SetCollector(int a_hold, bool a_on, std::string& a_msg);
-	Collector CollectorOf(int a_hold);
 	Standing  StandingOf(int a_hold);
 	// Before removing Hearthlord from a save: everyone home (out of jail, the streets and other houses), no one following
 	// you, the beds, doors and names given back; then Hearthlord stays idle until Resume. a_msg says what's left

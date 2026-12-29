@@ -84,7 +84,7 @@ namespace WebUi
 				days.push_back(Lang::Day(d));
 			}
 			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
-				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "ownedShare", c.ownedJarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "squeeze", c.collectorSqueeze }, { "innBeds", c.innBeds }, { "standing", c.standing }, { "carlCut", c.collectorCut }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
+				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "ownedShare", c.ownedJarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "innBeds", c.innBeds }, { "standing", c.standing }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
 				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "sceneMod", InKind::Mod() }, { "favorsWith", c.favorsWith }, { "scenes", json::array({ InKind::Has(0), InKind::Has(1) }) }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding }, { "hub", !Hub::OwnKeyOn() },
 				{ "uiScale", c.uiScale }, { "fontScale", c.fontScale }, { "scrollSpeed", c.scrollSpeed } };
 			json holds = json::array();
@@ -108,9 +108,6 @@ namespace WebUi
 							towns.push_back({ { "name", name }, { "o", o } });
 						}
 						return json{ { "jarl", st.jarl }, { "warned", st.warned }, { "revoked", st.revoked }, { "share", st.share }, { "shareOwned", st.shareOwned }, { "towns", std::move(towns) } };
-					}() }, { "carl", [&] {
-						const auto c = Houses::CollectorOf(h.i);
-						return json{ { "id", c.id }, { "name", c.name }, { "f", c.female }, { "state", c.state }, { "on", c.on } };
 					}() } });
 			}
 			j["holds"] = std::move(holds);
@@ -216,9 +213,6 @@ namespace WebUi
 				Call("tlPeople", json{ { "hold", hold }, { "list", std::move(list) } }.dump(-1, ' ', false, json::error_handler_t::replace));
 			} else if (k == "moveIn") {
 				const bool ok = Houses::MoveTo(Id(m, "from"), Id(m, "id"), Id(m, "house"), msg);
-				Toast(msg, ok ? "" : "warn");
-			} else if (k == "collector") {
-				const bool ok = Houses::SetCollector(m.value("hold", -1), m.value("on", 0) != 0, msg);
 				Toast(msg, ok ? "" : "warn");
 			} else if (k == "buy") {
 				const bool ok = Houses::Buy(Id(m, "house"), msg);

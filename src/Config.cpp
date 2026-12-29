@@ -65,8 +65,6 @@ namespace Config
 		g_s.jailWeeks = std::clamp(ReadInt("Debts", "JailWeeks", d.jailWeeks), 0, 52);
 		g_s.jailDays = std::clamp(ReadInt("Debts", "JailDays", d.jailDays), 1, 30);
 		g_s.finePercent = std::clamp(ReadInt("Debts", "FinePercent", d.finePercent), 0, 500);
-		g_s.collectorSqueeze = std::clamp(ReadInt("Debts", "CollectorSqueeze", d.collectorSqueeze), 0, 200);
-		g_s.collectorCut = std::clamp(ReadInt("Debts", "CollectorCut", d.collectorCut), 0, 100);
 		g_s.innBeds = std::clamp(ReadInt("Taxes", "InnBeds", d.innBeds), 0, 20);
 		g_s.standing = ReadInt("Standing", "On", d.standing ? 1 : 0) != 0;
 		g_s.uiScale = std::clamp(ReadInt("Interface", "UiScale", d.uiScale), 70, 130);
@@ -96,8 +94,6 @@ namespace Config
 		Write("Debts", "JailWeeks", std::to_string(g_s.jailWeeks));
 		Write("Debts", "JailDays", std::to_string(g_s.jailDays));
 		Write("Debts", "FinePercent", std::to_string(g_s.finePercent));
-		Write("Debts", "CollectorSqueeze", std::to_string(g_s.collectorSqueeze));
-		Write("Debts", "CollectorCut", std::to_string(g_s.collectorCut));
 		Write("Taxes", "InnBeds", std::to_string(g_s.innBeds));
 		Write("Standing", "On", g_s.standing ? "1" : "0");
 		Write("Interface", "UiScale", std::to_string(g_s.uiScale));
