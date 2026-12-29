@@ -1438,6 +1438,7 @@ namespace Houses
 				}
 				auto&     s = g_state[cell];
 				const int means = Means(cell);
+				const int before = s.arrears;  // (owed from earlier tax days: the only debt the housecarl comes for)
 				int       paid = 0, due = 0, kind = 0, aheadUsed = 0;
 				for (int w = 0; w < a_weeks; ++w) {
 					if (s.prepaid > 0) {
@@ -1455,11 +1456,13 @@ namespace Houses
 					s.arrears = (std::max)(0, s.arrears + tax - pay);
 					paid += pay;
 				}
-				// the housecarl, on their rounds: a household behind gives up more toward its debt, CollectorSqueeze percent
-				// of a week's means (their cut, CollectorCut percent, before the shares)
-				int got = 0;
-				if (g_collect[static_cast<std::size_t>(i.hold)] && s.arrears > 0 && CarlState(i.hold) == 1 && !Revoked(i.hold)) {
-					got = (std::min)(s.arrears, (std::max)(1, static_cast<int>(std::lround(means * Config::Get().collectorSqueeze / 100.0))));
+				// the housecarl, on their rounds: a household still behind from earlier tax days gives up more toward that old
+				// debt, CollectorSqueeze percent of a week's means (their cut, CollectorCut percent, before the shares). A
+				// debt run up today stays owed (shown as a debt) till the next tax day
+				int       got = 0;
+				const int old = (std::min)(before, s.arrears);
+				if (g_collect[static_cast<std::size_t>(i.hold)] && old > 0 && CarlState(i.hold) == 1 && !Revoked(i.hold)) {
+					got = (std::min)(old, (std::max)(1, static_cast<int>(std::lround(means * Config::Get().collectorSqueeze / 100.0))));
 					s.arrears -= got;
 					carlGot[i.hold] += got;
 				}
