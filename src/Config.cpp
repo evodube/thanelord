@@ -70,6 +70,7 @@ namespace Config
 		g_s.standing = ReadInt("Standing", "On", d.standing ? 1 : 0) != 0;
 		g_s.uiScale = std::clamp(ReadInt("Interface", "UiScale", d.uiScale), 70, 130);
 		g_s.fontScale = std::clamp(ReadInt("Interface", "FontScale", d.fontScale), 60, 150);
+		g_s.scrollSpeed = std::clamp(ReadInt("Interface", "ScrollSpeed", d.scrollSpeed), 50, 500);
 		g_s.msgCollected = ReadInt("Messages", "Collected", d.msgCollected ? 1 : 0) != 0;
 		spdlog::info("Settings: key {}, taxes collected each {} (up to {} weeks of back pay), at most {} gold a week a house, {} until set",
 			KeyName(g_s.key), kDays[g_s.taxDay], g_s.backPayWeeks, g_s.maxTax, g_s.defaultTax);
@@ -99,6 +100,7 @@ namespace Config
 		Write("Standing", "On", g_s.standing ? "1" : "0");
 		Write("Interface", "UiScale", std::to_string(g_s.uiScale));
 		Write("Interface", "FontScale", std::to_string(g_s.fontScale));
+		Write("Interface", "ScrollSpeed", std::to_string(g_s.scrollSpeed));
 		Write("Messages", "Collected", g_s.msgCollected ? "1" : "0");
 	}
 

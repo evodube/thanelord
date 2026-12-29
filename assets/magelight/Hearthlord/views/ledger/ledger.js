@@ -56,7 +56,7 @@
 		"ui.set.key": "The key", "ui.set.key.s": "Press it anywhere: Tenants open as you left them.",
 		"ui.set.hub": "In Hearthhub's launcher: this key is off, open Tenants from Hearthhub.",
 		"ui.set.uiScale": "Size", "ui.set.uiScale.s": "How big everything in Tenants is drawn (it still fills the screen).",
-		"ui.set.fontScale": "Text size", "ui.set.fontScale.s": "Every word and figure in Tenants.",
+		"ui.set.fontScale": "Text size", "ui.set.fontScale.s": "Every word and figure in Tenants.", "ui.set.scrollSpeed": "Scroll speed", "ui.set.scrollSpeed.s": "How far the mouse wheel scrolls Tenants with each turn.",
 		"ui.set.bind": "Bind", "ui.set.unbind": "Unbind", "ui.set.press": "Press a key (Esc: never mind)", "ui.set.unbound": "Unbound",
 		"ui.set.taxDay": "Tax day", "ui.set.taxDay.s": "Taxes are collected from 8 in the morning.",
 		"ui.set.backPay": "Back pay", "ui.set.backPay.s": "Tax days slept or travelled through are collected at once, up to this many.",
@@ -482,6 +482,7 @@
 		x += row(t("ui.set.defaultTax"), t("ui.set.defaultTax.s"), step("defaultTax", c.defaultTax, tf("ui.set.gold", { gold: num(c.defaultTax) })));
 		x += row(t("ui.set.uiScale"), t("ui.set.uiScale.s"), step("uiScale", c.uiScale, c.uiScale + "%"));
 		x += row(t("ui.set.fontScale"), t("ui.set.fontScale.s"), step("fontScale", c.fontScale, c.fontScale + "%"));
+		x += row(t("ui.set.scrollSpeed"), t("ui.set.scrollSpeed.s"), step("scrollSpeed", c.scrollSpeed || 200, (c.scrollSpeed || 200) + "%"));
 		x += "</div></div>";
 		if (c.testing) {
 			x += '<div class="sheet testing mt"><h2>' + esc(t("ui.test")) + '<span class="aside">' + esc(t("ui.test.s")) + '</span></h2><div class="row">' +
@@ -731,7 +732,7 @@
 		taxDay: (el) => { const v = +el.dataset.v; cfg("taxDay", v); S.cfg.taxDay = v; sound("uimenufocus"); render("keep"); },
 		cfgStep: (el) => {
 			const n = el.dataset.n, d = +el.dataset.v, c = S.cfg;
-			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax], uiScale: ["uiScale", 5, 70, 130], fontScale: ["fontScale", 5, 60, 150], jarlShare: ["jarlShare", 5, 0, 100], ownedShare: ["ownedShare", 5, 0, 100], jailWeeks: ["jailWeeks", 1, 0, 12], innBeds: ["innBeds", 1, 0, 20], jailDays: ["jailDays", 1, 1, 30], finePct: ["finePct", 10, 0, 300] };
+			const map = { backPay: ["backPay", 1, 1, 52], maxTax: ["maxTax", 50, 50, 2000], defaultTax: ["defaultTax", 5, 0, c.maxTax], uiScale: ["uiScale", 5, 70, 130], fontScale: ["fontScale", 5, 60, 150], scrollSpeed: ["scrollSpeed", 25, 50, 500], jarlShare: ["jarlShare", 5, 0, 100], ownedShare: ["ownedShare", 5, 0, 100], jailWeeks: ["jailWeeks", 1, 0, 12], innBeds: ["innBeds", 1, 0, 20], jailDays: ["jailDays", 1, 1, 30], finePct: ["finePct", 10, 0, 300] };
 			const m = map[n]; if (!m) return;
 			c[m[0]] = Math.max(m[2], Math.min(m[3], c[m[0]] + d * m[1]));
 			if (n === "maxTax") c.defaultTax = Math.min(c.defaultTax, c.maxTax);
@@ -887,6 +888,21 @@
 	// ------------------------------------------------------------ scale to the window
 	// the Size setting: the rolls drawn bigger or smaller, laid out on a stage that much smaller or bigger, so they still
 	// fill their part of the screen; Text size: every font (the CSS sizes are calc(N * var(--fs)))
+	// the mouse wheel, faster (or slower) by Settings' Scroll speed: the nearest box that scrolls takes it
+	document.addEventListener("wheel", (e) => {
+		const k = (S && S.cfg && +S.cfg.scrollSpeed ? +S.cfg.scrollSpeed : 200) / 100;
+		if (k === 1 || e.ctrlKey || (e.target && e.target.type === "range")) return;
+		let el = e.target;
+		for (; el && el !== document.body; el = el.parentElement) {
+			const st = getComputedStyle(el);
+			if (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 1) break;
+		}
+		if (!el || el === document.body) el = document.scrollingElement;
+		if (!el) return;
+		const line = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? el.clientHeight : 1;
+		e.preventDefault();
+		el.scrollTop += e.deltaY * line * k;
+	}, { passive: false });
 	const uiSize = () => Math.min(1.3, Math.max(0.7, S && S.cfg ? (+S.cfg.uiScale || 90) / 100 : 0.9));
 	const fontSize = () => Math.min(1.5, Math.max(0.6, S && S.cfg ? (+S.cfg.fontScale || 80) / 100 : 0.8));
 	let fitted = "";

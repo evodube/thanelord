@@ -34,6 +34,7 @@ namespace Config
 		// [Interface]
 		int  uiScale = 90;        // the rolls' size, percent of the screen they'd fill (70-130)
 		int  fontScale = 80;      // the rolls' text size, percent (60-150)
+		int  scrollSpeed = 200;   // the mouse wheel in Tenants, percent of a browser's usual step (50-500)
 		// [Messages]
 		bool msgCollected = true; // "Taxes from Whiterun: 140 gold (2 households behind)."
 	};

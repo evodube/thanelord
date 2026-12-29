@@ -86,7 +86,7 @@ namespace WebUi
 			j["cfg"] = { { "key", c.key }, { "keyName", Config::KeyName(c.key) }, { "taxDay", c.taxDay }, { "days", days },
 				{ "backPay", c.backPayWeeks }, { "jarlShare", c.jarlShare }, { "ownedShare", c.ownedJarlShare }, { "jailWeeks", c.jailWeeks }, { "jailDays", c.jailDays }, { "finePct", c.finePercent }, { "squeeze", c.collectorSqueeze }, { "innBeds", c.innBeds }, { "standing", c.standing }, { "carlCut", c.collectorCut }, { "maxTax", c.maxTax }, { "defaultTax", c.defaultTax }, { "msg", c.msgCollected },
 				{ "inKind", c.inKind }, { "manualScenes", c.manualScenes }, { "ostim", InKind::Available() }, { "sceneMod", InKind::Mod() }, { "scenes", json::array({ InKind::Has(0), InKind::Has(1) }) }, { "testing", TL_TESTING != 0 }, { "testThane", Houses::Test::Any() }, { "binding", g_binding }, { "hub", !Hub::OwnKeyOn() },
-				{ "uiScale", c.uiScale }, { "fontScale", c.fontScale } };
+				{ "uiScale", c.uiScale }, { "fontScale", c.fontScale }, { "scrollSpeed", c.scrollSpeed } };
 			json holds = json::array();
 			for (const auto& h : v.holds) {
 				int n = 0, weekly = 0, behind = 0, out = 0;
@@ -277,6 +277,8 @@ namespace WebUi
 					c.uiScale = std::clamp(v, 70, 130);
 				} else if (n == "fontScale") {
 					c.fontScale = std::clamp(v, 60, 150);
+				} else if (n == "scrollSpeed") {
+					c.scrollSpeed = std::clamp(v, 50, 500);
 				} else if (n == "sceneMod") {
 					c.sceneMod = std::clamp(v, 0, 1);
 				} else if (n == "manualScenes") {

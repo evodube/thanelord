@@ -443,6 +443,7 @@ namespace Menu
 			UI::SeparatorText(L("set.interface"));
 			c |= UI::SliderInt(W("set.uiScale").c_str(), &v.uiScale, 70, 130, "%d%%");
 			c |= UI::SliderInt(W("set.fontScale").c_str(), &v.fontScale, 60, 150, "%d%%");
+			c |= UI::SliderInt(W("set.scrollSpeed").c_str(), &v.scrollSpeed, 50, 500, "%d%%");
 			Hint(Lang::T("set.interface.hint"));
 
 			UI::SeparatorText(L("set.messages"));
