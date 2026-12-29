@@ -17,6 +17,8 @@ namespace EspIds
 	inline constexpr RE::FormID    kEarnBackInfo = 0x80F;       // INFO: kicked out, "You can earn your way back home in other ways." (goodbye)
 	inline constexpr RE::FormID    kReturnPrice = 0x808;      // GLOB TLReturnPrice: the price above, for whoever's under the crosshair
 	inline constexpr RE::FormID    kInKindOn = 0x809;            // GLOB TLInKindOn: 1 while paying in kind is offered
+	inline constexpr RE::FormID    kFavorsWomen = 0x823;          // GLOB TLFavorsWomen: 1 while women offer sexual favors
+	inline constexpr RE::FormID    kFavorsMen = 0x824;            // GLOB TLFavorsMen: 1 while men offer sexual favors
 	inline constexpr RE::FormID    kEscortFaction = 0x810;          // FACT TLEscortFaction: following you to a spot
 	inline constexpr RE::FormID    kMovedFaction = 0x819;            // FACT TLMovedFaction: moved into another house (nights there)
 	inline constexpr RE::FormID    kInnLink = 0x81C;                 // KYWD TLInnLink: a spot inside the inn (kicked out, nights there)

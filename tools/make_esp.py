@@ -106,6 +106,8 @@ INN_KW = 0x81C        # KYWD TLInnLink: someone kicked out, linked to a spot ins
 INN = 0x81D           # FACT TLInnFaction: kicked out, with a place at the inn for the night (the DLL: 4 an inn at most)
 INN_SLEEP = 0x81E     # PACK TLInnSleep: asleep at the inn (a free bed if there is one), 22:00 to 6:00
 INN_EVENING = 0x81F   # PACK TLInnEvening: about the inn, 20:00 to 8:00
+FAVORS_F = 0x823      # GLOB TLFavorsWomen: 1 while sexual favors are offered by women (Settings: women, or both)
+FAVORS_M = 0x824      # GLOB TLFavorsMen: 1 while sexual favors are offered by men (Settings: men, or both)
 # the lines: (edid, branch, topic, info, the player's line, the answer). <Global=TLReturnPrice> is the price, filled in
 # by the game (the quest lists the global under its text display globals)
 LINES = [
@@ -254,30 +256,35 @@ def build():
         ("DATA", struct.pack("<I", 0x1)),  # (hidden from the player)
         ("CRVA", bytes(20))])
     globs = [record("GLOB", OWN | RETURN_PRICE, [("EDID", zstr("TLReturnPrice")), ("FNAM", b"s"), ("FLTV", struct.pack("<f", 0.0))]),
-             record("GLOB", OWN | INKIND_ON, [("EDID", zstr("TLInKindOn")), ("FNAM", b"s"), ("FLTV", struct.pack("<f", 0.0))])]
+             record("GLOB", OWN | INKIND_ON, [("EDID", zstr("TLInKindOn")), ("FNAM", b"s"), ("FLTV", struct.pack("<f", 0.0))]),
+             record("GLOB", OWN | FAVORS_F, [("EDID", zstr("TLFavorsWomen")), ("FNAM", b"s"), ("FLTV", struct.pack("<f", 1.0))]),
+             record("GLOB", OWN | FAVORS_M, [("EDID", zstr("TLFavorsMen")), ("FNAM", b"s"), ("FLTV", struct.pack("<f", 1.0))])]
 
-    def ctda(func, param, value, op=0):
-        # on the one spoken to: GetInFaction (71) / GetFactionRank (73) / GetGlobalValue (74)
-        return ("CTDA", struct.pack("<B3sfHHIIIIi", op << 5, b"\0\0\0", float(value), func, 0, param, 0, 0, 0, -1))
+    def ctda(func, param, value, op=0, orr=False):
+        # on the one spoken to: GetInFaction (71) / GetFactionRank (73) / GetGlobalValue (74) / GetIsSex (130); orr: OR'd
+        # with the next (the game reads OR'd runs first, then ANDs them)
+        return ("CTDA", struct.pack("<B3sfHHIIIIi", (op << 5) | (1 if orr else 0), b"\0\0\0", float(value), func, 0, param, 0, 0, 0, -1))
 
     # IsChild (365) == 0 on every line: never offered to a child, whatever the factions say (the DLL also never puts a
     # child in TLOverdueFaction or at rank 0 of TLEvictedFaction, and refuses any OStim scene with one)
     adult = ctda(365, 0, 0)
     free = ctda(71, OWN | ESCORT, 0)  # (not already following you)
+    # Sexual favors with women, men or both (Settings): (a man, or women on) and (a woman, or men on)
+    sex = [ctda(130, 0, 1, orr=True), ctda(74, OWN | FAVORS_F, 1), ctda(130, 1, 1, orr=True), ctda(74, OWN | FAVORS_M, 1)]
     following = ctda(71, OWN | ESCORT, 1)
     conds = {
         # overdue: in TLOverdueFaction (the DLL keeps them there)
-        "TLPayInKind": [ctda(71, OWN | OVERDUE, 1), free, adult],
+        "TLPayInKind": [ctda(71, OWN | OVERDUE, 1), free, adult] + sex,
         # kicked out, a grown-up: rank 0 in TLEvictedFaction (a child is rank 1), and their household owed something
         # (TLReturnPrice > 0: the DLL sets 0 for someone kicked out owing nothing)
         "TLBuyBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | RETURN_PRICE, 0, op=2), adult],
         # kicked out, and paying in kind offered
-        "TLEarnBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | INKIND_ON, 1), free, adult],
+        "TLEarnBack": [ctda(73, OWN | FACTION, 0), ctda(74, OWN | INKIND_ON, 1), free, adult] + sex,
         # following you to a spot
         "TLSpot": [following, adult],
         "TLNeverMind": [following, adult],
         # in jail for the household's debts (rank 4), sexual favors offered: a deal
-        "TLJailDeal": [ctda(73, OWN | FACTION, 4), ctda(74, OWN | INKIND_ON, 1), free, adult],
+        "TLJailDeal": [ctda(73, OWN | FACTION, 4), ctda(74, OWN | INKIND_ON, 1), free, adult] + sex,
     }
     branches, dials = [], b""
     for edid, br, tp, inf, prompt, answer in LINES:
@@ -335,6 +342,8 @@ namespace EspIds
 	inline constexpr RE::FormID    kEarnBackInfo = 0x{LINES[2][3]:03X};       // INFO: kicked out, "You can earn your way back home in other ways." (goodbye)
 	inline constexpr RE::FormID    kReturnPrice = 0x{RETURN_PRICE:03X};      // GLOB TLReturnPrice: the price above, for whoever's under the crosshair
 	inline constexpr RE::FormID    kInKindOn = 0x{INKIND_ON:03X};            // GLOB TLInKindOn: 1 while paying in kind is offered
+	inline constexpr RE::FormID    kFavorsWomen = 0x{FAVORS_F:03X};          // GLOB TLFavorsWomen: 1 while women offer sexual favors
+	inline constexpr RE::FormID    kFavorsMen = 0x{FAVORS_M:03X};            // GLOB TLFavorsMen: 1 while men offer sexual favors
 	inline constexpr RE::FormID    kEscortFaction = 0x{ESCORT:03X};          // FACT TLEscortFaction: following you to a spot
 	inline constexpr RE::FormID    kMovedFaction = 0x{MOVED:03X};            // FACT TLMovedFaction: moved into another house (nights there)
 	inline constexpr RE::FormID    kInnLink = 0x{INN_KW:03X};                 // KYWD TLInnLink: a spot inside the inn (kicked out, nights there)

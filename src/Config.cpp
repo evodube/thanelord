@@ -58,6 +58,7 @@ namespace Config
 		g_s.inKind = ReadInt("Taxes", "InKind", d.inKind ? 1 : 0) != 0;
 		g_s.manualScenes = ReadInt("Taxes", "ManualScenes", d.manualScenes ? 1 : 0) != 0;
 		g_s.sceneMod = std::clamp(ReadInt("Taxes", "SceneMod", d.sceneMod), 0, 1);
+		g_s.favorsWith = std::clamp(ReadInt("Taxes", "FavorsWith", d.favorsWith), 0, 2);
 		g_s.jarlShare = std::clamp(ReadInt("Taxes", "JarlShare", d.jarlShare), 0, 100);
 		g_s.ownedJarlShare = std::clamp(ReadInt("Taxes", "OwnedJarlShare", d.ownedJarlShare), 0, 100);
 		g_s.buyPrice = std::clamp(ReadInt("Taxes", "BuyPrice", d.buyPrice), 10, 1000);
@@ -88,6 +89,7 @@ namespace Config
 		Write("Taxes", "InKind", g_s.inKind ? "1" : "0");
 		Write("Taxes", "ManualScenes", g_s.manualScenes ? "1" : "0");
 		Write("Taxes", "SceneMod", std::to_string(g_s.sceneMod));
+		Write("Taxes", "FavorsWith", std::to_string(g_s.favorsWith));
 		Write("Taxes", "JarlShare", std::to_string(g_s.jarlShare));
 		Write("Taxes", "OwnedJarlShare", std::to_string(g_s.ownedJarlShare));
 		Write("Taxes", "BuyPrice", std::to_string(g_s.buyPrice));

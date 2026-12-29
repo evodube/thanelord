@@ -74,7 +74,7 @@
 		"ui.overdue": "Overdue", "ui.overdue.s": "Talk to them in person: \"You can pay your taxes in other ways.\"",
 		"ui.chip.inKind": "Paid in favors", "ui.prepaid": "The next tax day is already paid in sexual favors.", "ui.acct.inKind": "sexual favors",
 		"ui.set.inKind": "Sexual favors", "ui.set.inKind.s": "Overdue tenants can be told in person \"You can pay your taxes in other ways.\": they follow you to a spot, and an OStim scene there settles what they owe.",
-		"ui.set.scene": "Scenes with", "ui.set.scene.s": "Which framework the scenes go through. OStim is the default; SexLab when OStim isn't installed, or if you pick it.", "ui.set.manual": "Pick the scenes yourself", "ui.set.manual.s": "OStim's auto mode off for these scenes: you choose each one.",
+		"ui.set.favors": "With", "ui.set.favors.s": "Who offers sexual favors: women, men or both.", "ui.set.favors.0": "Both", "ui.set.favors.1": "Women", "ui.set.favors.2": "Men", "ui.set.scene": "Scenes with", "ui.set.scene.s": "Which framework the scenes go through. OStim is the default; SexLab when OStim isn't installed, or if you pick it.", "ui.set.manual": "Pick the scenes yourself", "ui.set.manual.s": "OStim's auto mode off for these scenes: you choose each one.",
 	};
 	let LANG = {};
 	const t = (k) => LANG[k] || EN[k] || k;
@@ -473,6 +473,8 @@
 		x += row(t("ui.set.msg"), t("ui.set.msg.s"), '<button class="switch' + (c.msg ? " on" : "") + '" data-act="msg"></button>');
 		x += row(t("ui.set.standing"), t("ui.set.standing.s"), '<button class="switch' + (c.standing ? " on" : "") + '" data-act="standingCfg"></button>');
 		if (c.ostim) x += row(t("ui.set.inKind"), t("ui.set.inKind.s"), '<button class="switch' + (c.inKind ? " on" : "") + '" data-act="inKindCfg"></button>');
+		if (c.ostim && c.inKind) x += row(t("ui.set.favors"), t("ui.set.favors.s"), '<div class="seg">' + [0, 1, 2].map((i) =>
+			'<button class="' + ((c.favorsWith || 0) === i ? "on" : "") + '" data-act="favorsCfg" data-v="' + i + '">' + esc(t("ui.set.favors." + i)) + "</button>").join("") + "</div>");
 		if (c.ostim && c.inKind && c.scenes && c.scenes[0] && c.scenes[1]) x += row(t("ui.set.scene"), t("ui.set.scene.s"), '<div class="seg">' + ["OStim", "SexLab"].map((n, i) =>
 			'<button class="' + (c.sceneMod === i ? "on" : "") + '" data-act="sceneCfg" data-v="' + i + '">' + n + "</button>").join("") + "</div>");
 		if (c.ostim && c.inKind && c.sceneMod === 0) x += row(t("ui.set.manual"), t("ui.set.manual.s"), '<button class="switch' + (c.manualScenes ? " on" : "") + '" data-act="manualCfg"></button>');
@@ -743,6 +745,7 @@
 		resume: () => { act("resume", {}); if (!IN_GAME) { S.uninstalled = false; render(); } },
 		standingCfg: () => { S.cfg.standing = !S.cfg.standing; cfg("standing", S.cfg.standing ? 1 : 0); render("keep"); },
 		inKindCfg: () => { S.cfg.inKind = !S.cfg.inKind; cfg("inKind", S.cfg.inKind ? 1 : 0); render("keep"); },
+		favorsCfg: (el) => { S.cfg.favorsWith = +el.dataset.v; cfg("favorsWith", S.cfg.favorsWith); render("keep"); },
 		sceneCfg: (el) => { S.cfg.sceneMod = +el.dataset.v; cfg("sceneMod", S.cfg.sceneMod); render("keep"); },
 		manualCfg: () => { S.cfg.manualScenes = !S.cfg.manualScenes; cfg("manualScenes", S.cfg.manualScenes ? 1 : 0); render("keep"); },
 		testThane: (el) => { act("testThane", { v: +el.dataset.v }); },

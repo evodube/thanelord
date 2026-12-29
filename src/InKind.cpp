@@ -128,6 +128,13 @@ namespace InKind
 	}
 
 	bool Available() { return g_ostim || g_sexlab; }
+	bool Offers(RE::Actor* a)
+	{
+		auto*      base = a ? a->GetActorBase() : nullptr;
+		const bool woman = base && base->IsFemale();
+		const int  with = Config::Get().favorsWith;
+		return base && (with == 0 || (with == 1 && woman) || (with == 2 && !woman));
+	}
 	bool Has(int a_mod) { return a_mod == 0 ? g_ostim : a_mod == 1 ? g_sexlab : false; }
 	int  Mod()
 	{
@@ -180,6 +187,9 @@ namespace InKind
 		}
 		if (IsMinor(a)) {
 			return Lang::T("why.child");
+		}
+		if (!Offers(a)) {
+			return Lang::T("kind.notWith");
 		}
 		if (a->IsDead(false) || a->IsHostileToActor(player)) {
 			return Lang::T("kind.unwilling");

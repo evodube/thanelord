@@ -428,6 +428,15 @@ namespace Menu
 			if (InKind::Available()) {
 				c |= UI::Checkbox(W("set.inKind").c_str(), &v.inKind);
 				Hint(Lang::T("set.inKind.hint"));
+				if (v.inKind) {
+					UI::Text("%s", L("set.favorsWith"));
+					UI::SameLine();
+					c |= UI::RadioButton(W("set.favorsWith.both").c_str(), &v.favorsWith, 0);
+					UI::SameLine();
+					c |= UI::RadioButton(W("set.favorsWith.women").c_str(), &v.favorsWith, 1);
+					UI::SameLine();
+					c |= UI::RadioButton(W("set.favorsWith.men").c_str(), &v.favorsWith, 2);
+				}
 				if (v.inKind && InKind::Has(0) && InKind::Has(1)) {
 					c |= UI::RadioButton(W("set.scene.ostim").c_str(), &v.sceneMod, 0);
 					UI::SameLine();

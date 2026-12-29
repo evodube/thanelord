@@ -2199,6 +2199,8 @@ namespace Houses
 		RE::FormID      g_earnBackInfo = 0;
 		RE::TESGlobal*  g_returnPrice = nullptr;  // TLReturnPrice: shown in "Pay me <price> gold and you can go home."
 		RE::TESGlobal*  g_inKindOn = nullptr;     // TLInKindOn: the kicked-out's in-kind line shows while it's 1
+		RE::TESGlobal*  g_favorsWomen = nullptr;  // TLFavorsWomen / TLFavorsMen: who the lines show to (Settings' "with")
+		RE::TESGlobal*  g_favorsMen = nullptr;
 
 		// Following you to a spot: whoever said yes to a scene follows you (TLEscortFaction gates TLEscortQuest's follow,
 		// its one alias filled with them) until you tell them the spot is good enough (held still there, then the scene)
@@ -2406,7 +2408,7 @@ namespace Houses
 					if (!a) {
 						continue;
 					}
-					const bool want = owe.contains(a->GetFormID()) && !InKind::IsMinor(a.get());  // (never a child)
+					const bool want = owe.contains(a->GetFormID()) && !InKind::IsMinor(a.get()) && InKind::Offers(a.get());  // (never a child; women, men or both)
 					const bool in = a->IsInFaction(g_overdueFaction);
 					if (want && !in) {
 						a->AddToFaction(g_overdueFaction, 0);
@@ -3005,6 +3007,12 @@ namespace Houses
 		g_earnBackInfo = earn ? earn->GetFormID() : Ours(EspIds::kEarnBackInfo);
 		g_returnPrice = price ? price->As<RE::TESGlobal>() : nullptr;
 		g_inKindOn = on ? on->As<RE::TESGlobal>() : nullptr;
+		if (auto* f = Local(EspIds::kFavorsWomen)) {
+			g_favorsWomen = f->As<RE::TESGlobal>();
+		}
+		if (auto* m = Local(EspIds::kFavorsMen)) {
+			g_favorsMen = m->As<RE::TESGlobal>();
+		}
 		auto* escort = Local(EspIds::kEscortFaction);
 		auto* equest = Local(EspIds::kEscortQuest);
 		auto* spot = Local(EspIds::kSpotInfo);
@@ -3130,6 +3138,11 @@ namespace Houses
 		Portraits::Tick();
 		if (g_inKindOn) {
 			g_inKindOn->value = Config::Get().inKind && InKind::Available() ? 1.0f : 0.0f;
+		}
+		if (g_favorsWomen && g_favorsMen) {
+			const int with = Config::Get().favorsWith;
+			g_favorsWomen->value = with != 2 ? 1.0f : 0.0f;
+			g_favorsMen->value = with != 1 ? 1.0f : 0.0f;
 		}
 		const float now = GameDays();
 		const bool  otherDay = static_cast<std::int64_t>(std::floor(g_nextTax)) % 7 != Config::Get().taxDay;

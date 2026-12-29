@@ -15,6 +15,7 @@ namespace InKind
 	void Install();      // kDataLoaded: is OStim there; the mod event sink
 	bool Available();    // a scene framework is installed: OStim Standalone (OStim.esp) or SexLab (SexLab.esm)
 	bool Has(int a_mod); // 0 OStim Standalone, 1 SexLab: installed
+	bool Offers(RE::Actor* a);  // Settings' "with": women, men or both (not a child: IsMinor)
 	int  Mod();          // the one the scenes go through: Config's SceneMod if installed, else the other (-1 none)
 	bool IsMinor(RE::Actor* a_actor);  // a child by any measure (the actor's flag, its race's, its class): never a scene, never a payer
 	bool Busy();         // a scene for a tenant is starting or under way
