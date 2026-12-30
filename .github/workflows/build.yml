@@ -189,6 +189,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$p/Licenses" | Out-Null
           Copy-Item dist-docs/THIRD-PARTY-NOTICES.txt "$p/Licenses/"
           Copy-Item src/magelight/LICENSE-MagelightUI.txt "$p/Licenses/"
+          Copy-Item extern/SKSEMenuFramework/LICENSE.txt "$p/Licenses/LICENSE-SKSEMenuFramework.txt"
           Copy-Item assets/fonts/OFL-*.txt "$p/Licenses/"
           Copy-Item translations/*.txt "$p/Translations/"
           # the rolls (used when Magelight UI is installed): the page, its pictures and fonts

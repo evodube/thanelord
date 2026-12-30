@@ -10,7 +10,7 @@ Fonts (SIL Open Font License 1.1; the license texts are beside the fonts, Data\M
 Libraries (built into Hearthlord.dll)
   CommonLibSSE-NG             - MIT License        https://github.com/CharmedBaryon/CommonLibSSE-NG
   Magelight UI API header     - MIT License        LICENSE-MagelightUI.txt
-  SKSE Menu Framework header  - its author's terms https://www.nexusmods.com/skyrimspecialedition/mods/120352
+  SKSE Menu Framework header  - MIT License        LICENSE-SKSEMenuFramework.txt
   spdlog                      - MIT License        https://github.com/gabime/spdlog
   {fmt}                       - MIT License        https://github.com/fmtlib/fmt
   nlohmann/json               - MIT License        https://github.com/nlohmann/json
