@@ -23,7 +23,6 @@ namespace Config
 		// [General]
 		std::string language;     // the ledger's and messages' language (Translations\<language>.txt); "": the game's
 		int         key = 0x40;   // F6: at a door, that house's page of the ledger; anywhere else, the ledger
-		bool thaneByCarl = false;  // a hold's housecarl given to you counts as being its Thane (for mods that make you Thane their way)
 		// [Taxes]
 		int  taxDay = 6;          // the day of the week taxes are collected (from 8 in the morning): 0 Sundas ... 6 Loredas
 		int  backPayWeeks = 4;    // most tax days collected at once for those missed while away (sleeping, waiting, a long trip)

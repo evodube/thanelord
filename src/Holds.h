@@ -60,7 +60,6 @@ namespace Holds
 
 	bool                       Init();   // kDataLoaded: the forms (false: Hearthlord can't tell where you're Thane)
 	std::array<Now, kCount>    Check();  // game thread: where you're Thane right now
-	int RankIn(RE::Actor* a, RE::TESFaction* a_faction);  // an actor's rank in a faction in this save (-2: not in it)
 	RE::BGSLocation*           Location(std::size_t a_hold);  // the hold's own location (from its Jarl's), or null
 	int                        HoldOf(RE::BGSLocation* a_loc);  // which hold a location is in (-1: none of the nine)
 	std::string                Title(std::size_t a_hold);  // "Whiterun Hold" (the player's language)

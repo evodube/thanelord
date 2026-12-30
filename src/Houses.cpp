@@ -1263,7 +1263,6 @@ namespace Houses
 		}
 
 		void       Release(RE::FormID a_actor, bool a_early);
-		RE::Actor* Housecarl(int a_hold);
 
 		// JailWeeks tax days behind: the grown-ups at home go to the hold's jail for JailDays days, the debt served. If any of
 		// them can't be taken away (on a quest, following you), or the hold has no jail, the household pays what it owes
@@ -2044,101 +2043,6 @@ namespace Houses
 			}
 			std::ranges::sort(out, [](const Candidate& x, const Candidate& y) { return x.kind != y.kind ? x.kind < y.kind : x.name < y.name; });
 			return out;
-		}
-
-		// ---------------------------------------------------------------- the holds' housecarls (Thane by a housecarl)
-		// Found by their crime faction (Housecarl<Town>CrimeFaction; the Hearthfire three in Hearthfires.esm)
-		struct Carl
-		{
-			RE::FormID  faction;
-			const char* file;
-		};
-		constexpr std::array<Carl, Holds::kCount> kCarls{ {
-			{ 0x10336E, "Skyrim.esm" },     // Whiterun: Lydia
-			{ 0x10336D, "Skyrim.esm" },     // Haafingar: Jordis
-			{ 0x10336F, "Skyrim.esm" },     // Eastmarch: Calder
-			{ 0x10336C, "Skyrim.esm" },     // The Rift: Iona
-			{ 0x10336B, "Skyrim.esm" },     // The Reach: Argis
-			{ 0x005211, "Hearthfires.esm" },// Falkreath: Rayya
-			{ 0x005212, "Hearthfires.esm" },// Hjaalmarch: Valdimar
-			{ 0x005213, "Hearthfires.esm" },// The Pale: Gregor
-			{ 0, nullptr },                 // Winterhold: none
-		} };
-		std::array<RE::FormID, Holds::kCount> g_carl{};  // the housecarl found (0: not yet / none)
-
-		RE::Actor* Housecarl(int a_hold)
-		{
-			if (a_hold < 0 || a_hold >= static_cast<int>(Holds::kCount) || !kCarls[static_cast<std::size_t>(a_hold)].file) {
-				return nullptr;
-			}
-			auto& found = g_carl[static_cast<std::size_t>(a_hold)];
-			if (found) {
-				return RE::TESForm::LookupByID<RE::Actor>(found);
-			}
-			static std::array<bool, Holds::kCount> looked{};
-			if (looked[static_cast<std::size_t>(a_hold)]) {
-				return nullptr;  // (searched once: none)
-			}
-			looked[static_cast<std::size_t>(a_hold)] = true;
-			auto* dh = RE::TESDataHandler::GetSingleton();
-			const auto& c = kCarls[static_cast<std::size_t>(a_hold)];
-			auto* fac = dh ? dh->LookupForm<RE::TESFaction>(c.faction, c.file) : nullptr;
-			if (!fac) {
-				return nullptr;
-			}
-			const auto& [map, lock] = RE::TESForm::GetAllForms();
-			RE::BSReadLockGuard guard(lock);
-			if (map) for (auto& [fid, form] : *map) {
-				if (!form || form->GetFormType() != RE::FormType::ActorCharacter) {
-					continue;
-				}
-				// (read from the base record only: actors of every mod pass here, some not set up yet, whose own faction
-				// data can't be read safely; a housecarl's faction is on their base record)
-				auto* a = form->As<RE::Actor>();
-				auto* base = a && form->IsInitialized() && !a->IsDeleted() ? a->GetActorBase() : nullptr;
-				if (!base || !base->IsUnique()) {
-					continue;
-				}
-				bool ours = base->crimeFaction == fac;
-				for (const auto& r : base->factions) {
-					ours = ours || r.faction == fac;
-				}
-				if (ours) {
-					found = a->GetFormID();
-					return a;
-				}
-			}
-			return nullptr;
-		}
-
-		// Where you're Thane: the game's Thane flags (Holds::Check); and, for a mod that names you Thane some other way,
-		// the hold's housecarl given to you (the five the Jarls give a Thane: in PotentialFollowerFaction, or
-		// following you; not Hearthfire's three, who come with a house, not a title)
-		std::array<Holds::Now, Holds::kCount> ThaneNow()
-		{
-			auto now = Holds::Check();
-			if (!Config::Get().thaneByCarl) {
-				return now;  // (off by default: ThaneByHousecarl)
-			}
-			static auto* potential = RE::TESForm::LookupByID<RE::TESFaction>(0x0005C84D);
-			for (std::size_t h = 0; h < Holds::kCount; ++h) {
-				if (now[h].thane || !kCarls[h].file || std::string_view(kCarls[h].file) != "Skyrim.esm") {
-					continue;
-				}
-				auto* carl = Housecarl(static_cast<int>(h));
-				// given to you: rank 0 or more in PotentialFollowerFaction as it stands in this save. (Holds::RankIn reads the
-				// save's changes before the base record; Actor::VisitFactions goes the other way round, base record first)
-				const bool given = Holds::RankIn(carl, potential) >= 0;
-				if (carl && !carl->IsDead(false) && (carl->IsPlayerTeammate() || given)) {
-					now[h].thane = true;
-					static std::array<bool, Holds::kCount> said{};
-					if (!said[h]) {
-						said[h] = true;
-						spdlog::info("{}: Thane by its housecarl {} (the Thane flags aren't set: a mod's way)", Holds::kHolds[h].title, carl->GetDisplayFullName());
-					}
-				}
-			}
-			return now;
 		}
 
 		bool InGameNow()
@@ -3084,7 +2988,7 @@ namespace Houses
 		if (!InGameNow()) {
 			return;
 		}
-		g_now = ThaneNow();
+		g_now = Holds::Check();
 		JarlTick();
 		if (g_uninstalled) {
 			// (idle: only what's still being given back, and no one left overdue)
@@ -3165,7 +3069,7 @@ namespace Houses
 			v.others.push_back({ id, a->GetDisplayFullName(), o.hold, InKind::IsMinor(a), base && base->IsFemale(), now,
 				i ? Lang::F(o.kind == 2 ? "other.was.out" : "other.was.moved", HouseName(*i)) : std::string{} });
 		}
-		g_now = ThaneNow();
+		g_now = Holds::Check();
 		CountResidents(false);
 		v.now = GameDays();
 		v.daysToTaxDay = g_nextTax >= 0.0f ? (std::max)(0.0f, g_nextTax - v.now) : 0.0f;
@@ -3322,7 +3226,7 @@ namespace Houses
 			a_why = Lang::T("why.notHouse");
 			return 0;
 		}
-		g_now = ThaneNow();
+		g_now = Holds::Check();
 		if (!g_now[i->hold].thane) {
 			a_why = Lang::F("why.notThane", Holds::Title(static_cast<std::size_t>(i->hold)));
 			return 0;
@@ -3972,7 +3876,7 @@ namespace Houses
 		if (!InGameNow()) {
 			return;
 		}
-		g_now = ThaneNow();
+		g_now = Holds::Check();
 		Collect(1, GameDays());
 	}
 }
@@ -4003,7 +3907,7 @@ namespace Houses::Test
 		if (!a_on) {
 			g_testMask = 0;
 		}
-		g_now = ThaneNow();
+		g_now = Holds::Check();
 		spdlog::info("Test: thane of every hold {}", a_on ? "made" : "taken back");
 	}
 
