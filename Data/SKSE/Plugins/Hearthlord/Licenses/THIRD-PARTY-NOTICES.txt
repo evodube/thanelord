@@ -1,0 +1,32 @@
+Hearthlord - third-party notices
+================================
+
+Hearthlord itself is Copyright (C) 2026 evodube, under the GNU General Public License v3 (LICENSE.txt).
+It ships or is built with the following, each under its own copyright and license. Each license's full text is in
+this folder.
+
+Fonts (SIL Open Font License 1.1; the texts are also beside the fonts, Data\Magelight\Hearthlord\fonts)
+  Barlow Condensed       Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+                         OFL-BarlowCondensed.txt
+  Fira Sans Condensed    Copyright (c) 2012-2015, The Mozilla Foundation and Telefonica S.A.
+                         OFL-FiraSansCondensed.txt
+  Cormorant Garamond     Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+                         OFL-CormorantGaramond.txt
+  Inter                  Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+                         OFL-Inter.txt
+
+Libraries (built into Hearthlord.dll)
+  CommonLibSSE-NG        Copyright (c) 2018 Ryan-rsm-McKenzie                       MIT    LICENSE-CommonLibSSE-NG.txt
+  Magelight UI API       Copyright (c) 2026 Severause                               MIT    LICENSE-MagelightUI.txt
+  SKSE Menu Framework    Copyright (c) 2024 Thiago Kaique                           MIT    LICENSE-SKSEMenuFramework.txt
+  spdlog                 Copyright (c) 2016 - present, Gabi Melman and contributors MIT    LICENSE-spdlog.txt
+  {fmt}                  Copyright (c) 2012 - present, Victor Zverovich and contributors
+                                                                                    MIT    LICENSE-fmt.txt
+  nlohmann/json          Copyright (c) 2013-2026 Niels Lohmann                      MIT    LICENSE-nlohmann-json.txt
+  SimpleIni              Copyright (c) 2006-2024 Brodie Thiesfield                  MIT    LICENSE-SimpleIni.txt
+  toml11                 Copyright (c) 2017 Toru Niina                              MIT    LICENSE-toml11.txt
+  DirectXMath            Copyright (c) Microsoft Corporation                        MIT    LICENSE-DirectXMath.txt
+  DirectXTK              Copyright (c) Microsoft Corporation                        MIT    LICENSE-DirectXTK.txt
+  rapidcsv               Copyright (c) 2017, Kristofer Berggren                     BSD-3  LICENSE-rapidcsv.txt
+  Xbyak                  Copyright (c) 2007 MITSUNARI Shigeo                        BSD-3  LICENSE-Xbyak.txt
+  zlib                   (C) 1995-2026 Jean-loup Gailly and Mark Adler              zlib   LICENSE-zlib.txt
