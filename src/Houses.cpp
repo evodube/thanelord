@@ -2126,18 +2126,9 @@ namespace Houses
 					continue;
 				}
 				auto* carl = Housecarl(static_cast<int>(h));
-				// given to you: the Thane's quest raises them in PotentialFollowerFaction to rank 0. They're in it from the
-				// start of the game at rank -1 (not yet yours), which IsInFaction counts: read the rank itself
-				bool given = false;
-				if (carl && potential) {
-					carl->VisitFactions([&](RE::TESFaction* a_faction, std::int8_t a_rank) {
-						if (a_faction == potential) {
-							given = a_rank >= 0;
-							return true;  // (the first one found is the live one: changes come before the base record)
-						}
-						return false;
-					});
-				}
+				// given to you: rank 0 or more in PotentialFollowerFaction as it stands in this save. (Holds::RankIn reads the
+				// save's changes before the base record; Actor::VisitFactions goes the other way round, base record first)
+				const bool given = Holds::RankIn(carl, potential) >= 0;
 				if (carl && !carl->IsDead(false) && (carl->IsPlayerTeammate() || given)) {
 					now[h].thane = true;
 					static std::array<bool, Holds::kCount> said{};

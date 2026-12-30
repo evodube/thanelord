@@ -21,6 +21,29 @@
 
 namespace Holds
 {
+	// An actor's rank in a faction as it stands now: its own changes before its base record's. -2: never in it.
+	int RankIn(RE::Actor* a, RE::TESFaction* a_faction)
+	{
+		if (!a || !a_faction) {
+			return -2;
+		}
+		if (auto* changes = a->extraList.GetByType<RE::ExtraFactionChanges>()) {
+			for (auto& c : changes->factionChanges) {
+				if (c.faction == a_faction) {
+					return c.rank;
+				}
+			}
+		}
+		if (auto* base = a->GetActorBase()) {
+			for (auto& f : base->factions) {
+				if (f.faction == a_faction) {
+					return f.rank;
+				}
+			}
+		}
+		return -2;
+	}
+
 	namespace
 	{
 		RE::TESQuest*                            g_favor = nullptr;
@@ -31,29 +54,6 @@ namespace Holds
 		{
 			auto* f = a_jarl.ref ? RE::TESForm::LookupByID(a_jarl.ref) : nullptr;
 			return f ? f->As<RE::Actor>() : nullptr;
-		}
-
-		// An actor's rank in a faction as it stands now: its own changes before its base record's. -2: never in it.
-		int RankIn(RE::Actor* a, RE::TESFaction* a_faction)
-		{
-			if (!a || !a_faction) {
-				return -2;
-			}
-			if (auto* changes = a->extraList.GetByType<RE::ExtraFactionChanges>()) {
-				for (auto& c : changes->factionChanges) {
-					if (c.faction == a_faction) {
-						return c.rank;
-					}
-				}
-			}
-			if (auto* base = a->GetActorBase()) {
-				for (auto& f : base->factions) {
-					if (f.faction == a_faction) {
-						return f.rank;
-					}
-				}
-			}
-			return -2;
 		}
 
 		int RulingSide(const Hold& h)
