@@ -1,3 +1,19 @@
+Hearthlord
+Copyright (C) 2026 evodube
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License (LICENSE.txt,
+beside this file) for more details.
+
+You should have received a copy of the GNU General Public License along with this program. If not, see
+<https://www.gnu.org/licenses/>.
+
+The fonts and libraries Hearthlord uses keep their own copyrights and licenses: see Licenses\THIRD-PARTY-NOTICES.txt.
+
 Hearthlord - be the landlord of the holds where you're Thane (SE 1.5.97, AE 1.6 and 1.7)
 =========================================================================================
 
@@ -45,6 +61,4 @@ Uninstalling: Settings > Prepare to uninstall first (everyone goes home, every h
 remove the mod.
 Hearthlord.log (Documents\My Games\Skyrim Special Edition\SKSE) says what it found and did.
 
-Hearthlord is free software under the GNU General Public License v3 (LICENSE.txt); the fonts and libraries it uses
-and their licenses are in Licenses\.
 By evodube - https://ko-fi.com/evodube - The Hearth & Wasteland on Discord: https://discord.com/invite/vCEZ86h9SA

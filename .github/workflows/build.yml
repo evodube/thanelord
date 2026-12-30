@@ -191,6 +191,7 @@ jobs:
           Copy-Item src/magelight/LICENSE-MagelightUI.txt "$p/Licenses/"
           Copy-Item extern/SKSEMenuFramework/LICENSE.txt "$p/Licenses/LICENSE-SKSEMenuFramework.txt"
           Copy-Item assets/fonts/OFL-*.txt "$p/Licenses/"
+          Copy-Item dist-docs/licenses/*.txt "$p/Licenses/"
           Copy-Item translations/*.txt "$p/Translations/"
           # the rolls (used when Magelight UI is installed): the page, its pictures and fonts
           Copy-Item -Recurse assets/magelight "$out/Data/Magelight"
