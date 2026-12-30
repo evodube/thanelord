@@ -184,6 +184,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path "$out/Data/SEQ" | Out-Null
           Copy-Item SEQ/Hearthlord.seq "$out/Data/SEQ/"
           Copy-Item LICENSE.txt "$p/"
+          # the player's README, and the licenses of what Hearthlord uses (fonts, libraries)
+          Copy-Item dist-docs/README.txt "$p/"
+          New-Item -ItemType Directory -Force -Path "$p/Licenses" | Out-Null
+          Copy-Item dist-docs/THIRD-PARTY-NOTICES.txt "$p/Licenses/"
+          Copy-Item src/magelight/LICENSE-MagelightUI.txt "$p/Licenses/"
+          Copy-Item assets/fonts/OFL-*.txt "$p/Licenses/"
           Copy-Item translations/*.txt "$p/Translations/"
           # the rolls (used when Magelight UI is installed): the page, its pictures and fonts
           Copy-Item -Recurse assets/magelight "$out/Data/Magelight"

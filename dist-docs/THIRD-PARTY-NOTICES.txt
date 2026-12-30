@@ -1,0 +1,22 @@
+Hearthlord uses the following, under their own licenses
+=======================================================
+
+Fonts (SIL Open Font License 1.1; the license texts are beside the fonts, Data\Magelight\Hearthlord\fonts, and here)
+  Barlow Condensed            - The Barlow Project Authors              OFL-BarlowCondensed.txt
+  Fira Sans Condensed         - The Mozilla Foundation and Telefonica S.A.  OFL-FiraSansCondensed.txt
+  Cormorant Garamond          - The Cormorant Project Authors           OFL-CormorantGaramond.txt
+  Inter                       - The Inter Project Authors               OFL-Inter.txt
+
+Libraries (built into Hearthlord.dll)
+  CommonLibSSE-NG             - MIT License        https://github.com/CharmedBaryon/CommonLibSSE-NG
+  Magelight UI API header     - MIT License        LICENSE-MagelightUI.txt
+  SKSE Menu Framework header  - its author's terms https://www.nexusmods.com/skyrimspecialedition/mods/120352
+  spdlog                      - MIT License        https://github.com/gabime/spdlog
+  {fmt}                       - MIT License        https://github.com/fmtlib/fmt
+  nlohmann/json               - MIT License        https://github.com/nlohmann/json
+  SimpleIni                   - MIT License        https://github.com/brofield/simpleini
+  toml11                      - MIT License        https://github.com/ToruNiina/toml11
+  rapidcsv                    - BSD 3-Clause       https://github.com/d99kris/rapidcsv
+  Xbyak                       - BSD 3-Clause       https://github.com/herumi/xbyak
+  DirectXMath, DirectXTK      - MIT License        https://github.com/microsoft
+  zlib                        - zlib License       https://zlib.net
