@@ -62,6 +62,7 @@ namespace Config
 			g_s.language.clear();
 		}
 		g_s.key = std::clamp(ReadInt("General", "Key", d.key), 0, 0xFF);
+		g_s.thaneByCarl = ReadInt("General", "ThaneByHousecarl", d.thaneByCarl ? 1 : 0) != 0;
 		g_s.taxDay = std::clamp(ReadInt("Taxes", "TaxDay", d.taxDay), 0, 6);
 		g_s.backPayWeeks = std::clamp(ReadInt("Taxes", "BackPayWeeks", d.backPayWeeks), 1, 52);
 		g_s.maxTax = std::clamp(ReadInt("Taxes", "MaxTax", d.maxTax), 10, 5000);
@@ -91,6 +92,7 @@ namespace Config
 		std::lock_guard lk(g_mtx);
 		Write("General", "Language", g_s.language);
 		Write("General", "Key", std::to_string(g_s.key));
+		Write("General", "ThaneByHousecarl", g_s.thaneByCarl ? "1" : "0");
 		Write("Taxes", "TaxDay", std::to_string(g_s.taxDay));
 		Write("Taxes", "BackPayWeeks", std::to_string(g_s.backPayWeeks));
 		Write("Taxes", "MaxTax", std::to_string(g_s.maxTax));

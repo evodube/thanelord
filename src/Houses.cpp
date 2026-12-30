@@ -2116,7 +2116,10 @@ namespace Houses
 		// following you; not Hearthfire's three, who come with a house, not a title)
 		std::array<Holds::Now, Holds::kCount> ThaneNow()
 		{
-			auto        now = Holds::Check();
+			auto now = Holds::Check();
+			if (!Config::Get().thaneByCarl) {
+				return now;  // (off by default: ThaneByHousecarl)
+			}
 			static auto* potential = RE::TESForm::LookupByID<RE::TESFaction>(0x0005C84D);
 			for (std::size_t h = 0; h < Holds::kCount; ++h) {
 				if (now[h].thane || !kCarls[h].file || std::string_view(kCarls[h].file) != "Skyrim.esm") {

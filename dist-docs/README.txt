@@ -54,6 +54,7 @@ Sexual favors (optional)
   to a spot of your choosing. A jailed tenant can be bought out the same way. With women, men or both, or off
   (Settings). Never children.
 
+A mod that makes you Thane its own way: set ThaneByHousecarl=1 in the INI to count a hold's housecarl given to you.
 Settings: in Tenants (Settings, on the left), SKSE Menu Framework > Hearthlord, or Data\SKSE\Plugins\Hearthlord.ini.
 Translations: Data\SKSE\Plugins\Hearthlord\Translations\english.txt; copy it as your language (russian.txt,
 japanese.txt, chinese.txt...), translate after each "=", save as UTF-8.
